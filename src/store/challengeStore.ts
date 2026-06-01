@@ -1,0 +1,60 @@
+import { create } from 'zustand';
+import { Challenge, CompletedChallenge, PointsAward, StreakRecord } from '../types';
+
+interface ChallengeState {
+  todayChallenge: Challenge | null;
+  todayCompletion: CompletedChallenge | null;
+  weekCompletions: CompletedChallenge[];
+  allCompletions: CompletedChallenge[];
+  streak: StreakRecord | null;
+  lastPointsAward: PointsAward | null;
+  isLoading: boolean;
+
+  setTodayChallenge: (challenge: Challenge) => void;
+  setTodayCompletion: (completion: CompletedChallenge | null) => void;
+  setWeekCompletions: (completions: CompletedChallenge[]) => void;
+  setAllCompletions: (completions: CompletedChallenge[]) => void;
+  setStreak: (streak: StreakRecord | null) => void;
+  setLoading: (loading: boolean) => void;
+  markCompleted: (completion: CompletedChallenge, award: PointsAward) => void;
+}
+
+export const useChallengeStore = create<ChallengeState>((set) => ({
+  todayChallenge: null,
+  todayCompletion: null,
+  weekCompletions: [],
+  allCompletions: [],
+  streak: null,
+  lastPointsAward: null,
+  isLoading: false,
+
+  setTodayChallenge: (todayChallenge) => set({ todayChallenge }),
+  setTodayCompletion: (todayCompletion) => set({ todayCompletion }),
+  setWeekCompletions: (weekCompletions) => set({ weekCompletions }),
+  setAllCompletions: (allCompletions) => set({ allCompletions }),
+  setStreak: (streak) => set({ streak }),
+  setLoading: (isLoading) => set({ isLoading }),
+
+  markCompleted: (completion, award) =>
+    set((state) => ({
+      todayCompletion: completion,
+      lastPointsAward: award,
+      streak: state.streak
+        ? {
+            ...state.streak,
+            current: award.newStreak,
+            longest: Math.max(state.streak.longest, award.newStreak),
+            lastCompletedDate: completion.date,
+            totalDays: state.streak.totalDays + (state.streak.lastCompletedDate === completion.date ? 0 : 1),
+          }
+        : null,
+      weekCompletions: [
+        completion,
+        ...state.weekCompletions.filter(c => c.date !== completion.date),
+      ],
+      allCompletions: [
+        completion,
+        ...state.allCompletions.filter(c => c.date !== completion.date),
+      ],
+    })),
+}));

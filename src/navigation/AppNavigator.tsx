@@ -1,0 +1,121 @@
+import React from 'react';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { Text, View, StyleSheet, Platform } from 'react-native';
+import { Colors } from '../constants/colors';
+import { HomeScreen } from '../screens/HomeScreen';
+import { DailyChallengeScreen } from '../screens/DailyChallengeScreen';
+import { CompletedChallengeScreen } from '../screens/CompletedChallengeScreen';
+import { ProgressScreen } from '../screens/ProgressScreen';
+import { ProfileScreen } from '../screens/ProfileScreen';
+import { SettingsScreen } from '../screens/SettingsScreen';
+
+const Tab   = createBottomTabNavigator();
+const Stack = createNativeStackNavigator();
+
+// ── Tab icons ─────────────────────────────────────────────────────────────
+
+interface TabIconProps { focused: boolean; emoji: string }
+
+const TabIcon: React.FC<TabIconProps> = ({ focused, emoji }) => (
+  <Text style={{ fontSize: 22, opacity: focused ? 1 : 0.45 }}>{emoji}</Text>
+);
+
+// ── Main tab navigator ────────────────────────────────────────────────────
+
+const MainTabs: React.FC = () => (
+  <Tab.Navigator
+    screenOptions={({ route }) => ({
+      headerShown: false,
+      tabBarStyle: styles.tabBar,
+      tabBarShowLabel: true,
+      tabBarLabelStyle: styles.tabLabel,
+      tabBarActiveTintColor: Colors.primary,
+      tabBarInactiveTintColor: Colors.textLight,
+      tabBarIcon: ({ focused }) => {
+        const icons: Record<string, string> = {
+          Home:     focused ? '🏠' : '🏡',
+          Progress: focused ? '📊' : '📈',
+          Profile:  '👤',
+        };
+        return <TabIcon focused={focused} emoji={icons[route.name] ?? '•'} />;
+      },
+    })}
+  >
+    <Tab.Screen name="Home"     component={HomeScreen}     options={{ tabBarLabel: 'Home' }} />
+    <Tab.Screen name="Progress" component={ProgressScreen} options={{ tabBarLabel: 'Progress' }} />
+    <Tab.Screen name="Profile"  component={ProfileScreen}  options={{ tabBarLabel: 'Profile' }} />
+  </Tab.Navigator>
+);
+
+// ── Root stack ────────────────────────────────────────────────────────────
+
+const SHARED_HEADER = {
+  headerStyle: { backgroundColor: Colors.background },
+  headerTintColor: Colors.text,
+  headerTitleStyle: { fontWeight: '700' as const, fontSize: 17 },
+  headerShadowVisible: false,
+  contentStyle: { backgroundColor: Colors.background },
+};
+
+export const AppNavigator: React.FC = () => (
+  <Stack.Navigator screenOptions={SHARED_HEADER}>
+    {/* Tabs — no animation (instant switch feels native) */}
+    <Stack.Screen
+      name="Main"
+      component={MainTabs}
+      options={{ headerShown: false, animation: 'none' }}
+    />
+
+    {/* Challenge detail — slides in from right */}
+    <Stack.Screen
+      name="DailyChallenge"
+      component={DailyChallengeScreen}
+      options={{
+        title: "Today's challenge",
+        headerBackTitle: 'Home',
+        animation: 'slide_from_right',
+      }}
+    />
+
+    {/* Completion — modal slides up from bottom for celebration feel */}
+    <Stack.Screen
+      name="CompletedChallenge"
+      component={CompletedChallengeScreen}
+      options={{
+        title: '',
+        presentation: 'modal',
+        animation: 'slide_from_bottom',
+        headerShown: false,
+        gestureEnabled: false, // force user to use the CTA buttons
+      }}
+    />
+
+    {/* Settings — slides in from right */}
+    <Stack.Screen
+      name="Settings"
+      component={SettingsScreen}
+      options={{
+        title: 'Settings',
+        headerBackTitle: 'Back',
+        animation: 'slide_from_right',
+      }}
+    />
+  </Stack.Navigator>
+);
+
+const styles = StyleSheet.create({
+  tabBar: {
+    backgroundColor: Colors.card,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+    paddingTop: 6,
+    paddingBottom: Platform.OS === 'ios' ? 0 : 8,
+    height: Platform.OS === 'ios' ? 76 : 68,
+  },
+  tabLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.3,
+  },
+});
