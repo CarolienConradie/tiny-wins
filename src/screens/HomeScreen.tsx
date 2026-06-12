@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useRef } from 'react';
+import React, { useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -44,34 +44,35 @@ export const HomeScreen: React.FC = () => {
     try {
       const date = todayStr();
 
-      // Each call has its own .catch() so one failure can't block the rest
-      const [prefs, streakRecord, completion, week] = await Promise.all([
+      // Load everything in parallel — each has its own .catch so one failure can't block the rest
+      const [prefs, streakRecord, completion, week, all] = await Promise.all([
         getPreferences(user.uid).catch(() => null),
         getStreakRecord(user.uid).catch(() => null),
         getTodayCompletion(user.uid).catch(() => null),
         getWeekCompletions(user.uid).catch(() => []),
+        getAllCompletions(user.uid).catch(() => []),
       ]);
 
       setStreak(streakRecord);
       setTodayCompletion(completion);
       setWeekCompletions(week as any);
+      setAllCompletions(all as any);
+
+      // Build personalization profile now that history is loaded
+      const personalization = (all as any[]).length > 0
+        ? buildPersonalizationProfile(all as any)
+        : null;
 
       // Assign today's challenge — local fallback if Firestore is unreachable
       let challenge;
       try {
-        challenge = await getOrAssignDailyChallenge(user.uid, date, prefs);
+        challenge = await getOrAssignDailyChallenge(user.uid, date, prefs, personalization);
       } catch {
-        // Pick a deterministic local challenge so the app is always usable
         const seed = user.uid.charCodeAt(0) + new Date().getDate();
         challenge = CHALLENGES[seed % CHALLENGES.length];
       }
       setTodayChallenge(challenge);
       Animated.timing(fadeAnim, { toValue: 1, duration: 500, useNativeDriver: true }).start();
-
-      // Load full history in background — non-blocking, only needed for insights
-      getAllCompletions(user.uid)
-        .then(all => setAllCompletions(all))
-        .catch(() => {});
     } catch (e) {
       console.warn('HomeScreen load error:', e);
     } finally {
@@ -86,10 +87,16 @@ export const HomeScreen: React.FC = () => {
   const categoryColor = todayChallenge ? CategoryColors[todayChallenge.category]      : Colors.primary;
   const categoryLight = todayChallenge ? CategoryLightColors[todayChallenge.category] : Colors.cardAlt;
 
-  const personalizationProfile = allCompletions.length > 0
-    ? buildPersonalizationProfile(allCompletions) : null;
-  const topInsight = allCompletions.length >= 5
-    ? generateInsights(allCompletions, streak, personalizationProfile)[0] : null;
+  const personalizationProfile = useMemo(
+    () => allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null,
+    [allCompletions]
+  );
+  const topInsight = useMemo(
+    () => allCompletions.length >= 5
+      ? generateInsights(allCompletions, streak, personalizationProfile)[0]
+      : null,
+    [allCompletions, streak, personalizationProfile]
+  );
 
   return (
     <ScrollView

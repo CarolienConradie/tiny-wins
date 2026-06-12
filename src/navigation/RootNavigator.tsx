@@ -5,6 +5,7 @@ import { useAuthStore } from '../store/authStore';
 import { AuthNavigator } from './AuthNavigator';
 import { AppNavigator } from './AppNavigator';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import { Colors } from '../constants/colors';
 import { useAuthListener } from '../hooks/useAuth';
 
@@ -27,9 +28,11 @@ const AppContent: React.FC = () => {
 };
 
 export const RootNavigator: React.FC = () => (
-  <NavigationContainer>
-    <AppContent />
-  </NavigationContainer>
+  <ErrorBoundary>
+    <NavigationContainer>
+      <AppContent />
+    </NavigationContainer>
+  </ErrorBoundary>
 );
 
 const styles = StyleSheet.create({

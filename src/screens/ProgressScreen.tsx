@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useState, useRef } from 'react';
+import React, { useEffect, useCallback, useState, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -109,10 +109,14 @@ export const ProgressScreen: React.FC = () => {
   const graceDayStatus = getGraceDayStatus(streak, today);
   const graceConfig = GRACE_STATUS_CONFIG[graceDayStatus];
   const xpProgress = getXPProgress(profile?.totalPoints ?? 0);
-  const personalizationProfile = allCompletions.length > 0
-    ? buildPersonalizationProfile(allCompletions)
-    : null;
-  const insights: InsightMessage[] = generateInsights(allCompletions, streak, personalizationProfile);
+  const personalizationProfile = useMemo(
+    () => allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null,
+    [allCompletions]
+  );
+  const insights: InsightMessage[] = useMemo(
+    () => generateInsights(allCompletions, streak, personalizationProfile),
+    [allCompletions, streak, personalizationProfile]
+  );
 
   // Category counts across all completions
   const catCounts: Record<Category, number> = Object.fromEntries(
@@ -127,13 +131,18 @@ export const ProgressScreen: React.FC = () => {
   const load = useCallback(async () => {
     if (!user) return;
     setLoading(true);
-    const [completions, record] = await Promise.all([
-      getAllCompletions(user.uid),
-      getAchievementRecord(user.uid),
-    ]);
-    setAllCompletions(completions);
-    setAchievementRecord(record);
-    setLoading(false);
+    try {
+      const [completions, record] = await Promise.all([
+        getAllCompletions(user.uid).catch(() => []),
+        getAchievementRecord(user.uid).catch(() => null),
+      ]);
+      setAllCompletions(completions);
+      if (record) setAchievementRecord(record);
+    } catch (e) {
+      console.warn('ProgressScreen load error:', e);
+    } finally {
+      setLoading(false);
+    }
   }, [user]);
 
   useEffect(() => {

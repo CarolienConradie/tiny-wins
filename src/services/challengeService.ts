@@ -6,7 +6,6 @@ import {
   query,
   where,
   getDocs,
-  orderBy,
   increment,
 } from 'firebase/firestore';
 import { db } from './firebase';
@@ -64,16 +63,19 @@ export const completeChallenge = async (
     ]);
   }
 
-  // Achievement check is non-blocking — doesn't delay the caller
-  getAllCompletions(uid)
-    .then(allCompletions =>
-      checkAndUnlockAchievements({
+  // Achievement check is non-blocking — fetch user's cumulative points for accurate XP thresholds
+  Promise.all([getAllCompletions(uid), getDoc(doc(db, 'users', uid))])
+    .then(([allCompletions, userSnap]) => {
+      const cumulativePoints = userSnap.exists()
+        ? (userSnap.data().totalPoints as number ?? totalPoints)
+        : totalPoints;
+      return checkAndUnlockAchievements({
         uid,
         allCompletions,
         streak: streakResult.record,
-        totalPoints,
-      })
-    )
+        totalPoints: cumulativePoints,
+      });
+    })
     .catch(() => {});
 
   return {

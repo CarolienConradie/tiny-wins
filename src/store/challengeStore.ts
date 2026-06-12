@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Challenge, CompletedChallenge, PointsAward, StreakRecord } from '../types';
 
 interface ChallengeState {
@@ -19,42 +21,59 @@ interface ChallengeState {
   markCompleted: (completion: CompletedChallenge, award: PointsAward) => void;
 }
 
-export const useChallengeStore = create<ChallengeState>((set) => ({
-  todayChallenge: null,
-  todayCompletion: null,
-  weekCompletions: [],
-  allCompletions: [],
-  streak: null,
-  lastPointsAward: null,
-  isLoading: false,
+export const useChallengeStore = create<ChallengeState>()(
+  persist(
+    (set) => ({
+      todayChallenge: null,
+      todayCompletion: null,
+      weekCompletions: [],
+      allCompletions: [],
+      streak: null,
+      lastPointsAward: null,
+      isLoading: false,
 
-  setTodayChallenge: (todayChallenge) => set({ todayChallenge }),
-  setTodayCompletion: (todayCompletion) => set({ todayCompletion }),
-  setWeekCompletions: (weekCompletions) => set({ weekCompletions }),
-  setAllCompletions: (allCompletions) => set({ allCompletions }),
-  setStreak: (streak) => set({ streak }),
-  setLoading: (isLoading) => set({ isLoading }),
+      setTodayChallenge: (todayChallenge) => set({ todayChallenge }),
+      setTodayCompletion: (todayCompletion) => set({ todayCompletion }),
+      setWeekCompletions: (weekCompletions) => set({ weekCompletions }),
+      setAllCompletions: (allCompletions) => set({ allCompletions }),
+      setStreak: (streak) => set({ streak }),
+      setLoading: (isLoading) => set({ isLoading }),
 
-  markCompleted: (completion, award) =>
-    set((state) => ({
-      todayCompletion: completion,
-      lastPointsAward: award,
-      streak: state.streak
-        ? {
-            ...state.streak,
-            current: award.newStreak,
-            longest: Math.max(state.streak.longest, award.newStreak),
-            lastCompletedDate: completion.date,
-            totalDays: state.streak.totalDays + (state.streak.lastCompletedDate === completion.date ? 0 : 1),
-          }
-        : null,
-      weekCompletions: [
-        completion,
-        ...state.weekCompletions.filter(c => c.date !== completion.date),
-      ],
-      allCompletions: [
-        completion,
-        ...state.allCompletions.filter(c => c.date !== completion.date),
-      ],
-    })),
-}));
+      markCompleted: (completion, award) =>
+        set((state) => ({
+          todayCompletion: completion,
+          lastPointsAward: award,
+          streak: state.streak
+            ? {
+                ...state.streak,
+                current: award.newStreak,
+                longest: Math.max(state.streak.longest, award.newStreak),
+                lastCompletedDate: completion.date,
+                totalDays: state.streak.totalDays + (state.streak.lastCompletedDate === completion.date ? 0 : 1),
+              }
+            : null,
+          weekCompletions: [
+            completion,
+            ...state.weekCompletions.filter(c => c.date !== completion.date),
+          ],
+          allCompletions: [
+            completion,
+            ...state.allCompletions.filter(c => c.date !== completion.date),
+          ],
+        })),
+    }),
+    {
+      name: 'tinywins-challenge',
+      storage: createJSONStorage(() => AsyncStorage),
+      // Don't persist ephemeral UI state
+      partialize: (state) => ({
+        todayChallenge: state.todayChallenge,
+        todayCompletion: state.todayCompletion,
+        weekCompletions: state.weekCompletions,
+        allCompletions: state.allCompletions,
+        streak: state.streak,
+        lastPointsAward: state.lastPointsAward,
+      }),
+    }
+  )
+);
