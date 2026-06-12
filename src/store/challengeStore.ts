@@ -11,6 +11,8 @@ interface ChallengeState {
   streak: StreakRecord | null;
   lastPointsAward: PointsAward | null;
   isLoading: boolean;
+  /** Date string of last swap — if equal to today, swap is used up */
+  swapUsedDate: string | null;
 
   setTodayChallenge: (challenge: Challenge) => void;
   setTodayCompletion: (completion: CompletedChallenge | null) => void;
@@ -19,6 +21,7 @@ interface ChallengeState {
   setStreak: (streak: StreakRecord | null) => void;
   setLoading: (loading: boolean) => void;
   markCompleted: (completion: CompletedChallenge, award: PointsAward) => void;
+  markSwapUsed: (date: string) => void;
 }
 
 export const useChallengeStore = create<ChallengeState>()(
@@ -31,6 +34,7 @@ export const useChallengeStore = create<ChallengeState>()(
       streak: null,
       lastPointsAward: null,
       isLoading: false,
+      swapUsedDate: null,
 
       setTodayChallenge: (todayChallenge) => set({ todayChallenge }),
       setTodayCompletion: (todayCompletion) => set({ todayCompletion }),
@@ -38,6 +42,8 @@ export const useChallengeStore = create<ChallengeState>()(
       setAllCompletions: (allCompletions) => set({ allCompletions }),
       setStreak: (streak) => set({ streak }),
       setLoading: (isLoading) => set({ isLoading }),
+
+      markSwapUsed: (date) => set({ swapUsedDate: date }),
 
       markCompleted: (completion, award) =>
         set((state) => ({
@@ -73,6 +79,7 @@ export const useChallengeStore = create<ChallengeState>()(
         allCompletions: state.allCompletions,
         streak: state.streak,
         lastPointsAward: state.lastPointsAward,
+        swapUsedDate: state.swapUsedDate,
       }),
     }
   )

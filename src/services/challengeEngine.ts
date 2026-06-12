@@ -77,17 +77,26 @@ const challengeWeight = (
   if (preferred.size === 0 || preferred.has(challenge.category)) w += 2;
 
   if (profile) {
-    // Adaptive difficulty: de-weight medium challenges when user is struggling
-    if (profile.difficultyTier === 'easy' && challenge.difficulty === 'medium') {
-      w = Math.max(w - 2, 1);
+    if (profile.difficultyTier === 'easy') {
+      // Struggling: exclude medium and hard
+      if (challenge.difficulty === 'medium') w = Math.max(w - 2, 1);
+      if (challenge.difficulty === 'hard')   return 0;
+    } else if (profile.difficultyTier === 'any') {
+      // Normal: exclude hard challenges — not yet earned
+      if (challenge.difficulty === 'hard') return 0;
+    } else if (profile.difficultyTier === 'hard') {
+      // Experienced: boost hard challenges, keep all difficulties available
+      if (challenge.difficulty === 'hard') w += 2;
     }
 
     // Short-task affinity: boost tasks ≤5 min when the user tends to complete shorter ones
     if (profile.preferShortTasks && challenge.durationMinutes <= 5) w += 1;
 
-    // Discovery nudge: gently surface unexplored categories (not zero-weight — user may simply
-    // not have picked them yet, not dislike them)
+    // Discovery nudge: gently surface unexplored categories
     if (profile.unexploredCategories.includes(challenge.category)) w += 1;
+  } else {
+    // No profile yet — never surface hard challenges to new users
+    if (challenge.difficulty === 'hard') return 0;
   }
 
   return Math.max(w, 1);
@@ -153,6 +162,58 @@ export const getOrAssignDailyChallenge = async (
 
   await setDoc(ref, assignment);
   return selected;
+};
+
+/**
+ * Swaps today's challenge for a different one (one-time daily re-roll).
+ * Picks from the same weighted pool but excludes the current challenge.
+ * Overwrites the dailyChallenges Firestore doc.
+ */
+export const swapDailyChallenge = async (
+  uid: string,
+  date: string,
+  preferences: UserPreferences | null,
+  personalization: PersonalizationProfile | null,
+  currentChallengeId: string
+): Promise<Challenge> => {
+  const preferredCategories = preferences?.preferredCategories ?? [];
+  const recentIds = await getRecentChallengeIds(uid, date);
+  // Also exclude the current challenge so the swap always gives something different
+  recentIds.add(currentChallengeId);
+
+  const pool = buildPool(recentIds, preferredCategories, personalization);
+  const seed = strSeed(uid + date + 'swap');
+  const selected = pool[seed % pool.length];
+
+  const assignment: DailyChallenge = {
+    uid,
+    date,
+    challengeId: selected.id,
+    assignedAt: new Date().toISOString(),
+    completed: false,
+  };
+
+  await setDoc(doc(db, 'dailyChallenges', dateKey(uid, date)), assignment);
+  return selected;
+};
+
+/**
+ * Peeks at tomorrow's challenge without writing to Firestore.
+ * Uses local completion history for anti-repeat — may differ slightly
+ * from the real assignment, but accurate enough for a preview.
+ */
+export const previewTomorrowChallenge = (
+  uid: string,
+  tomorrowDate: string,
+  recentCompletedIds: string[],
+  preferences: UserPreferences | null,
+  personalization: PersonalizationProfile | null
+): Challenge => {
+  const recentIds = new Set(recentCompletedIds);
+  const preferredCategories = preferences?.preferredCategories ?? [];
+  const pool = buildPool(recentIds, preferredCategories, personalization);
+  const seed = strSeed(uid + tomorrowDate);
+  return pool[seed % pool.length];
 };
 
 /**

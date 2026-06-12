@@ -15,6 +15,7 @@ import { Colors, CategoryColors, CategoryLightColors } from '../constants/colors
 import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
 import { completeChallenge } from '../services/challengeService';
+import { swapDailyChallenge } from '../services/challengeEngine';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { CategoryPill } from '../components/CategoryPill';
@@ -22,14 +23,23 @@ import { todayStr } from '../utils/date';
 import { COPY } from '../constants/microcopy';
 import { STREAK_MILESTONES } from '../constants/challenges';
 import { PointsAward } from '../types';
+import { buildPersonalizationProfile } from '../services/personalizationService';
+import { getPreferences } from '../services/preferencesService';
 
 export const DailyChallengeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const { user, addPoints, incrementCompleted } = useAuthStore();
-  const { todayChallenge, todayCompletion, markCompleted, streak } = useChallengeStore();
+  const {
+    todayChallenge, todayCompletion, markCompleted, streak,
+    allCompletions, swapUsedDate, setTodayChallenge, markSwapUsed,
+  } = useChallengeStore();
 
-  const [note,    setNote]    = useState('');
-  const [loading, setLoading] = useState(false);
+  const [note,       setNote]       = useState('');
+  const [loading,    setLoading]    = useState(false);
+  const [swapping,   setSwapping]   = useState(false);
+
+  const date       = todayStr();
+  const swapUsed   = swapUsedDate === date;
 
   const cardOpacity  = useRef(new Animated.Value(0)).current;
   const cardTranslY  = useRef(new Animated.Value(18)).current;
@@ -98,6 +108,24 @@ export const DailyChallengeScreen: React.FC = () => {
       .catch(err => console.warn('completeChallenge sync error:', err));
   };
 
+  const handleSwap = async () => {
+    if (!user || !challenge || swapUsed || isCompleted) return;
+    setSwapping(true);
+    try {
+      const personalization = allCompletions.length > 0
+        ? buildPersonalizationProfile(allCompletions) : null;
+      const prefs = await getPreferences(user.uid).catch(() => null);
+      const next = await swapDailyChallenge(user.uid, date, prefs, personalization, challenge.id);
+      setTodayChallenge(next);
+      markSwapUsed(date);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch (e) {
+      console.warn('swap error:', e);
+    } finally {
+      setSwapping(false);
+    }
+  };
+
   if (!challenge) {
     return (
       <View style={styles.empty}>
@@ -123,10 +151,21 @@ export const DailyChallengeScreen: React.FC = () => {
         <Card elevated style={[styles.heroCard, { borderTopWidth: 4, borderTopColor: categoryColor }]}>
           <View style={styles.heroTop}>
             <CategoryPill category={challenge.category} selected />
-            {isCompleted && (
+            {isCompleted ? (
               <View style={[styles.doneBadge, { backgroundColor: categoryLight }]}>
                 <Text style={[styles.doneText, { color: categoryColor }]}>✓ Completed</Text>
               </View>
+            ) : (
+              <TouchableOpacity
+                onPress={handleSwap}
+                disabled={swapUsed || swapping}
+                style={[styles.swapBtn, (swapUsed || swapping) && styles.swapBtnUsed]}
+                activeOpacity={0.7}
+              >
+                <Text style={[styles.swapText, swapUsed && styles.swapTextUsed]}>
+                  {swapping ? '…' : swapUsed ? 'Swapped' : '🔀 Swap'}
+                </Text>
+              </TouchableOpacity>
             )}
           </View>
 
@@ -149,7 +188,7 @@ export const DailyChallengeScreen: React.FC = () => {
             </View>
             <View style={[styles.metaPill, { backgroundColor: Colors.cardAlt }]}>
               <Text style={[styles.metaPillText, { color: Colors.textSecondary }]}>
-                {challenge.difficulty === 'easy' ? '✦ Easy' : '⚡ Medium'}
+                {challenge.difficulty === 'hard' ? '🔥 Hard' : challenge.difficulty === 'medium' ? '⚡ Medium' : '✦ Easy'}
               </Text>
             </View>
           </View>
@@ -254,6 +293,17 @@ const styles = StyleSheet.create({
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   doneBadge: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
   doneText: { fontSize: 13, fontWeight: '700' },
+  swapBtn: {
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    backgroundColor: Colors.cardAlt,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  swapBtnUsed: { opacity: 0.5 },
+  swapText: { fontSize: 12, fontWeight: '600', color: Colors.textSecondary },
+  swapTextUsed: { color: Colors.textLight },
   heroEmoji: { fontSize: 56 },
   heroTitle: {
     fontSize: 26,

@@ -15,6 +15,10 @@ import { STREAK_MILESTONES } from '../constants/challenges';
 import { ACHIEVEMENT_MAP } from '../constants/achievements';
 import { StreakBadge } from '../components/StreakBadge';
 import { COPY } from '../constants/microcopy';
+import { previewTomorrowChallenge } from '../services/challengeEngine';
+import { buildPersonalizationProfile } from '../services/personalizationService';
+import { getPreferences } from '../services/preferencesService';
+import { Challenge } from '../types';
 
 // ── Animated counter ──────────────────────────────────────────────────────
 
@@ -98,8 +102,36 @@ const SparkleBurst: React.FC = () => {
 
 export const CompletedChallengeScreen: React.FC = () => {
   const navigation  = useNavigation<any>();
-  const { profile } = useAuthStore();
-  const { lastPointsAward, streak } = useChallengeStore();
+  const { user, profile } = useAuthStore();
+  const { lastPointsAward, streak, allCompletions, todayChallenge } = useChallengeStore();
+  const [tomorrowChallenge, setTomorrowChallenge] = useState<Challenge | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    const tomorrow = (() => {
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      return d.toISOString().split('T')[0];
+    })();
+    // Load prefs then compute preview locally — no Firestore write
+    getPreferences(user.uid)
+      .catch(() => null)
+      .then(prefs => {
+        const personalization = allCompletions.length > 0
+          ? buildPersonalizationProfile(allCompletions) : null;
+        const recentIds = allCompletions
+          .filter(c => {
+            const cutoff = new Date();
+            cutoff.setDate(cutoff.getDate() - 7);
+            return c.date >= cutoff.toISOString().split('T')[0];
+          })
+          .map(c => c.challengeId);
+        const preview = previewTomorrowChallenge(
+          user.uid, tomorrow, recentIds, prefs, personalization
+        );
+        setTomorrowChallenge(preview);
+      });
+  }, [user, allCompletions]);
 
   const checkScale       = useRef(new Animated.Value(0)).current;
   const contentOpacity   = useRef(new Animated.Value(0)).current;
@@ -233,6 +265,22 @@ export const CompletedChallengeScreen: React.FC = () => {
             <Text style={styles.statLabel}>points</Text>
           </View>
         </Animated.View>
+
+        {/* Tomorrow preview */}
+        {tomorrowChallenge && (
+          <View style={styles.tomorrowCard}>
+            <Text style={styles.tomorrowLabel}>TOMORROW</Text>
+            <View style={styles.tomorrowRow}>
+              <Text style={styles.tomorrowEmoji}>{tomorrowChallenge.emoji}</Text>
+              <View style={styles.tomorrowText}>
+                <Text style={styles.tomorrowTitle}>{tomorrowChallenge.title}</Text>
+                {tomorrowChallenge.duration && (
+                  <Text style={styles.tomorrowMeta}>⏱ {tomorrowChallenge.duration}</Text>
+                )}
+              </View>
+            </View>
+          </View>
+        )}
 
         {/* Actions */}
         <View style={styles.actions}>
@@ -413,6 +461,28 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
+
+  // Tomorrow preview
+  tomorrowCard: {
+    width: '100%',
+    backgroundColor: Colors.cardAlt,
+    borderRadius: 16,
+    padding: 16,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  tomorrowLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: Colors.textLight,
+    letterSpacing: 0.8,
+  },
+  tomorrowRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  tomorrowEmoji: { fontSize: 28 },
+  tomorrowText: { flex: 1, gap: 2 },
+  tomorrowTitle: { fontSize: 15, fontWeight: '600', color: Colors.text, lineHeight: 20 },
+  tomorrowMeta: { fontSize: 12, color: Colors.textSecondary },
 
   // Actions
   actions: { width: '100%', gap: 10 },

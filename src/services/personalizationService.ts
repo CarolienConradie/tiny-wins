@@ -80,8 +80,14 @@ export const buildPersonalizationProfile = (
   const preferShortTasks = recent14.length >= 3 && avgDuration < 7;
 
   // ── Difficulty tier (based on recent frequency) ───────────────────────
-  // < 4 completions in 14 days → struggling → route to easy challenges
-  const difficultyTier: 'easy' | 'any' = recent14.length < 4 ? 'easy' : 'any';
+  // < 4/14d → struggling → easy only
+  // > 5/7d  → experienced → include hard challenges
+  const cutoff7b = dateNDaysAgo(7);
+  const last7b = completions.filter(c => c.date >= cutoff7b).length;
+  const difficultyTier: 'easy' | 'any' | 'hard' =
+    recent14.length < 4 ? 'easy' :
+    last7b >= 5        ? 'hard'  :
+    'any';
 
   // ── Consistency trend (last 7 vs prior 7) ────────────────────────────
   const cutoff7  = dateNDaysAgo(7);

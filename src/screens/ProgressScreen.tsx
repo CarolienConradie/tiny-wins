@@ -22,6 +22,7 @@ import { Category, AchievementRecord, InsightMessage } from '../types';
 import { Card } from '../components/Card';
 import { XPBar } from '../components/XPBar';
 import { WeekBarChart } from '../components/WeekBarChart';
+import { CompletionCalendar } from '../components/CompletionCalendar';
 import { AchievementCard } from '../components/AchievementCard';
 import { formatDate } from '../utils/date';
 
@@ -186,6 +187,12 @@ export const ProgressScreen: React.FC = () => {
         <Text style={styles.weekSummary}>
           {weekCompletions.length} / 7 days completed
         </Text>
+      </Card>
+
+      {/* ── 14-week history calendar ───────────────────────────────── */}
+      <Card style={styles.section}>
+        <Text style={styles.sectionTitle}>14-week history</Text>
+        <CompletionCalendar completions={allCompletions} />
       </Card>
 
       {/* ── Streak card ────────────────────────────────────────────── */}

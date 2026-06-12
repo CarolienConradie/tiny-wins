@@ -1,6 +1,6 @@
 export type Category = 'health' | 'social' | 'mindfulness' | 'productivity' | 'environment';
 
-export type Difficulty = 'easy' | 'medium';
+export type Difficulty = 'easy' | 'medium' | 'hard';
 
 // ─── Challenge catalog entry ───────────────────────────────────────────────
 export interface Challenge {
@@ -122,8 +122,8 @@ export interface PersonalizationProfile {
   categoryCompletions: Record<Category, number>;
   /** Categories with zero lifetime completions */
   unexploredCategories: Category[];
-  /** 'easy' when user has < 4 completions in the last 14 days (struggling) */
-  difficultyTier: 'easy' | 'any';
+  /** 'easy' = struggling (<4/14d), 'any' = normal, 'hard' = experienced (>5/7d) */
+  difficultyTier: 'easy' | 'any' | 'hard';
   /** True when average completed challenge duration (last 14 days) is < 7 min */
   preferShortTasks: boolean;
   /** Trend comparing last 7 days vs prior 7 days */

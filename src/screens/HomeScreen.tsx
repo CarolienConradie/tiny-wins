@@ -157,7 +157,7 @@ export const HomeScreen: React.FC = () => {
             </View>
             <View style={[styles.pill, { backgroundColor: Colors.cardAlt }]}>
               <Text style={[styles.pillText, { color: Colors.textSecondary }]}>
-                {todayChallenge.difficulty === 'medium' ? '⚡ Medium' : '✦ Easy'}
+                {todayChallenge.difficulty === 'hard' ? '🔥 Hard' : todayChallenge.difficulty === 'medium' ? '⚡ Medium' : '✦ Easy'}
               </Text>
             </View>
           </View>
