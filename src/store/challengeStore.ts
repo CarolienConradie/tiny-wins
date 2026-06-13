@@ -13,6 +13,12 @@ interface ChallengeState {
   isLoading: boolean;
   /** Date string of last swap — if equal to today, swap is used up */
   swapUsedDate: string | null;
+  /** Cached AI coaching message — regenerated once per day */
+  aiCoachingMessage: string | null;
+  aiCoachingDate: string | null;
+  /** Cached weekly narrative for Progress screen — regenerated once per week */
+  weeklyNarrative: string | null;
+  weeklyNarrativeDate: string | null;
 
   setTodayChallenge: (challenge: Challenge) => void;
   setTodayCompletion: (completion: CompletedChallenge | null) => void;
@@ -22,6 +28,8 @@ interface ChallengeState {
   setLoading: (loading: boolean) => void;
   markCompleted: (completion: CompletedChallenge, award: PointsAward) => void;
   markSwapUsed: (date: string) => void;
+  setAiCoachingMessage: (message: string, date: string) => void;
+  setWeeklyNarrative: (narrative: string, date: string) => void;
 }
 
 export const useChallengeStore = create<ChallengeState>()(
@@ -35,6 +43,10 @@ export const useChallengeStore = create<ChallengeState>()(
       lastPointsAward: null,
       isLoading: false,
       swapUsedDate: null,
+      aiCoachingMessage: null,
+      aiCoachingDate: null,
+      weeklyNarrative: null,
+      weeklyNarrativeDate: null,
 
       setTodayChallenge: (todayChallenge) => set({ todayChallenge }),
       setTodayCompletion: (todayCompletion) => set({ todayCompletion }),
@@ -44,6 +56,10 @@ export const useChallengeStore = create<ChallengeState>()(
       setLoading: (isLoading) => set({ isLoading }),
 
       markSwapUsed: (date) => set({ swapUsedDate: date }),
+      setAiCoachingMessage: (aiCoachingMessage, aiCoachingDate) =>
+        set({ aiCoachingMessage, aiCoachingDate }),
+      setWeeklyNarrative: (weeklyNarrative, weeklyNarrativeDate) =>
+        set({ weeklyNarrative, weeklyNarrativeDate }),
 
       markCompleted: (completion, award) =>
         set((state) => ({
@@ -71,7 +87,6 @@ export const useChallengeStore = create<ChallengeState>()(
     {
       name: 'tinywins-challenge',
       storage: createJSONStorage(() => AsyncStorage),
-      // Don't persist ephemeral UI state
       partialize: (state) => ({
         todayChallenge: state.todayChallenge,
         todayCompletion: state.todayCompletion,
@@ -80,6 +95,10 @@ export const useChallengeStore = create<ChallengeState>()(
         streak: state.streak,
         lastPointsAward: state.lastPointsAward,
         swapUsedDate: state.swapUsedDate,
+        aiCoachingMessage: state.aiCoachingMessage,
+        aiCoachingDate: state.aiCoachingDate,
+        weeklyNarrative: state.weeklyNarrative,
+        weeklyNarrativeDate: state.weeklyNarrativeDate,
       }),
     }
   )

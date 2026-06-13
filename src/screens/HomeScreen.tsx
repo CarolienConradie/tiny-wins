@@ -25,6 +25,7 @@ import { ChallengeSkeleton } from '../components/SkeletonCard';
 import { todayStr, getGreeting } from '../utils/date';
 import { COPY } from '../constants/microcopy';
 import { CHALLENGES } from '../constants/challenges';
+import { getDailyCoachingMessage } from '../services/aiService';
 
 export const HomeScreen: React.FC = () => {
   const navigation  = useNavigation<any>();
@@ -34,6 +35,7 @@ export const HomeScreen: React.FC = () => {
     streak, isLoading,
     setTodayChallenge, setTodayCompletion, setWeekCompletions,
     setAllCompletions, setStreak, setLoading,
+    aiCoachingMessage, aiCoachingDate, setAiCoachingMessage,
   } = useChallengeStore();
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -81,6 +83,15 @@ export const HomeScreen: React.FC = () => {
   }, [user]);
 
   useEffect(() => { loadData(); }, [loadData]);
+
+  // Fetch AI coaching message once per day, after challenge is assigned
+  useEffect(() => {
+    const today = todayStr();
+    if (!todayChallenge || aiCoachingDate === today) return;
+    getDailyCoachingMessage(todayChallenge, streak, personalizationProfile)
+      .then(msg => setAiCoachingMessage(msg, today))
+      .catch(() => {});
+  }, [todayChallenge?.id, streak?.current]);
 
   const isCompleted   = !!todayCompletion;
   const currentStreak = streak?.current ?? 0;
@@ -196,6 +207,14 @@ export const HomeScreen: React.FC = () => {
         </View>
       )}
 
+      {/* ── AI coaching message ───────────────────────────────────── */}
+      {aiCoachingMessage && !isCompleted && (
+        <View style={styles.coachCard}>
+          <Text style={styles.coachLabel}>✦ Coach</Text>
+          <Text style={styles.coachText}>{aiCoachingMessage}</Text>
+        </View>
+      )}
+
       {/* ── Quick stats ───────────────────────────────────────────── */}
       <View style={styles.statsRow}>
         <View style={styles.statBox}>
@@ -301,6 +320,29 @@ const styles = StyleSheet.create({
   },
   insightIcon: { fontSize: 16, lineHeight: 22 },
   insightText: { flex: 1, fontSize: 13, color: Colors.textSecondary, lineHeight: 20, fontStyle: 'italic' },
+
+  // AI coach card
+  coachCard: {
+    backgroundColor: '#F0F4FF',
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: '#C7D7FF',
+  },
+  coachLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: Colors.primary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  coachText: {
+    fontSize: 14,
+    color: Colors.text,
+    lineHeight: 21,
+  },
 
   // Stats
   statsRow: {

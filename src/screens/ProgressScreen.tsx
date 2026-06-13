@@ -20,6 +20,7 @@ import { CHALLENGES } from '../constants/challenges';
 import { ACHIEVEMENTS, ACHIEVEMENT_GROUP_LABELS } from '../constants/achievements';
 import { Category, AchievementRecord, InsightMessage } from '../types';
 import { Card } from '../components/Card';
+import { getWeeklyNarrative } from '../services/aiService';
 import { XPBar } from '../components/XPBar';
 import { WeekBarChart } from '../components/WeekBarChart';
 import { CompletionCalendar } from '../components/CompletionCalendar';
@@ -101,8 +102,10 @@ const catStyles = StyleSheet.create({
 
 export const ProgressScreen: React.FC = () => {
   const { user, profile } = useAuthStore();
-  const { allCompletions, weekCompletions, streak, isLoading, setAllCompletions, setLoading } =
-    useChallengeStore();
+  const {
+    allCompletions, weekCompletions, streak, isLoading, setAllCompletions, setLoading,
+    weeklyNarrative, weeklyNarrativeDate, setWeeklyNarrative,
+  } = useChallengeStore();
 
   const [achievementRecord, setAchievementRecord] = useState<AchievementRecord | null>(null);
 
@@ -146,6 +149,17 @@ export const ProgressScreen: React.FC = () => {
     }
   }, [user]);
 
+  // Generate weekly narrative once per ISO week
+  useEffect(() => {
+    if (weekCompletions.length === 0) return;
+    const d = new Date();
+    const weekKey = `${d.getFullYear()}-W${String(Math.ceil((d.getDate() - d.getDay() + 10) / 7)).padStart(2, '0')}`;
+    if (weeklyNarrativeDate === weekKey) return;
+    getWeeklyNarrative(weekCompletions, streak)
+      .then(narrative => { if (narrative) setWeeklyNarrative(narrative, weekKey); })
+      .catch(() => {});
+  }, [weekCompletions.length, streak?.current]);
+
   useEffect(() => {
     load();
   }, [load]);
@@ -188,6 +202,14 @@ export const ProgressScreen: React.FC = () => {
           {weekCompletions.length} / 7 days completed
         </Text>
       </Card>
+
+      {/* ── Weekly AI narrative ───────────────────────────────────── */}
+      {weeklyNarrative ? (
+        <Card style={styles.section}>
+          <Text style={styles.narrativeLabel}>✦ Week in review</Text>
+          <Text style={styles.narrativeText}>{weeklyNarrative}</Text>
+        </Card>
+      ) : null}
 
       {/* ── 14-week history calendar ───────────────────────────────── */}
       <Card style={styles.section}>
@@ -330,6 +352,20 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 16, fontWeight: '700', color: Colors.text },
 
   weekSummary: { fontSize: 13, color: Colors.textSecondary, textAlign: 'center' },
+
+  narrativeLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: Colors.primary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  narrativeText: {
+    fontSize: 14,
+    color: Colors.text,
+    lineHeight: 22,
+    fontStyle: 'italic',
+  },
 
   streakRow: { flexDirection: 'row', alignItems: 'center' },
   streakStat: { flex: 1, alignItems: 'center', gap: 4 },

@@ -6,6 +6,9 @@ import {
   Animated,
   TouchableOpacity,
   ScrollView,
+  TextInput,
+  ActivityIndicator,
+  Keyboard,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Colors } from '../constants/colors';
@@ -18,6 +21,7 @@ import { COPY } from '../constants/microcopy';
 import { previewTomorrowChallenge } from '../services/challengeEngine';
 import { buildPersonalizationProfile } from '../services/personalizationService';
 import { getPreferences } from '../services/preferencesService';
+import { getReflectionQuestion, getAIReflectionResponse } from '../services/aiService';
 import { Challenge } from '../types';
 
 // ── Animated counter ──────────────────────────────────────────────────────
@@ -105,6 +109,38 @@ export const CompletedChallengeScreen: React.FC = () => {
   const { user, profile } = useAuthStore();
   const { lastPointsAward, streak, allCompletions, todayChallenge } = useChallengeStore();
   const [tomorrowChallenge, setTomorrowChallenge] = useState<Challenge | null>(null);
+  const [reflectionQuestion, setReflectionQuestion] = useState<string | null>(null);
+  const [reflectionAnswer, setReflectionAnswer] = useState('');
+  const [reflectionResponse, setReflectionResponse] = useState<string | null>(null);
+  const [reflectionLoading, setReflectionLoading] = useState(false);
+  const [reflectionSubmitted, setReflectionSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (!todayChallenge) return;
+    const note = undefined; // note is not stored on the challenge object
+    getReflectionQuestion(todayChallenge, note)
+      .then(setReflectionQuestion)
+      .catch(() => {});
+  }, [todayChallenge?.id]);
+
+  const handleReflectionSubmit = async () => {
+    if (!todayChallenge || !reflectionQuestion || !reflectionAnswer.trim()) return;
+    Keyboard.dismiss();
+    setReflectionLoading(true);
+    try {
+      const response = await getAIReflectionResponse(
+        todayChallenge,
+        reflectionQuestion,
+        reflectionAnswer.trim(),
+      );
+      setReflectionResponse(response);
+      setReflectionSubmitted(true);
+    } catch {
+      setReflectionSubmitted(true);
+    } finally {
+      setReflectionLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -279,6 +315,55 @@ export const CompletedChallengeScreen: React.FC = () => {
                 )}
               </View>
             </View>
+          </View>
+        )}
+
+        {/* Reflection card */}
+        {reflectionQuestion && (
+          <View style={styles.reflectCard}>
+            <Text style={styles.reflectLabel}>✦ Reflect</Text>
+            <Text style={styles.reflectQuestion}>{reflectionQuestion}</Text>
+            {!reflectionSubmitted ? (
+              <>
+                <TextInput
+                  style={styles.reflectInput}
+                  placeholder="Type your thoughts…"
+                  placeholderTextColor={Colors.textLight}
+                  multiline
+                  value={reflectionAnswer}
+                  onChangeText={setReflectionAnswer}
+                  returnKeyType="done"
+                  blurOnSubmit
+                />
+                <View style={styles.reflectActions}>
+                  <TouchableOpacity
+                    style={[
+                      styles.reflectSubmit,
+                      !reflectionAnswer.trim() && styles.reflectSubmitDisabled,
+                    ]}
+                    onPress={handleReflectionSubmit}
+                    disabled={!reflectionAnswer.trim() || reflectionLoading}
+                    activeOpacity={0.8}
+                  >
+                    {reflectionLoading ? (
+                      <ActivityIndicator size="small" color={Colors.white} />
+                    ) : (
+                      <Text style={styles.reflectSubmitText}>Send →</Text>
+                    )}
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => setReflectionSubmitted(true)}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.reflectSkip}>Skip</Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            ) : reflectionResponse ? (
+              <View style={styles.reflectResponse}>
+                <Text style={styles.reflectResponseText}>{reflectionResponse}</Text>
+              </View>
+            ) : null}
           </View>
         )}
 
@@ -483,6 +568,80 @@ const styles = StyleSheet.create({
   tomorrowText: { flex: 1, gap: 2 },
   tomorrowTitle: { fontSize: 15, fontWeight: '600', color: Colors.text, lineHeight: 20 },
   tomorrowMeta: { fontSize: 12, color: Colors.textSecondary },
+
+  // Reflection
+  reflectCard: {
+    width: '100%',
+    backgroundColor: '#F0F4FF',
+    borderRadius: 16,
+    padding: 16,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: '#C7D7FF',
+  },
+  reflectLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: Colors.primary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  reflectQuestion: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: Colors.text,
+    lineHeight: 22,
+  },
+  reflectInput: {
+    backgroundColor: Colors.white,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#C7D7FF',
+    padding: 12,
+    fontSize: 14,
+    color: Colors.text,
+    minHeight: 72,
+    textAlignVertical: 'top',
+  },
+  reflectActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  reflectSubmit: {
+    backgroundColor: Colors.primary,
+    borderRadius: 10,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    minWidth: 80,
+    alignItems: 'center',
+  },
+  reflectSubmitDisabled: {
+    opacity: 0.45,
+  },
+  reflectSubmitText: {
+    color: Colors.white,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  reflectSkip: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+    fontWeight: '500',
+  },
+  reflectResponse: {
+    backgroundColor: Colors.white,
+    borderRadius: 10,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#C7D7FF',
+  },
+  reflectResponseText: {
+    fontSize: 14,
+    color: Colors.text,
+    lineHeight: 21,
+    fontStyle: 'italic',
+  },
 
   // Actions
   actions: { width: '100%', gap: 10 },
