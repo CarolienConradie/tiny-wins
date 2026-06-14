@@ -112,6 +112,28 @@ export interface InsightMessage {
 // ─── Grace day status ─────────────────────────────────────────────────────
 export type GraceDayStatus = 'safe' | 'at_risk' | 'lost';
 
+// ─── Coach Mode ───────────────────────────────────────────────────────────
+/** A single turn in the coaching conversation. */
+export interface CoachMessage {
+  id: string;
+  role: 'user' | 'coach';
+  text: string;
+  /** ISO timestamp */
+  createdAt: string;
+}
+
+/** Snapshot of the user's stats passed to the coach for grounded replies. */
+export interface CoachContext {
+  displayName: string;
+  currentStreak: number;
+  longestStreak: number;
+  totalCompleted: number;
+  totalPoints: number;
+  recentWeekCount: number;
+  topCategory: string | null;
+  activeChapterTitle: string | null;
+}
+
 // ─── Life Chapters ────────────────────────────────────────────────────────
 /** A themed, multi-day journey that biases the daily challenge toward a theme. */
 export interface LifeChapter {

@@ -233,10 +233,17 @@ export const HomeScreen: React.FC = () => {
 
       {/* ── AI coaching message ───────────────────────────────────── */}
       {aiCoachingMessage && !isCompleted && (
-        <View style={styles.coachCard}>
-          <Text style={styles.coachLabel}>✦ Coach</Text>
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('Coach')}
+          style={styles.coachCard}
+        >
+          <View style={styles.coachHeader}>
+            <Text style={styles.coachLabel}>✦ Coach</Text>
+            <Text style={styles.coachChat}>Chat →</Text>
+          </View>
           <Text style={styles.coachText}>{aiCoachingMessage}</Text>
-        </View>
+        </TouchableOpacity>
       )}
 
       {/* ── Life Chapter ──────────────────────────────────────────── */}
@@ -400,6 +407,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#C7D7FF',
   },
+  coachHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   coachLabel: {
     fontSize: 10,
     fontWeight: '700',
@@ -407,6 +415,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.8,
   },
+  coachChat: { fontSize: 12, fontWeight: '700', color: Colors.primary },
   coachText: {
     fontSize: 14,
     color: Colors.text,

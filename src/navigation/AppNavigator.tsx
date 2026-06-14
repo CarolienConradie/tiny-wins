@@ -10,6 +10,7 @@ import { ProgressScreen } from '../screens/ProgressScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { ChaptersScreen } from '../screens/ChaptersScreen';
+import { CoachScreen } from '../screens/CoachScreen';
 
 const Tab   = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -109,6 +110,17 @@ export const AppNavigator: React.FC = () => (
       component={ChaptersScreen}
       options={{
         title: 'Life Chapters',
+        headerBackTitle: 'Back',
+        animation: 'slide_from_right',
+      }}
+    />
+
+    {/* Coach — slides in from right */}
+    <Stack.Screen
+      name="Coach"
+      component={CoachScreen}
+      options={{
+        title: 'Coach',
         headerBackTitle: 'Back',
         animation: 'slide_from_right',
       }}

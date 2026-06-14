@@ -1,5 +1,12 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { Challenge, CompletedChallenge, PersonalizationProfile, StreakRecord } from '../types';
+import {
+  Challenge,
+  CoachContext,
+  CoachMessage,
+  CompletedChallenge,
+  PersonalizationProfile,
+  StreakRecord,
+} from '../types';
 
 const apiKey = process.env.EXPO_PUBLIC_ANTHROPIC_API_KEY;
 
@@ -29,6 +36,12 @@ const FAKE_RESPONSES: string[] = [
 const FAKE_NARRATIVES: string[] = [
   "You showed up this week, and that's the whole game. Each completion was a small act of integrity toward yourself. Rest today knowing you've built something real.",
   "Consistency at this scale doesn't feel dramatic, but it is. You're rewriting what feels normal for you — one tiny win at a time.",
+];
+
+const FAKE_COACH_REPLIES: string[] = [
+  "I hear you. The honest truth is that motivation follows action, not the other way around — so let's make the next step small enough that you can't say no. What's one tiny thing you could do today?",
+  "That's a really common place to be, and it's not a failure — it's information. When in the day do you have the most energy? Let's anchor your challenge to that window.",
+  "Progress isn't about never missing — it's about how quickly you return. You're here, which means you've already returned. What would make tomorrow 1% easier?",
 ];
 
 function pick(arr: string[]): string {
@@ -157,4 +170,52 @@ Rules: Write ONLY the narrative. Be warm but honest — if they only completed 1
   );
 
   return result ?? pick(FAKE_NARRATIVES);
+}
+
+/**
+ * Multi-turn coach reply. Takes the full conversation history plus a snapshot
+ * of the user's stats so replies stay grounded and personal.
+ */
+export async function getCoachReply(
+  history: CoachMessage[],
+  context: CoachContext,
+): Promise<string> {
+  const client = createClient();
+  if (!client) return pick(FAKE_COACH_REPLIES);
+
+  const system = `You are a warm, grounded habit coach inside "TinyWins", an app for small daily challenges across health, social, mindfulness, productivity, and environment.
+
+About the person you're coaching:
+- Name: ${context.displayName}
+- Current streak: ${context.currentStreak} days (best ever: ${context.longestStreak})
+- Total challenges completed: ${context.totalCompleted}
+- Completed in the last 7 days: ${context.recentWeekCount}
+- Strongest category: ${context.topCategory ?? 'not enough data yet'}
+- Active chapter: ${context.activeChapterTitle ?? 'none'}
+
+How to coach:
+- Be concise — 2-4 sentences. This is a phone chat, not an essay.
+- Be specific to their stats above; reference them naturally when relevant.
+- Favor one small, concrete next step over generic encouragement.
+- Be honest and kind. No toxic positivity, no clichés, no bullet lists.
+- Ask a focused follow-up question when it helps them think.`;
+
+  const messages = history.map(m => ({
+    role: (m.role === 'coach' ? 'assistant' : 'user') as 'assistant' | 'user',
+    content: m.text,
+  }));
+
+  try {
+    const response = await client.messages.create({
+      model: 'claude-opus-4-8',
+      max_tokens: 400,
+      system,
+      messages,
+    });
+    const first = response.content[0];
+    return first.type === 'text' ? first.text.trim() : pick(FAKE_COACH_REPLIES);
+  } catch (err) {
+    console.warn('[aiService] Coach reply error:', err);
+    return pick(FAKE_COACH_REPLIES);
+  }
 }
