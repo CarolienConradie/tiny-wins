@@ -25,6 +25,8 @@ import { STREAK_MILESTONES } from '../constants/challenges';
 import { PointsAward } from '../types';
 import { buildPersonalizationProfile } from '../services/personalizationService';
 import { getPreferences } from '../services/preferencesService';
+import { useChapterStore } from '../store/chapterStore';
+import { CHAPTER_MAP } from '../constants/chapters';
 
 export const DailyChallengeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -33,6 +35,7 @@ export const DailyChallengeScreen: React.FC = () => {
     todayChallenge, todayCompletion, markCompleted, streak,
     allCompletions, swapUsedDate, setTodayChallenge, markSwapUsed,
   } = useChallengeStore();
+  const { activeChapter } = useChapterStore();
 
   const [note,       setNote]       = useState('');
   const [loading,    setLoading]    = useState(false);
@@ -115,7 +118,10 @@ export const DailyChallengeScreen: React.FC = () => {
       const personalization = allCompletions.length > 0
         ? buildPersonalizationProfile(allCompletions) : null;
       const prefs = await getPreferences(user.uid).catch(() => null);
-      const next = await swapDailyChallenge(user.uid, date, prefs, personalization, challenge.id);
+      const chapterFocus = activeChapter
+        ? CHAPTER_MAP[activeChapter.chapterId]?.focusCategories ?? []
+        : [];
+      const next = await swapDailyChallenge(user.uid, date, prefs, personalization, challenge.id, chapterFocus);
       setTodayChallenge(next);
       markSwapUsed(date);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

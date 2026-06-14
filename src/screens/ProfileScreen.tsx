@@ -8,9 +8,12 @@ import {
   Switch,
   Alert,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { Colors, CategoryColors } from '../constants/colors';
 import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
+import { useChapterStore } from '../store/chapterStore';
+import { CHAPTER_MAP } from '../constants/chapters';
 import { signOut } from '../services/authService';
 import { updateUserPreferences } from '../services/authService';
 import {
@@ -32,8 +35,11 @@ const ALL_CATEGORIES: Category[] = ['health', 'social', 'mindfulness', 'producti
 const REMINDER_HOURS = [7, 8, 9, 12, 18, 20];
 
 export const ProfileScreen: React.FC = () => {
+  const navigation = useNavigation<any>();
   const { user, profile, updatePreferences, signOut: clearAuth } = useAuthStore();
   const { allCompletions, streak } = useChallengeStore();
+  const { activeChapter } = useChapterStore();
+  const activeChapterDef = activeChapter ? CHAPTER_MAP[activeChapter.chapterId] : null;
 
   const [selectedCats,   setSelectedCats]   = useState<Category[]>(profile?.preferredCategories ?? []);
   const [savingPrefs,    setSavingPrefs]     = useState(false);
@@ -202,6 +208,22 @@ export const ProfileScreen: React.FC = () => {
         )}
       </Card>
 
+      {/* ── Life Chapters ───────────────────────────────────────────── */}
+      <TouchableOpacity activeOpacity={0.85} onPress={() => navigation.navigate('Chapters')}>
+        <Card style={styles.chapterRow}>
+          <Text style={styles.chapterRowEmoji}>{activeChapterDef?.emoji ?? '🧭'}</Text>
+          <View style={styles.chapterRowText}>
+            <Text style={styles.sectionTitle}>Life Chapters</Text>
+            <Text style={styles.sectionDesc}>
+              {activeChapterDef
+                ? `In progress · ${activeChapterDef.title}`
+                : 'Start a themed multi-day journey'}
+            </Text>
+          </View>
+          <Text style={styles.chapterRowChevron}>›</Text>
+        </Card>
+      </TouchableOpacity>
+
       {/* ── Daily reminder ───────────────────────────────────────────── */}
       <Card style={styles.section}>
         <View style={styles.notifHeader}>
@@ -303,6 +325,11 @@ const styles = StyleSheet.create({
 
   section: { gap: 12 },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: Colors.text },
+
+  chapterRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  chapterRowEmoji: { fontSize: 28 },
+  chapterRowText: { flex: 1, gap: 3 },
+  chapterRowChevron: { fontSize: 24, color: Colors.textLight, fontWeight: '300' },
   sectionDesc: { fontSize: 14, color: Colors.textSecondary, lineHeight: 20 },
   catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   allHint: { fontSize: 13, color: Colors.textLight, fontStyle: 'italic' },

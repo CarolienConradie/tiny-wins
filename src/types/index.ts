@@ -112,6 +112,42 @@ export interface InsightMessage {
 // ─── Grace day status ─────────────────────────────────────────────────────
 export type GraceDayStatus = 'safe' | 'at_risk' | 'lost';
 
+// ─── Life Chapters ────────────────────────────────────────────────────────
+/** A themed, multi-day journey that biases the daily challenge toward a theme. */
+export interface LifeChapter {
+  id: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  emoji: string;
+  durationDays: number;
+  /** Categories this chapter emphasizes. Empty array = balanced across all. */
+  focusCategories: Category[];
+  /** Accent hex used for the chapter card and progress UI */
+  accent: string;
+}
+
+/** Persisted state of the user's currently active chapter (one at a time). */
+export interface ActiveChapter {
+  chapterId: string;
+  /** YYYY-MM-DD the chapter was started */
+  startDate: string;
+}
+
+/** Derived chapter progress, computed from completion history. */
+export interface ChapterProgress {
+  /** 1-based current day within the chapter window */
+  dayIndex: number;
+  totalDays: number;
+  /** Distinct days completed within the chapter window */
+  completedCount: number;
+  /** 0–1 fraction of days completed */
+  fraction: number;
+  isComplete: boolean;
+  /** True once the calendar window has fully elapsed */
+  windowElapsed: boolean;
+}
+
 // ─── Personalization ──────────────────────────────────────────────────────
 export type TimeOfDay = 'morning' | 'midday' | 'afternoon' | 'evening' | 'night';
 

@@ -22,6 +22,8 @@ import { previewTomorrowChallenge } from '../services/challengeEngine';
 import { buildPersonalizationProfile } from '../services/personalizationService';
 import { getPreferences } from '../services/preferencesService';
 import { getReflectionQuestion, getAIReflectionResponse } from '../services/aiService';
+import { useChapterStore } from '../store/chapterStore';
+import { CHAPTER_MAP } from '../constants/chapters';
 import { Challenge } from '../types';
 
 // ── Animated counter ──────────────────────────────────────────────────────
@@ -108,6 +110,7 @@ export const CompletedChallengeScreen: React.FC = () => {
   const navigation  = useNavigation<any>();
   const { user, profile } = useAuthStore();
   const { lastPointsAward, streak, allCompletions, todayChallenge } = useChallengeStore();
+  const { activeChapter } = useChapterStore();
   const [tomorrowChallenge, setTomorrowChallenge] = useState<Challenge | null>(null);
   const [reflectionQuestion, setReflectionQuestion] = useState<string | null>(null);
   const [reflectionAnswer, setReflectionAnswer] = useState('');
@@ -162,12 +165,15 @@ export const CompletedChallengeScreen: React.FC = () => {
             return c.date >= cutoff.toISOString().split('T')[0];
           })
           .map(c => c.challengeId);
+        const chapterFocus = activeChapter
+          ? CHAPTER_MAP[activeChapter.chapterId]?.focusCategories ?? []
+          : [];
         const preview = previewTomorrowChallenge(
-          user.uid, tomorrow, recentIds, prefs, personalization
+          user.uid, tomorrow, recentIds, prefs, personalization, chapterFocus
         );
         setTomorrowChallenge(preview);
       });
-  }, [user, allCompletions]);
+  }, [user, allCompletions, activeChapter?.chapterId]);
 
   const checkScale       = useRef(new Animated.Value(0)).current;
   const contentOpacity   = useRef(new Animated.Value(0)).current;

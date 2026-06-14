@@ -69,12 +69,17 @@ const getRecentChallengeIds = async (
 const challengeWeight = (
   challenge: Challenge,
   preferred: Set<Category>,
-  profile: PersonalizationProfile | null
+  profile: PersonalizationProfile | null,
+  chapterFocus: Set<Category>
 ): number => {
   let w = 1;
 
   // User-set category preference (highest signal — explicit choice)
   if (preferred.size === 0 || preferred.has(challenge.category)) w += 2;
+
+  // Active Life Chapter — strongly bias toward the chapter's theme.
+  // An empty focus set means a balanced chapter, so it adds no bias.
+  if (chapterFocus.size > 0 && chapterFocus.has(challenge.category)) w += 5;
 
   if (profile) {
     if (profile.difficultyTier === 'easy') {
@@ -107,14 +112,16 @@ const challengeWeight = (
 const buildPool = (
   recentIds: Set<string>,
   preferredCategories: Category[],
-  profile: PersonalizationProfile | null
+  profile: PersonalizationProfile | null,
+  chapterFocus: Category[] = []
 ): Challenge[] => {
   const pool: Challenge[] = [];
   const preferred = new Set(preferredCategories);
+  const focus = new Set(chapterFocus);
 
   for (const challenge of CHALLENGES) {
     if (recentIds.has(challenge.id)) continue;
-    const w = challengeWeight(challenge, preferred, profile);
+    const w = challengeWeight(challenge, preferred, profile, focus);
     for (let i = 0; i < w; i++) pool.push(challenge);
   }
 
@@ -133,7 +140,8 @@ export const getOrAssignDailyChallenge = async (
   uid: string,
   date: string,
   preferences: UserPreferences | null,
-  personalization?: PersonalizationProfile | null
+  personalization?: PersonalizationProfile | null,
+  chapterFocus: Category[] = []
 ): Promise<Challenge> => {
   const ref = doc(db, 'dailyChallenges', dateKey(uid, date));
   const snap = await getDoc(ref);
@@ -146,7 +154,7 @@ export const getOrAssignDailyChallenge = async (
 
   const preferredCategories = preferences?.preferredCategories ?? [];
   const recentIds = await getRecentChallengeIds(uid, date);
-  const pool = buildPool(recentIds, preferredCategories, personalization ?? null);
+  const pool = buildPool(recentIds, preferredCategories, personalization ?? null, chapterFocus);
 
   // Deterministic pick: same seed on every device for the same user+date
   const seed = strSeed(uid + date);
@@ -174,14 +182,15 @@ export const swapDailyChallenge = async (
   date: string,
   preferences: UserPreferences | null,
   personalization: PersonalizationProfile | null,
-  currentChallengeId: string
+  currentChallengeId: string,
+  chapterFocus: Category[] = []
 ): Promise<Challenge> => {
   const preferredCategories = preferences?.preferredCategories ?? [];
   const recentIds = await getRecentChallengeIds(uid, date);
   // Also exclude the current challenge so the swap always gives something different
   recentIds.add(currentChallengeId);
 
-  const pool = buildPool(recentIds, preferredCategories, personalization);
+  const pool = buildPool(recentIds, preferredCategories, personalization, chapterFocus);
   const seed = strSeed(uid + date + 'swap');
   const selected = pool[seed % pool.length];
 
@@ -207,11 +216,12 @@ export const previewTomorrowChallenge = (
   tomorrowDate: string,
   recentCompletedIds: string[],
   preferences: UserPreferences | null,
-  personalization: PersonalizationProfile | null
+  personalization: PersonalizationProfile | null,
+  chapterFocus: Category[] = []
 ): Challenge => {
   const recentIds = new Set(recentCompletedIds);
   const preferredCategories = preferences?.preferredCategories ?? [];
-  const pool = buildPool(recentIds, preferredCategories, personalization);
+  const pool = buildPool(recentIds, preferredCategories, personalization, chapterFocus);
   const seed = strSeed(uid + tomorrowDate);
   return pool[seed % pool.length];
 };

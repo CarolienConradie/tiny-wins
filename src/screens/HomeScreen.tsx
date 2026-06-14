@@ -12,6 +12,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Colors, CategoryColors, CategoryLightColors } from '../constants/colors';
 import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
+import { useChapterStore } from '../store/chapterStore';
 import { getOrAssignDailyChallenge } from '../services/challengeEngine';
 import { getTodayCompletion, getWeekCompletions, getAllCompletions } from '../services/challengeService';
 import { getPreferences } from '../services/preferencesService';
@@ -25,6 +26,8 @@ import { ChallengeSkeleton } from '../components/SkeletonCard';
 import { todayStr, getGreeting } from '../utils/date';
 import { COPY } from '../constants/microcopy';
 import { CHALLENGES } from '../constants/challenges';
+import { CHAPTER_MAP } from '../constants/chapters';
+import { getChapterProgress } from '../services/chapterService';
 import { getDailyCoachingMessage } from '../services/aiService';
 
 export const HomeScreen: React.FC = () => {
@@ -37,6 +40,7 @@ export const HomeScreen: React.FC = () => {
     setAllCompletions, setStreak, setLoading,
     aiCoachingMessage, aiCoachingDate, setAiCoachingMessage,
   } = useChallengeStore();
+  const { activeChapter, completeChapter } = useChapterStore();
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
@@ -65,10 +69,15 @@ export const HomeScreen: React.FC = () => {
         ? buildPersonalizationProfile(all as any)
         : null;
 
+      // Active Life Chapter biases the daily challenge toward its theme
+      const chapterFocus = activeChapter
+        ? CHAPTER_MAP[activeChapter.chapterId]?.focusCategories ?? []
+        : [];
+
       // Assign today's challenge — local fallback if Firestore is unreachable
       let challenge;
       try {
-        challenge = await getOrAssignDailyChallenge(user.uid, date, prefs, personalization);
+        challenge = await getOrAssignDailyChallenge(user.uid, date, prefs, personalization, chapterFocus);
       } catch {
         const seed = user.uid.charCodeAt(0) + new Date().getDate();
         challenge = CHALLENGES[seed % CHALLENGES.length];
@@ -80,7 +89,7 @@ export const HomeScreen: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, activeChapter?.chapterId]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -108,6 +117,21 @@ export const HomeScreen: React.FC = () => {
       : null,
     [allCompletions, streak, personalizationProfile]
   );
+
+  const chapter = activeChapter ? CHAPTER_MAP[activeChapter.chapterId] : null;
+  const chapterProgress = useMemo(
+    () => (activeChapter && chapter)
+      ? getChapterProgress(activeChapter, chapter, todayStr(), allCompletions)
+      : null,
+    [activeChapter, chapter, allCompletions]
+  );
+
+  // Mark a chapter complete once its goal is reached
+  useEffect(() => {
+    if (activeChapter && chapterProgress?.isComplete) {
+      completeChapter(activeChapter.chapterId);
+    }
+  }, [activeChapter?.chapterId, chapterProgress?.isComplete]);
 
   return (
     <ScrollView
@@ -213,6 +237,51 @@ export const HomeScreen: React.FC = () => {
           <Text style={styles.coachLabel}>✦ Coach</Text>
           <Text style={styles.coachText}>{aiCoachingMessage}</Text>
         </View>
+      )}
+
+      {/* ── Life Chapter ──────────────────────────────────────────── */}
+      {chapter && chapterProgress ? (
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('Chapters')}
+          style={[styles.chapterCard, { borderLeftColor: chapter.accent }]}
+        >
+          <View style={styles.chapterTop}>
+            <Text style={styles.chapterEmoji}>{chapter.emoji}</Text>
+            <View style={styles.chapterHeaderText}>
+              <Text style={styles.chapterTitle}>{chapter.title}</Text>
+              <Text style={styles.chapterMeta}>
+                Day {chapterProgress.dayIndex} of {chapterProgress.totalDays} ·{' '}
+                {chapterProgress.completedCount} done
+              </Text>
+            </View>
+            <Text style={[styles.chapterChevron, { color: chapter.accent }]}>›</Text>
+          </View>
+          <View style={styles.chapterTrack}>
+            <View
+              style={[
+                styles.chapterFill,
+                {
+                  backgroundColor: chapter.accent,
+                  width: `${Math.round(chapterProgress.fraction * 100)}%`,
+                },
+              ]}
+            />
+          </View>
+        </TouchableOpacity>
+      ) : (
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('Chapters')}
+          style={styles.chapterCta}
+        >
+          <Text style={styles.chapterCtaEmoji}>🧭</Text>
+          <View style={styles.chapterCtaText}>
+            <Text style={styles.chapterCtaTitle}>Start a Life Chapter</Text>
+            <Text style={styles.chapterCtaSub}>A themed multi-day journey</Text>
+          </View>
+          <Text style={styles.chapterChevron}>›</Text>
+        </TouchableOpacity>
       )}
 
       {/* ── Quick stats ───────────────────────────────────────────── */}
@@ -343,6 +412,45 @@ const styles = StyleSheet.create({
     color: Colors.text,
     lineHeight: 21,
   },
+
+  // Life Chapter card
+  chapterCard: {
+    backgroundColor: Colors.card,
+    borderRadius: 16,
+    padding: 16,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderLeftWidth: 4,
+  },
+  chapterTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  chapterEmoji: { fontSize: 28 },
+  chapterHeaderText: { flex: 1, gap: 2 },
+  chapterTitle: { fontSize: 15, fontWeight: '700', color: Colors.text },
+  chapterMeta: { fontSize: 12, color: Colors.textSecondary, fontWeight: '500' },
+  chapterChevron: { fontSize: 24, color: Colors.textLight, fontWeight: '300' },
+  chapterTrack: {
+    height: 8,
+    backgroundColor: Colors.border,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  chapterFill: { height: '100%', borderRadius: 4 },
+
+  chapterCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: Colors.cardAlt,
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  chapterCtaEmoji: { fontSize: 26 },
+  chapterCtaText: { flex: 1, gap: 2 },
+  chapterCtaTitle: { fontSize: 15, fontWeight: '700', color: Colors.text },
+  chapterCtaSub: { fontSize: 12, color: Colors.textSecondary },
 
   // Stats
   statsRow: {

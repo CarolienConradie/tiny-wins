@@ -9,6 +9,7 @@ import { CompletedChallengeScreen } from '../screens/CompletedChallengeScreen';
 import { ProgressScreen } from '../screens/ProgressScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
+import { ChaptersScreen } from '../screens/ChaptersScreen';
 
 const Tab   = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -97,6 +98,17 @@ export const AppNavigator: React.FC = () => (
       component={SettingsScreen}
       options={{
         title: 'Settings',
+        headerBackTitle: 'Back',
+        animation: 'slide_from_right',
+      }}
+    />
+
+    {/* Life Chapters — slides in from right */}
+    <Stack.Screen
+      name="Chapters"
+      component={ChaptersScreen}
+      options={{
+        title: 'Life Chapters',
         headerBackTitle: 'Back',
         animation: 'slide_from_right',
       }}
