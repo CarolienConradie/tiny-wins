@@ -11,6 +11,7 @@ import { ProfileScreen } from '../screens/ProfileScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { ChaptersScreen } from '../screens/ChaptersScreen';
 import { CoachScreen } from '../screens/CoachScreen';
+import { FriendsScreen } from '../screens/FriendsScreen';
 
 const Tab   = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -121,6 +122,17 @@ export const AppNavigator: React.FC = () => (
       component={CoachScreen}
       options={{
         title: 'Coach',
+        headerBackTitle: 'Back',
+        animation: 'slide_from_right',
+      }}
+    />
+
+    {/* Friends — slides in from right */}
+    <Stack.Screen
+      name="Friends"
+      component={FriendsScreen}
+      options={{
+        title: 'Friends',
         headerBackTitle: 'Back',
         animation: 'slide_from_right',
       }}

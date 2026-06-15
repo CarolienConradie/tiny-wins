@@ -208,6 +208,18 @@ export const ProfileScreen: React.FC = () => {
         )}
       </Card>
 
+      {/* ── Friends ──────────────────────────────────────────────────── */}
+      <TouchableOpacity activeOpacity={0.85} onPress={() => navigation.navigate('Friends')}>
+        <Card style={styles.chapterRow}>
+          <Text style={styles.chapterRowEmoji}>👥</Text>
+          <View style={styles.chapterRowText}>
+            <Text style={styles.sectionTitle}>Friends</Text>
+            <Text style={styles.sectionDesc}>Share streaks and cheer each other on</Text>
+          </View>
+          <Text style={styles.chapterRowChevron}>›</Text>
+        </Card>
+      </TouchableOpacity>
+
       {/* ── Coach ────────────────────────────────────────────────────── */}
       <TouchableOpacity activeOpacity={0.85} onPress={() => navigation.navigate('Coach')}>
         <Card style={styles.chapterRow}>

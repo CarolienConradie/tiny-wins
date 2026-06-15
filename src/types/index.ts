@@ -67,6 +67,8 @@ export interface UserProfile {
   createdAt: string;
   totalCompleted: number;
   totalPoints: number;
+  /** Short shareable code others use to add this user as a friend */
+  friendCode?: string;
 }
 
 // ─── Firestore: achievements/{uid} ────────────────────────────────────────
@@ -107,6 +109,27 @@ export interface InsightMessage {
   /** Category this insight relates to, if any */
   category?: Category;
   icon: string;
+}
+
+// ─── Social / Friends ─────────────────────────────────────────────────────
+/** Firestore: users/{uid}/friends/{friendUid} — a stored friendship edge. */
+export interface Friend {
+  uid: string;
+  displayName: string;
+  /** ISO timestamp the friendship was created */
+  since: string;
+}
+
+/** Friend with live stats, assembled for display. */
+export interface FriendSummary {
+  uid: string;
+  displayName: string;
+  currentStreak: number;
+  longestStreak: number;
+  totalCompleted: number;
+  totalPoints: number;
+  /** True if the friend completed a challenge today */
+  completedToday: boolean;
 }
 
 // ─── Grace day status ─────────────────────────────────────────────────────

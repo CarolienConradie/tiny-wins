@@ -1,0 +1,81 @@
+rules_version = '2';
+
+// TinyWins Firestore security rules.
+//
+// Deploy with the Firebase CLI:  firebase deploy --only firestore:rules
+//
+// Model: each user owns their own data. The social layer additionally lets
+// signed-in users read a friend's public profile + streak, and lets a user
+// write a single friendship edge into another user's `friends` subcollection
+// (the mirrored write performed when adding a friend by code).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // ── User profiles ──────────────────────────────────────────────────
+    // Owner has full control. Any signed-in user may read a profile (needed
+    // to show a friend's name + win/point totals).
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if isOwner(uid);
+
+      // ── Friends subcollection (friendship edges) ─────────────────────
+      // Owner manages their own list. A different signed-in user may create
+      // or delete exactly the edge that points back at themselves — this is
+      // the mirrored write/remove done by addFriendByCode / removeFriend.
+      match /friends/{friendUid} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          || (signedIn() && request.auth.uid == friendUid
+              && request.resource.data.uid == friendUid);
+        allow delete: if isOwner(uid)
+          || (signedIn() && request.auth.uid == friendUid);
+      }
+    }
+
+    // ── Friend codes (reverse lookup: code → uid) ──────────────────────
+    // Any signed-in user may read a code to resolve it. A user may only
+    // create/own a code document whose `uid` is their own.
+    match /friendCodes/{code} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // ── Streaks ────────────────────────────────────────────────────────
+    // Owner writes; any signed-in user may read (to show a friend's streak).
+    match /streaks/{uid} {
+      allow read: if signedIn();
+      allow write: if isOwner(uid);
+    }
+
+    // ── Per-user private data ──────────────────────────────────────────
+    // Daily challenge docs are keyed `{uid}_{date}`; ownership is checked
+    // against the stored uid field.
+    match /dailyChallenges/{docId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid;
+    }
+
+    match /challengeHistory/{docId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid;
+    }
+
+    match /preferences/{uid} {
+      allow read, write: if isOwner(uid);
+    }
+
+    match /achievements/{uid} {
+      allow read, write: if isOwner(uid);
+    }
+  }
+}
