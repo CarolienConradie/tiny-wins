@@ -1,0 +1,26 @@
+{
+  "name": "TinyWins",
+  "short_name": "TinyWins",
+  "description": "One small win a day. Build momentum with tiny daily challenges across health, mind, people, focus, and planet.",
+  "lang": "en",
+  "start_url": ".",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#7C9A92",
+  "background_color": "#FAF7F2",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { initializeAuth, getAuth } from 'firebase/auth';
+import { initializeAuth, getAuth, browserLocalPersistence } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const firebaseConfig = {
@@ -15,14 +16,24 @@ const firebaseConfig = {
 
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { getReactNativePersistence } = require('@firebase/auth') as {
-  getReactNativePersistence: (storage: typeof AsyncStorage) => unknown;
-};
-
 // initializeAuth must only run once. Fast Refresh re-evaluates this module,
 // so we catch the "already-initialized" error and fall back to getAuth().
 function getOrInitAuth() {
+  // On web there is no React Native AsyncStorage persistence — use the
+  // browser's localStorage-backed persistence instead.
+  if (Platform.OS === 'web') {
+    try {
+      return initializeAuth(app, { persistence: browserLocalPersistence });
+    } catch (e: any) {
+      if (e?.code === 'auth/already-initialized') return getAuth(app);
+      throw e;
+    }
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { getReactNativePersistence } = require('@firebase/auth') as {
+    getReactNativePersistence: (storage: typeof AsyncStorage) => unknown;
+  };
   try {
     return initializeAuth(app, {
       persistence: getReactNativePersistence(AsyncStorage) as any,

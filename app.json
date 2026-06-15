@@ -20,7 +20,16 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png",
+      "name": "TinyWins",
+      "shortName": "TinyWins",
+      "lang": "en",
+      "description": "One small win a day. Build momentum with tiny daily challenges across health, mind, people, focus, and planet.",
+      "themeColor": "#7C9A92",
+      "backgroundColor": "#FAF7F2",
+      "display": "standalone",
+      "orientation": "portrait"
     }
   }
 }

@@ -10,7 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import * as Haptics from 'expo-haptics';
+import { lightImpact, successNotify } from '../utils/haptics';
 import { Colors, CategoryColors, CategoryLightColors } from '../constants/colors';
 import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
@@ -99,7 +99,7 @@ export const DailyChallengeScreen: React.FC = () => {
     };
 
     // ── Update local store + navigate — instant, no Firestore wait ────────
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    successNotify();
     addPoints(total);
     incrementCompleted();
     markCompleted(completion, optimisticAward);
@@ -124,7 +124,7 @@ export const DailyChallengeScreen: React.FC = () => {
       const next = await swapDailyChallenge(user.uid, date, prefs, personalization, challenge.id, chapterFocus);
       setTodayChallenge(next);
       markSwapUsed(date);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      lightImpact();
     } catch (e) {
       console.warn('swap error:', e);
     } finally {

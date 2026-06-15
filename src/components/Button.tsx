@@ -9,7 +9,7 @@ import {
   TextStyle,
   ActivityIndicator,
 } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { lightImpact } from '../utils/haptics';
 import { Colors } from '../constants/colors';
 
 interface ButtonProps {
@@ -54,7 +54,7 @@ export const Button: React.FC<ButtonProps> = ({
 
   const handlePress = () => {
     if (variant === 'primary') {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      lightImpact();
     }
     onPress();
   };

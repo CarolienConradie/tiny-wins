@@ -22,6 +22,7 @@ export const DEFAULT_REMINDER_HOUR = 9;
 // ─── Handler (call once at app start, before any notifications show) ──────
 
 export const setupNotificationHandler = (): void => {
+  if (Platform.OS === 'web') return;
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
@@ -48,6 +49,7 @@ export const requestNotificationPermission = async (): Promise<boolean> => {
 };
 
 export const getNotificationPermission = async (): Promise<'granted' | 'denied' | 'undetermined'> => {
+  if (Platform.OS === 'web') return 'denied';
   const { status } = await Notifications.getPermissionsAsync();
   return status as 'granted' | 'denied' | 'undetermined';
 };
