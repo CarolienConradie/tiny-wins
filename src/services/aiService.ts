@@ -58,6 +58,16 @@ function createClient(): Anthropic | null {
   });
 }
 
+/** Concatenate all text blocks from a response, ignoring non-text (e.g. thinking) blocks. */
+function extractText(response: Anthropic.Message): string | null {
+  const text = response.content
+    .filter((b): b is Anthropic.TextBlock => b.type === 'text')
+    .map(b => b.text)
+    .join('')
+    .trim();
+  return text.length > 0 ? text : null;
+}
+
 async function callClaude(prompt: string, maxTokens: number): Promise<string | null> {
   const client = createClient();
   if (!client) return null;
@@ -68,8 +78,7 @@ async function callClaude(prompt: string, maxTokens: number): Promise<string | n
       max_tokens: maxTokens,
       messages: [{ role: 'user', content: prompt }],
     });
-    const first = response.content[0];
-    return first.type === 'text' ? first.text.trim() : null;
+    return extractText(response);
   } catch (err) {
     console.warn('[aiService] Claude API error:', err);
     return null;
@@ -212,8 +221,7 @@ How to coach:
       system,
       messages,
     });
-    const first = response.content[0];
-    return first.type === 'text' ? first.text.trim() : pick(FAKE_COACH_REPLIES);
+    return extractText(response) ?? pick(FAKE_COACH_REPLIES);
   } catch (err) {
     console.warn('[aiService] Coach reply error:', err);
     return pick(FAKE_COACH_REPLIES);

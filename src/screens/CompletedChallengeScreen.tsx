@@ -109,7 +109,7 @@ const SparkleBurst: React.FC = () => {
 export const CompletedChallengeScreen: React.FC = () => {
   const navigation  = useNavigation<any>();
   const { user, profile } = useAuthStore();
-  const { lastPointsAward, streak, allCompletions, todayChallenge } = useChallengeStore();
+  const { lastPointsAward, streak, allCompletions, todayChallenge, todayCompletion } = useChallengeStore();
   const { activeChapter } = useChapterStore();
   const [tomorrowChallenge, setTomorrowChallenge] = useState<Challenge | null>(null);
   const [reflectionQuestion, setReflectionQuestion] = useState<string | null>(null);
@@ -120,8 +120,7 @@ export const CompletedChallengeScreen: React.FC = () => {
 
   useEffect(() => {
     if (!todayChallenge) return;
-    const note = undefined; // note is not stored on the challenge object
-    getReflectionQuestion(todayChallenge, note)
+    getReflectionQuestion(todayChallenge, todayCompletion?.note)
       .then(setReflectionQuestion)
       .catch(() => {});
   }, [todayChallenge?.id]);
