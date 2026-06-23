@@ -49,14 +49,12 @@ export const OnboardingScreen: React.FC = () => {
     const picked = selected.length === 0
       ? CATEGORIES.map(c => c.value)
       : selected;
-    try {
-      await updateUserPreferences(user.uid, picked);
-      updatePreferences(picked);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
+    // Update store first so the user proceeds immediately
+    updatePreferences(picked);
+    // Persist to Firestore in the background — don't block navigation
+    updateUserPreferences(user.uid, picked).catch((e) =>
+      console.warn('[Onboarding] Failed to save preferences to Firestore:', e)
+    );
   };
 
   return (

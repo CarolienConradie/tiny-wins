@@ -32,10 +32,11 @@ export const useAuthStore = create<AuthState>()(
         set({ user, isAuthenticated: !!user, isLoading: false }),
 
       setProfile: (profile) =>
-        set({
+        set((state) => ({
           profile,
-          hasCompletedOnboarding: !!profile && profile.preferredCategories.length > 0,
-        }),
+          hasCompletedOnboarding: state.hasCompletedOnboarding
+            || (!!profile && profile.preferredCategories.length > 0),
+        })),
 
       setLoading: (isLoading) => set({ isLoading }),
 
