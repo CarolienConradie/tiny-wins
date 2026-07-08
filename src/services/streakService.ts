@@ -12,6 +12,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { GraceDayStatus, StreakRecord } from '../types';
 import { STREAK_MILESTONES } from '../constants/challenges';
+import { isDemoUid, isFirebaseConfigured } from './demoMode';
 
 // ─── Date helpers ─────────────────────────────────────────────────────────
 
@@ -24,6 +25,7 @@ const offsetDate = (date: string, days: number): string => {
 // ─── Read ─────────────────────────────────────────────────────────────────
 
 export const getStreakRecord = async (uid: string): Promise<StreakRecord | null> => {
+  if (isDemoUid(uid) || !isFirebaseConfigured()) return null;
   const snap = await getDoc(doc(db, 'streaks', uid));
   return snap.exists() ? (snap.data() as StreakRecord) : null;
 };
@@ -53,6 +55,13 @@ export const updateStreak = async (
   uid: string,
   date: string
 ): Promise<StreakUpdateResult> => {
+  if (isDemoUid(uid) || !isFirebaseConfigured()) {
+    const record: StreakRecord = {
+      uid, current: 1, longest: 1, lastCompletedDate: date,
+      totalDays: 1, graceDayActive: false, updatedAt: new Date().toISOString(),
+    };
+    return { record, milestoneBonus: 0, wasReset: false, alreadyCounted: false };
+  }
   const ref = doc(db, 'streaks', uid);
   const snap = await getDoc(ref);
   const now = new Date().toISOString();

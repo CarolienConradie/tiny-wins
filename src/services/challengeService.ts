@@ -18,6 +18,7 @@ import { getChallengeById } from '../constants/challenges';
 import { markDailyChallengeCompleted } from './challengeEngine';
 import { updateStreak } from './streakService';
 import { checkAndUnlockAchievements } from './achievementService';
+import { isDemoUid, isFirebaseConfigured } from './demoMode';
 
 const todayStr = () => new Date().toISOString().split('T')[0];
 
@@ -34,6 +35,21 @@ export const completeChallenge = async (
 
   const challenge = getChallengeById(challengeId);
   if (!challenge) throw new Error(`Challenge ${challengeId} not found`);
+
+  // Demo mode — the caller (DailyChallengeScreen) already applied the
+  // optimistic streak/points update via the store. There's nothing to persist
+  // and no cumulative points to fetch; return a synthetic award.
+  if (isDemoUid(uid) || !isFirebaseConfigured()) {
+    return {
+      base: challenge.points,
+      bonus: 0,
+      total: challenge.points,
+      streakMilestone: undefined,
+      isStreakRestored: false,
+      newStreak: 0,
+      newlyUnlockedAchievements: [],
+    };
+  }
 
   // Streak update is sequential (we need milestoneBonus before writing points)
   const streakResult = await updateStreak(uid, date);
@@ -92,6 +108,7 @@ export const completeChallenge = async (
 // ─── Read today's completion ──────────────────────────────────────────────
 
 export const getTodayCompletion = async (uid: string): Promise<CompletedChallenge | null> => {
+  if (isDemoUid(uid) || !isFirebaseConfigured()) return null;
   const snap = await getDoc(doc(db, 'challengeHistory', `${uid}_${todayStr()}`));
   if (!snap.exists()) return null;
   const d = snap.data() as ChallengeHistoryEntry;
@@ -108,6 +125,7 @@ export const getTodayCompletion = async (uid: string): Promise<CompletedChalleng
 // ─── Read week completions ────────────────────────────────────────────────
 
 export const getWeekCompletions = async (uid: string): Promise<CompletedChallenge[]> => {
+  if (isDemoUid(uid) || !isFirebaseConfigured()) return [];
   const fromDate = (() => {
     const d = new Date();
     d.setDate(d.getDate() - 7);
@@ -140,6 +158,7 @@ export const getWeekCompletions = async (uid: string): Promise<CompletedChalleng
 // ─── Read all completions ─────────────────────────────────────────────────
 
 export const getAllCompletions = async (uid: string): Promise<CompletedChallenge[]> => {
+  if (isDemoUid(uid) || !isFirebaseConfigured()) return [];
   // No orderBy — avoids composite Firestore index requirement. Sort client-side.
   const q = query(
     collection(db, 'challengeHistory'),

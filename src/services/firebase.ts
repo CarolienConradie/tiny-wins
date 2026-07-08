@@ -1,8 +1,9 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { initializeAuth, getAuth, browserLocalPersistence } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
+import { initializeAuth, getAuth, browserLocalPersistence, Auth } from 'firebase/auth';
+import { getFirestore, Firestore } from 'firebase/firestore';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { isFirebaseConfigured } from './demoMode';
 
 const firebaseConfig = {
   apiKey:            process.env.EXPO_PUBLIC_FIREBASE_API_KEY!,
@@ -14,36 +15,55 @@ const firebaseConfig = {
   measurementId:     process.env.EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
-const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+// When Firebase env vars are unset we run in demo mode. Do not call
+// initializeApp with undefined values — it throws synchronously and crashes
+// the JS bundle before React can mount. Export unusable stubs instead; every
+// service that touches Firebase is either gated on isFirebaseConfigured() or
+// its call sites already .catch() network errors, so the stubs are never
+// actually invoked.
+const stub = new Proxy({} as any, {
+  get() {
+    throw new Error('Firebase is not configured — running in demo mode');
+  },
+});
 
-// initializeAuth must only run once. Fast Refresh re-evaluates this module,
-// so we catch the "already-initialized" error and fall back to getAuth().
-function getOrInitAuth() {
-  // On web there is no React Native AsyncStorage persistence — use the
-  // browser's localStorage-backed persistence instead.
-  if (Platform.OS === 'web') {
+let app: FirebaseApp | null = null;
+let _auth: Auth | null = null;
+let _db: Firestore | null = null;
+
+if (isFirebaseConfigured()) {
+  app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+
+  // initializeAuth must only run once. Fast Refresh re-evaluates this module,
+  // so we catch the "already-initialized" error and fall back to getAuth().
+  const getOrInitAuth = (): Auth => {
+    if (Platform.OS === 'web') {
+      try {
+        return initializeAuth(app!, { persistence: browserLocalPersistence });
+      } catch (e: any) {
+        if (e?.code === 'auth/already-initialized') return getAuth(app!);
+        throw e;
+      }
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { getReactNativePersistence } = require('@firebase/auth') as {
+      getReactNativePersistence: (storage: typeof AsyncStorage) => unknown;
+    };
     try {
-      return initializeAuth(app, { persistence: browserLocalPersistence });
+      return initializeAuth(app!, {
+        persistence: getReactNativePersistence(AsyncStorage) as any,
+      });
     } catch (e: any) {
-      if (e?.code === 'auth/already-initialized') return getAuth(app);
+      if (e?.code === 'auth/already-initialized') return getAuth(app!);
       throw e;
     }
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { getReactNativePersistence } = require('@firebase/auth') as {
-    getReactNativePersistence: (storage: typeof AsyncStorage) => unknown;
   };
-  try {
-    return initializeAuth(app, {
-      persistence: getReactNativePersistence(AsyncStorage) as any,
-    });
-  } catch (e: any) {
-    if (e?.code === 'auth/already-initialized') return getAuth(app);
-    throw e;
-  }
+
+  _auth = getOrInitAuth();
+  _db = getFirestore(app);
 }
 
-export const auth = getOrInitAuth();
-export const db   = getFirestore(app);
+export const auth: Auth = _auth ?? (stub as Auth);
+export const db: Firestore = _db ?? (stub as Firestore);
 export default app;

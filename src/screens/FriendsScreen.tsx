@@ -22,6 +22,15 @@ import {
   FriendError,
 } from '../services/friendsService';
 import { FriendSummary } from '../types';
+import { isDemoUid } from '../services/demoMode';
+
+const DEMO_FRIENDS: FriendSummary[] = [
+  { uid: 'f-maya',   displayName: 'Maya',   currentStreak: 21, longestStreak: 34, totalCompleted: 89, totalPoints: 1740, completedToday: true  },
+  { uid: 'f-jordan', displayName: 'Jordan', currentStreak: 14, longestStreak: 20, totalCompleted: 62, totalPoints: 1155, completedToday: true  },
+  { uid: 'f-sam',    displayName: 'Sam',    currentStreak:  6, longestStreak: 12, totalCompleted: 41, totalPoints:  695, completedToday: false },
+  { uid: 'f-priya',  displayName: 'Priya',  currentStreak:  3, longestStreak:  9, totalCompleted: 27, totalPoints:  430, completedToday: true  },
+  { uid: 'f-noah',   displayName: 'Noah',   currentStreak:  0, longestStreak: 15, totalCompleted: 33, totalPoints:  510, completedToday: false },
+];
 
 export const FriendsScreen: React.FC = () => {
   const { user, profile } = useAuthStore();
@@ -35,6 +44,13 @@ export const FriendsScreen: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!user) return;
+    // Demo user — no real backend; show a plausible code and a curated friends list.
+    if (isDemoUid(user.uid)) {
+      setMyCode('DEM042');
+      setFriends(DEMO_FRIENDS);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [code, list] = await Promise.all([

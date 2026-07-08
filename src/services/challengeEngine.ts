@@ -15,6 +15,7 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { CHALLENGES } from '../constants/challenges';
+import { isDemoUid, isFirebaseConfigured } from './demoMode';
 import {
   Category,
   Challenge,
@@ -51,6 +52,8 @@ const getRecentChallengeIds = async (
   uid: string,
   date: string
 ): Promise<Set<string>> => {
+  if (isDemoUid(uid) || !isFirebaseConfigured()) return new Set();
+
   const dates = previousDates(date, ANTI_REPEAT_DAYS);
   const ids = new Set<string>();
 
@@ -143,13 +146,16 @@ export const getOrAssignDailyChallenge = async (
   personalization?: PersonalizationProfile | null,
   chapterFocus: Category[] = []
 ): Promise<Challenge> => {
-  const ref = doc(db, 'dailyChallenges', dateKey(uid, date));
-  const snap = await getDoc(ref);
+  const localOnly = isDemoUid(uid) || !isFirebaseConfigured();
 
-  if (snap.exists()) {
-    const data = snap.data() as DailyChallenge;
-    const challenge = CHALLENGES.find(c => c.id === data.challengeId);
-    if (challenge) return challenge;
+  if (!localOnly) {
+    const ref = doc(db, 'dailyChallenges', dateKey(uid, date));
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      const data = snap.data() as DailyChallenge;
+      const challenge = CHALLENGES.find(c => c.id === data.challengeId);
+      if (challenge) return challenge;
+    }
   }
 
   const preferredCategories = preferences?.preferredCategories ?? [];
@@ -160,6 +166,8 @@ export const getOrAssignDailyChallenge = async (
   const seed = strSeed(uid + date);
   const selected = pool[seed % pool.length];
 
+  if (localOnly) return selected;
+
   const assignment: DailyChallenge = {
     uid,
     date,
@@ -167,8 +175,7 @@ export const getOrAssignDailyChallenge = async (
     assignedAt: new Date().toISOString(),
     completed: false,
   };
-
-  await setDoc(ref, assignment);
+  await setDoc(doc(db, 'dailyChallenges', dateKey(uid, date)), assignment);
   return selected;
 };
 
@@ -194,6 +201,8 @@ export const swapDailyChallenge = async (
   const seed = strSeed(uid + date + 'swap');
   const selected = pool[seed % pool.length];
 
+  if (isDemoUid(uid) || !isFirebaseConfigured()) return selected;
+
   const assignment: DailyChallenge = {
     uid,
     date,
@@ -201,7 +210,6 @@ export const swapDailyChallenge = async (
     assignedAt: new Date().toISOString(),
     completed: false,
   };
-
   await setDoc(doc(db, 'dailyChallenges', dateKey(uid, date)), assignment);
   return selected;
 };
@@ -235,6 +243,7 @@ export const markDailyChallengeCompleted = async (
   date: string,
   completedAt: string
 ): Promise<void> => {
+  if (isDemoUid(uid) || !isFirebaseConfigured()) return;
   await setDoc(
     doc(db, 'dailyChallenges', dateKey(uid, date)),
     { completed: true, completedAt },

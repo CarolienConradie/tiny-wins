@@ -5,7 +5,6 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native';
 import { SplashScreen } from './src/screens/SplashScreen';
 import { RootNavigator } from './src/navigation/RootNavigator';
-import { useAuthListener } from './src/hooks/useAuth';
 import { useAuthStore } from './src/store/authStore';
 import {
   setupNotificationHandler,
@@ -17,7 +16,7 @@ import { Colors } from './src/constants/colors';
 setupNotificationHandler();
 
 const AppContent: React.FC = () => {
-  useAuthListener();
+  // useAuthListener lives inside RootNavigator — don't double-subscribe here.
   const { isAuthenticated, hasCompletedOnboarding } = useAuthStore();
 
   useEffect(() => {

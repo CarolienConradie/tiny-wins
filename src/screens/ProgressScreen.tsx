@@ -11,6 +11,7 @@ import { Colors, CategoryColors, CategoryLightColors } from '../constants/colors
 import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
 import { getAllCompletions } from '../services/challengeService';
+import { isDemoUid } from '../services/demoMode';
 import { getAchievementRecord } from '../services/achievementService';
 import { getGraceDayStatus } from '../services/streakService';
 import { getXPProgress } from '../services/xpService';
@@ -134,6 +135,12 @@ export const ProgressScreen: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!user) return;
+    // Demo user — completions are already in the store; skip refetch that
+    // would clobber them with an empty result from a fake uid.
+    if (isDemoUid(user.uid)) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [completions, record] = await Promise.all([

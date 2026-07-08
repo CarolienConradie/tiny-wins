@@ -29,6 +29,7 @@ import { CHALLENGES } from '../constants/challenges';
 import { CHAPTER_MAP } from '../constants/chapters';
 import { getChapterProgress } from '../services/chapterService';
 import { getDailyCoachingMessage } from '../services/aiService';
+import { isDemoUid } from '../services/demoMode';
 
 export const HomeScreen: React.FC = () => {
   const navigation  = useNavigation<any>();
@@ -46,27 +47,41 @@ export const HomeScreen: React.FC = () => {
 
   const loadData = useCallback(async () => {
     if (!user) return;
+    // Demo user — everything is seeded into the store by signInAsDemo. Skip
+    // Firestore round-trips, which would return empty for the fake uid and
+    // clobber the seeded streak / completions.
+    if (isDemoUid(user.uid)) {
+      setLoading(false);
+      Animated.timing(fadeAnim, { toValue: 1, duration: 500, useNativeDriver: true }).start();
+      return;
+    }
     setLoading(true);
     try {
       const date = todayStr();
 
-      // Load everything in parallel — each has its own .catch so one failure can't block the rest
+      // Load everything in parallel. Each fetch is wrapped so a failure yields
+      // `{ ok: false }` rather than `null`/`[]` — otherwise a network blip on
+      // launch would blank out the last-known state the user can still see.
+      const settle = <T,>(p: Promise<T>) =>
+        p.then(value => ({ ok: true as const, value }))
+         .catch(() => ({ ok: false as const }));
+
       const [prefs, streakRecord, completion, week, all] = await Promise.all([
-        getPreferences(user.uid).catch(() => null),
-        getStreakRecord(user.uid).catch(() => null),
-        getTodayCompletion(user.uid).catch(() => null),
-        getWeekCompletions(user.uid).catch(() => []),
-        getAllCompletions(user.uid).catch(() => []),
+        settle(getPreferences(user.uid)),
+        settle(getStreakRecord(user.uid)),
+        settle(getTodayCompletion(user.uid)),
+        settle(getWeekCompletions(user.uid)),
+        settle(getAllCompletions(user.uid)),
       ]);
 
-      setStreak(streakRecord);
-      setTodayCompletion(completion);
-      setWeekCompletions(week as any);
-      setAllCompletions(all as any);
+      if (streakRecord.ok) setStreak(streakRecord.value);
+      if (completion.ok)   setTodayCompletion(completion.value);
+      if (week.ok)         setWeekCompletions(week.value);
+      if (all.ok)          setAllCompletions(all.value);
 
-      // Build personalization profile now that history is loaded
-      const personalization = (all as any[]).length > 0
-        ? buildPersonalizationProfile(all as any)
+      const history = all.ok ? all.value : allCompletions;
+      const personalization = history.length > 0
+        ? buildPersonalizationProfile(history)
         : null;
 
       // Active Life Chapter biases the daily challenge toward its theme
@@ -77,7 +92,7 @@ export const HomeScreen: React.FC = () => {
       // Assign today's challenge — local fallback if Firestore is unreachable
       let challenge;
       try {
-        challenge = await getOrAssignDailyChallenge(user.uid, date, prefs, personalization, chapterFocus);
+        challenge = await getOrAssignDailyChallenge(user.uid, date, prefs.ok ? prefs.value : null, personalization, chapterFocus);
       } catch {
         const seed = user.uid.charCodeAt(0) + new Date().getDate();
         challenge = CHALLENGES[seed % CHALLENGES.length];
@@ -93,15 +108,6 @@ export const HomeScreen: React.FC = () => {
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  // Fetch AI coaching message once per day, after challenge is assigned
-  useEffect(() => {
-    const today = todayStr();
-    if (!todayChallenge || aiCoachingDate === today) return;
-    getDailyCoachingMessage(todayChallenge, streak, personalizationProfile)
-      .then(msg => setAiCoachingMessage(msg, today))
-      .catch(() => {});
-  }, [todayChallenge?.id, streak?.current]);
-
   const isCompleted   = !!todayCompletion;
   const currentStreak = streak?.current ?? 0;
   const categoryColor = todayChallenge ? CategoryColors[todayChallenge.category]      : Colors.primary;
@@ -111,6 +117,17 @@ export const HomeScreen: React.FC = () => {
     () => allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null,
     [allCompletions]
   );
+
+  // Fetch AI coaching message once per day, after challenge is assigned.
+  // Declared after personalizationProfile so its useMemo is available; the
+  // effect fires when the challenge, streak, or personalization changes.
+  useEffect(() => {
+    const today = todayStr();
+    if (!todayChallenge || aiCoachingDate === today) return;
+    getDailyCoachingMessage(todayChallenge, streak, personalizationProfile)
+      .then(msg => setAiCoachingMessage(msg, today))
+      .catch(() => {});
+  }, [todayChallenge?.id, streak?.current, personalizationProfile, aiCoachingDate, setAiCoachingMessage]);
   const topInsight = useMemo(
     () => allCompletions.length >= 5
       ? generateInsights(allCompletions, streak, personalizationProfile)[0]

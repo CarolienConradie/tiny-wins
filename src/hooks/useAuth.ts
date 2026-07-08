@@ -1,12 +1,21 @@
 import { useEffect } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { subscribeToAuthState, getUserProfile } from '../services/authService';
+import { isFirebaseConfigured } from '../services/demoMode';
 import { UserProfile } from '../types';
 
 export const useAuthListener = () => {
   const { setUser, setProfile, setLoading } = useAuthStore();
 
   useEffect(() => {
+    // Demo mode — the persisted authStore is the source of truth. Just clear
+    // the loading flag so RootNavigator can render whatever state is already
+    // in the store (either signed-out or the seeded demo user).
+    if (!isFirebaseConfigured()) {
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     const unsubscribe = subscribeToAuthState(async (firebaseUser) => {
       if (firebaseUser) {

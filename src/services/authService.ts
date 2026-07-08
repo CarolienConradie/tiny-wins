@@ -10,12 +10,26 @@ import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { UserProfile, Category } from '../types';
 import { savePreferences } from './preferencesService';
+import {
+  isFirebaseConfigured,
+  isDemoCredentials,
+  signInAsDemo,
+  DEMO_UID,
+  DEMO_PROFILE,
+} from './demoMode';
+import { useAuthStore } from '../store/authStore';
 
 export const signUp = async (
   email: string,
   password: string,
   displayName: string
-): Promise<User> => {
+): Promise<User | null> => {
+  // Demo mode — signing up with the demo email is treated as demo login.
+  if (!isFirebaseConfigured() || isDemoCredentials(email, password)) {
+    signInAsDemo();
+    return null;
+  }
+
   const credential = await createUserWithEmailAndPassword(auth, email, password);
   await updateProfile(credential.user, { displayName });
 
@@ -33,16 +47,37 @@ export const signUp = async (
   return credential.user;
 };
 
-export const signIn = async (email: string, password: string): Promise<User> => {
+export const signIn = async (email: string, password: string): Promise<User | null> => {
+  // Demo mode — either Firebase isn't wired up or the user typed the demo creds.
+  if (!isFirebaseConfigured()) {
+    if (isDemoCredentials(email, password)) {
+      signInAsDemo();
+      return null;
+    }
+    throw new Error(
+      "Firebase isn't configured. Sign in as demo@example.com / password to try the demo."
+    );
+  }
+  if (isDemoCredentials(email, password)) {
+    signInAsDemo();
+    return null;
+  }
+
   const credential = await signInWithEmailAndPassword(auth, email, password);
   return credential.user;
 };
 
 export const signOut = async (): Promise<void> => {
+  const currentUid = useAuthStore.getState().user?.uid;
+  if (currentUid === DEMO_UID || !isFirebaseConfigured()) {
+    useAuthStore.getState().signOut();
+    return;
+  }
   await firebaseSignOut(auth);
 };
 
 export const getUserProfile = async (uid: string): Promise<UserProfile | null> => {
+  if (uid === DEMO_UID) return DEMO_PROFILE;
   const snap = await getDoc(doc(db, 'users', uid));
   return snap.exists() ? (snap.data() as UserProfile) : null;
 };
@@ -51,6 +86,7 @@ export const updateUserPreferences = async (
   uid: string,
   categories: Category[]
 ): Promise<void> => {
+  if (uid === DEMO_UID || !isFirebaseConfigured()) return;
   // Write to both users doc (for quick reads) and preferences doc (for engine)
   await Promise.all([
     setDoc(doc(db, 'users', uid), { preferredCategories: categories }, { merge: true }),
@@ -60,4 +96,9 @@ export const updateUserPreferences = async (
 
 export const subscribeToAuthState = (
   callback: (user: User | null) => void
-) => onAuthStateChanged(auth, callback);
+) => {
+  // No Firebase — the persisted authStore is the source of truth. Return a no-op
+  // unsubscribe so useAuthListener's cleanup path still works.
+  if (!isFirebaseConfigured()) return () => {};
+  return onAuthStateChanged(auth, callback);
+};

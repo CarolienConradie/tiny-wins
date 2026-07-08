@@ -15,6 +15,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Colors } from '../constants/colors';
 import { Button } from '../components/Button';
 import { signIn } from '../services/authService';
+import { signInAsDemo, DEMO_EMAIL, DEMO_PASSWORD } from '../services/demoMode';
 import { AuthStackParamList } from '../types';
 
 type Nav = NativeStackNavigationProp<AuthStackParamList, 'Login'>;
@@ -90,6 +91,28 @@ export const LoginScreen: React.FC = () => {
             loading={loading}
             style={styles.btn}
           />
+
+          <View style={styles.divider}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>or</Text>
+            <View style={styles.dividerLine} />
+          </View>
+
+          <TouchableOpacity
+            onPress={() => {
+              setEmail(DEMO_EMAIL);
+              setPassword(DEMO_PASSWORD);
+              signInAsDemo();
+            }}
+            style={styles.demoBtn}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.demoEmoji}>✨</Text>
+            <View style={styles.demoTextGroup}>
+              <Text style={styles.demoTitle}>Try the demo</Text>
+              <Text style={styles.demoSubtitle}>Explore with a fully-loaded account</Text>
+            </View>
+          </TouchableOpacity>
         </View>
 
         <TouchableOpacity
@@ -171,5 +194,49 @@ const styles = StyleSheet.create({
   switchLink: {
     color: Colors.primary,
     fontWeight: '600',
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+    marginBottom: 4,
+    gap: 12,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: Colors.border,
+  },
+  dividerText: {
+    fontSize: 13,
+    color: Colors.textLight,
+    fontWeight: '500',
+  },
+  demoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    backgroundColor: Colors.cardAlt,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  demoEmoji: {
+    fontSize: 24,
+  },
+  demoTextGroup: {
+    flex: 1,
+  },
+  demoTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: Colors.text,
+  },
+  demoSubtitle: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    marginTop: 2,
   },
 });
