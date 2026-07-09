@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useMemo } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -8,7 +8,6 @@ import {
   ScrollView,
   TextInput,
   ActivityIndicator,
-  Keyboard,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Colors } from '../constants/colors';
@@ -17,92 +16,12 @@ import { useChallengeStore } from '../store/challengeStore';
 import { STREAK_MILESTONES } from '../constants/challenges';
 import { ACHIEVEMENT_MAP } from '../constants/achievements';
 import { StreakBadge } from '../components/StreakBadge';
+import { AnimatedCounter } from '../components/AnimatedCounter';
+import { SparkleBurst } from '../components/SparkleBurst';
 import { COPY } from '../constants/microcopy';
-import { previewTomorrowChallenge } from '../services/challengeEngine';
-import { buildPersonalizationProfile } from '../services/personalizationService';
-import { getPreferences } from '../services/preferencesService';
-import { getReflectionQuestion, getAIReflectionResponse } from '../services/aiService';
 import { useChapterStore } from '../store/chapterStore';
-import { CHAPTER_MAP } from '../constants/chapters';
-import { Challenge } from '../types';
-
-// ── Animated counter ──────────────────────────────────────────────────────
-
-const AnimatedCounter: React.FC<{ target: number; duration?: number }> = ({
-  target,
-  duration = 900,
-}) => {
-  const [display, setDisplay] = useState(0);
-  const startTime = useRef<number | null>(null);
-  const raf = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (target === 0) return;
-    const animate = (ts: number) => {
-      if (!startTime.current) startTime.current = ts;
-      const elapsed  = ts - startTime.current;
-      const progress = Math.min(elapsed / duration, 1);
-      const eased    = 1 - Math.pow(1 - progress, 3);
-      setDisplay(Math.round(eased * target));
-      if (progress < 1) raf.current = requestAnimationFrame(animate);
-    };
-    raf.current = requestAnimationFrame(animate);
-    return () => { if (raf.current) cancelAnimationFrame(raf.current); };
-  }, [target, duration]);
-
-  return <Text style={styles.counterValue}>{display}</Text>;
-};
-
-// ── Floating sparkle particle ─────────────────────────────────────────────
-
-const PARTICLES = ['✦', '⭐', '✨', '·', '✦', '⭐', '·', '✨'];
-
-const Particle: React.FC<{ symbol: string; delay: number; offsetX: number }> = ({
-  symbol,
-  delay,
-  offsetX,
-}) => {
-  const y       = useRef(new Animated.Value(0)).current;
-  const opacity = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.sequence([
-      Animated.delay(delay),
-      Animated.parallel([
-        Animated.timing(opacity, { toValue: 1,   duration: 250, useNativeDriver: true }),
-        Animated.timing(y,       { toValue: -70 - Math.random() * 50, duration: 1400, useNativeDriver: true }),
-      ]),
-      Animated.timing(opacity, { toValue: 0, duration: 400, useNativeDriver: true }),
-    ]).start();
-  }, []);
-
-  return (
-    <Animated.Text
-      style={[
-        styles.particle,
-        { opacity, transform: [{ translateY: y }, { translateX: offsetX }] },
-      ]}
-    >
-      {symbol}
-    </Animated.Text>
-  );
-};
-
-// ── Sparkle burst origin (sits over the check circle) ────────────────────
-
-const SparkleBurst: React.FC = () => {
-  const offsets = useMemo(
-    () => PARTICLES.map(() => (Math.random() - 0.5) * 100),
-    []
-  );
-  return (
-    <View style={styles.sparkleContainer} pointerEvents="none">
-      {PARTICLES.map((sym, i) => (
-        <Particle key={i} symbol={sym} delay={i * 80} offsetX={offsets[i]} />
-      ))}
-    </View>
-  );
-};
+import { useReflectionFlow } from '../hooks/useReflectionFlow';
+import { useTomorrowPreview } from '../hooks/useTomorrowPreview';
 
 // ── Main screen ───────────────────────────────────────────────────────────
 
@@ -111,68 +30,9 @@ export const CompletedChallengeScreen: React.FC = () => {
   const { user, profile } = useAuthStore();
   const { lastPointsAward, streak, allCompletions, todayChallenge, todayCompletion } = useChallengeStore();
   const { activeChapter } = useChapterStore();
-  const [tomorrowChallenge, setTomorrowChallenge] = useState<Challenge | null>(null);
-  const [reflectionQuestion, setReflectionQuestion] = useState<string | null>(null);
-  const [reflectionAnswer, setReflectionAnswer] = useState('');
-  const [reflectionResponse, setReflectionResponse] = useState<string | null>(null);
-  const [reflectionLoading, setReflectionLoading] = useState(false);
-  const [reflectionSubmitted, setReflectionSubmitted] = useState(false);
 
-  useEffect(() => {
-    if (!todayChallenge) return;
-    getReflectionQuestion(todayChallenge, todayCompletion?.note)
-      .then(setReflectionQuestion)
-      .catch(() => {});
-  }, [todayChallenge?.id]);
-
-  const handleReflectionSubmit = async () => {
-    if (!todayChallenge || !reflectionQuestion || !reflectionAnswer.trim()) return;
-    Keyboard.dismiss();
-    setReflectionLoading(true);
-    try {
-      const response = await getAIReflectionResponse(
-        todayChallenge,
-        reflectionQuestion,
-        reflectionAnswer.trim(),
-      );
-      setReflectionResponse(response);
-      setReflectionSubmitted(true);
-    } catch {
-      setReflectionSubmitted(true);
-    } finally {
-      setReflectionLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!user) return;
-    const tomorrow = (() => {
-      const d = new Date();
-      d.setDate(d.getDate() + 1);
-      return d.toISOString().split('T')[0];
-    })();
-    // Load prefs then compute preview locally — no Firestore write
-    getPreferences(user.uid)
-      .catch(() => null)
-      .then(prefs => {
-        const personalization = allCompletions.length > 0
-          ? buildPersonalizationProfile(allCompletions) : null;
-        const recentIds = allCompletions
-          .filter(c => {
-            const cutoff = new Date();
-            cutoff.setDate(cutoff.getDate() - 7);
-            return c.date >= cutoff.toISOString().split('T')[0];
-          })
-          .map(c => c.challengeId);
-        const chapterFocus = activeChapter
-          ? CHAPTER_MAP[activeChapter.chapterId]?.focusCategories ?? []
-          : [];
-        const preview = previewTomorrowChallenge(
-          user.uid, tomorrow, recentIds, prefs, personalization, chapterFocus
-        );
-        setTomorrowChallenge(preview);
-      });
-  }, [user, allCompletions, activeChapter?.chapterId]);
+  const tomorrowChallenge = useTomorrowPreview(user?.uid, allCompletions, activeChapter);
+  const reflection = useReflectionFlow(todayChallenge, todayCompletion?.note);
 
   const checkScale       = useRef(new Animated.Value(0)).current;
   const contentOpacity   = useRef(new Animated.Value(0)).current;
@@ -235,7 +95,7 @@ export const CompletedChallengeScreen: React.FC = () => {
             <Text style={styles.pointsLabel}>{COPY.completion.pointsLabel}</Text>
             <View style={styles.pointsRow}>
               <Text style={styles.pointsStar}>⭐</Text>
-              <AnimatedCounter target={award.total} />
+              <AnimatedCounter target={award.total} style={styles.counterValue} />
             </View>
             {award.bonus > 0 && (
               <View style={styles.breakdownRow}>
@@ -324,19 +184,19 @@ export const CompletedChallengeScreen: React.FC = () => {
         )}
 
         {/* Reflection card */}
-        {reflectionQuestion && (
+        {reflection.question && (
           <View style={styles.reflectCard}>
             <Text style={styles.reflectLabel}>✦ Reflect</Text>
-            <Text style={styles.reflectQuestion}>{reflectionQuestion}</Text>
-            {!reflectionSubmitted ? (
+            <Text style={styles.reflectQuestion}>{reflection.question}</Text>
+            {!reflection.submitted ? (
               <>
                 <TextInput
                   style={styles.reflectInput}
                   placeholder="Type your thoughts…"
                   placeholderTextColor={Colors.textLight}
                   multiline
-                  value={reflectionAnswer}
-                  onChangeText={setReflectionAnswer}
+                  value={reflection.answer}
+                  onChangeText={reflection.setAnswer}
                   returnKeyType="done"
                   blurOnSubmit
                 />
@@ -344,29 +204,29 @@ export const CompletedChallengeScreen: React.FC = () => {
                   <TouchableOpacity
                     style={[
                       styles.reflectSubmit,
-                      !reflectionAnswer.trim() && styles.reflectSubmitDisabled,
+                      !reflection.answer.trim() && styles.reflectSubmitDisabled,
                     ]}
-                    onPress={handleReflectionSubmit}
-                    disabled={!reflectionAnswer.trim() || reflectionLoading}
+                    onPress={reflection.submit}
+                    disabled={!reflection.answer.trim() || reflection.loading}
                     activeOpacity={0.8}
                   >
-                    {reflectionLoading ? (
+                    {reflection.loading ? (
                       <ActivityIndicator size="small" color={Colors.white} />
                     ) : (
                       <Text style={styles.reflectSubmitText}>Send →</Text>
                     )}
                   </TouchableOpacity>
                   <TouchableOpacity
-                    onPress={() => setReflectionSubmitted(true)}
+                    onPress={reflection.skip}
                     activeOpacity={0.7}
                   >
                     <Text style={styles.reflectSkip}>Skip</Text>
                   </TouchableOpacity>
                 </View>
               </>
-            ) : reflectionResponse ? (
+            ) : reflection.response ? (
               <View style={styles.reflectResponse}>
-                <Text style={styles.reflectResponseText}>{reflectionResponse}</Text>
+                <Text style={styles.reflectResponseText}>{reflection.response}</Text>
               </View>
             ) : null}
           </View>
@@ -423,18 +283,6 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   checkIcon: { color: Colors.white, fontSize: 40, fontWeight: '700' },
-  sparkleContainer: {
-    position: 'absolute',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '100%',
-    height: '100%',
-  },
-  particle: {
-    position: 'absolute',
-    fontSize: 16,
-    color: Colors.streak,
-  },
 
   title: {
     fontSize: 34,
