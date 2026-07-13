@@ -14,8 +14,9 @@ import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
 import { useChapterStore } from '../store/chapterStore';
 import { CHAPTER_MAP } from '../constants/chapters';
-import { signOut } from '../services/authService';
-import { updateUserPreferences } from '../services/authService';
+import { signOut, updateUserPreferences } from '../services/authService';
+import { deleteAllUserData, shareExport } from '../services/dataExportService';
+import { lightImpact, heavyImpact, selectionClick } from '../utils/haptics';
 import {
   scheduleDailyReminder,
   cancelNotifications,
@@ -123,6 +124,39 @@ export const ProfileScreen: React.FC = () => {
         setNotifLoading(false);
       }
     }
+  };
+
+  // ── Data ─────────────────────────────────────────────────────────────────
+
+  const handleExportData = async () => {
+    if (!user) return;
+    selectionClick();
+    try {
+      await shareExport(user.uid);
+    } catch {
+      Alert.alert('Export error', 'Could not export your data. Please try again.');
+    }
+  };
+
+  const handleDeleteAccount = () => {
+    if (!user) return;
+    heavyImpact();
+    Alert.alert(
+      'Delete your account?',
+      'This will permanently delete all your data including challenge history, streaks, achievements, and friends. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete everything', style: 'destructive', onPress: async () => {
+          try {
+            await deleteAllUserData(user.uid);
+            await signOut();
+            clearAuth();
+          } catch {
+            Alert.alert('Error', 'Could not delete account. Please try again.');
+          }
+        }},
+      ]
+    );
   };
 
   // ── Sign out ─────────────────────────────────────────────────────────────
@@ -293,6 +327,40 @@ export const ProfileScreen: React.FC = () => {
         )}
       </Card>
 
+      {/* ── Data ─────────────────────────────────────────────────────── */}
+      <Card style={styles.section}>
+        <Text style={styles.sectionTitle}>Data</Text>
+        <TouchableOpacity
+          onPress={handleExportData}
+          style={styles.dataRow}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Export my data"
+        >
+          <Text style={styles.dataRowEmoji}>📦</Text>
+          <View style={styles.dataRowText}>
+            <Text style={styles.dataRowLabel}>Export my data</Text>
+            <Text style={styles.dataRowDesc}>Download a JSON copy of all your data</Text>
+          </View>
+          <Text style={styles.chevron}>›</Text>
+        </TouchableOpacity>
+        <View style={styles.divider} />
+        <TouchableOpacity
+          onPress={handleDeleteAccount}
+          style={styles.dataRow}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Delete account"
+        >
+          <Text style={styles.dataRowEmoji}>🗑️</Text>
+          <View style={styles.dataRowText}>
+            <Text style={[styles.dataRowLabel, { color: Colors.streak }]}>Delete account</Text>
+            <Text style={styles.dataRowDesc}>Permanently remove all your data</Text>
+          </View>
+          <Text style={styles.chevron}>›</Text>
+        </TouchableOpacity>
+      </Card>
+
       {/* ── About ────────────────────────────────────────────────────── */}
       <Card style={styles.section}>
         <Text style={styles.sectionTitle}>{COPY.profile.aboutTitle}</Text>
@@ -304,7 +372,12 @@ export const ProfileScreen: React.FC = () => {
       </Card>
 
       {/* ── Sign out ─────────────────────────────────────────────────── */}
-      <TouchableOpacity onPress={handleSignOut} style={styles.signOutBtn}>
+      <TouchableOpacity
+        onPress={() => { lightImpact(); handleSignOut(); }}
+        style={styles.signOutBtn}
+        accessibilityRole="button"
+        accessibilityLabel="Sign out"
+      >
         <Text style={styles.signOutText}>{COPY.profile.signOut}</Text>
       </TouchableOpacity>
     </ScrollView>
@@ -349,6 +422,8 @@ const styles = StyleSheet.create({
 
   section: { gap: 12 },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: Colors.text },
+  divider: { height: 1, backgroundColor: Colors.border, marginLeft: 0 },
+  chevron: { fontSize: 20, color: Colors.textLight, fontWeight: '300' },
 
   chapterRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   chapterRowEmoji: { fontSize: 28 },
@@ -407,4 +482,12 @@ const styles = StyleSheet.create({
 
   signOutBtn: { alignItems: 'center', paddingVertical: 16, marginTop: 4 },
   signOutText: { fontSize: 15, color: Colors.textSecondary, fontWeight: '600' },
+
+  dataRow: {
+    flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 12,
+  },
+  dataRowEmoji: { fontSize: 22 },
+  dataRowText: { flex: 1, gap: 2 },
+  dataRowLabel: { fontSize: 15, fontWeight: '600', color: Colors.text },
+  dataRowDesc: { fontSize: 13, color: Colors.textSecondary },
 });

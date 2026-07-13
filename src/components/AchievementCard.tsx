@@ -36,6 +36,8 @@ export const AchievementCard: React.FC<AchievementCardProps> = ({
         unlocked ? styles.cardUnlocked : styles.cardLocked,
         isNew && { transform: [{ scale: pulseAnim }] },
       ]}
+      accessibilityLabel={`${unlocked ? 'Unlocked' : 'Locked'} achievement: ${def.name}. ${def.description}${unlocked ? '. +' + def.xpBonus + ' XP' : ''}`}
+      accessibilityRole="text"
     >
       {/* Badge */}
       <View style={[styles.badge, unlocked ? styles.badgeUnlocked : styles.badgeLocked]}>

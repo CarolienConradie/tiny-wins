@@ -53,9 +53,7 @@ export const Button: React.FC<ButtonProps> = ({
   };
 
   const handlePress = () => {
-    if (variant === 'primary') {
-      lightImpact();
-    }
+    lightImpact();
     onPress();
   };
 
@@ -65,6 +63,9 @@ export const Button: React.FC<ButtonProps> = ({
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       disabled={isDisabled}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: isDisabled }}
     >
       <Animated.View
         style={[

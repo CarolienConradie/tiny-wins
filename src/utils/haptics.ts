@@ -11,7 +11,27 @@ export const lightImpact = (): void => {
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 };
 
+export const mediumImpact = (): void => {
+  if (Platform.OS === 'web') return;
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+};
+
+export const heavyImpact = (): void => {
+  if (Platform.OS === 'web') return;
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+};
+
 export const successNotify = (): void => {
   if (Platform.OS === 'web') return;
   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+};
+
+export const warningNotify = (): void => {
+  if (Platform.OS === 'web') return;
+  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+};
+
+export const selectionClick = (): void => {
+  if (Platform.OS === 'web') return;
+  Haptics.selectionAsync();
 };

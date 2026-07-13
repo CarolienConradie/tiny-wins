@@ -10,7 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { lightImpact, successNotify } from '../utils/haptics';
+import { lightImpact, mediumImpact, successNotify, selectionClick } from '../utils/haptics';
 import { Colors, CategoryColors, CategoryLightColors } from '../constants/colors';
 import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
@@ -70,6 +70,7 @@ export const DailyChallengeScreen: React.FC = () => {
   const handleComplete = async () => {
     if (!user || !challenge || isCompleted) return;
     setLoading(true);
+    successNotify();
 
     // ── Compute award optimistically from local state ─────────────────────
     // This lets us navigate immediately without waiting for Firestore.
@@ -100,7 +101,6 @@ export const DailyChallengeScreen: React.FC = () => {
     };
 
     // ── Update local store + navigate — instant, no Firestore wait ────────
-    successNotify();
     addPoints(total);
     incrementCompleted();
     markCompleted(completion, optimisticAward);
@@ -121,6 +121,7 @@ export const DailyChallengeScreen: React.FC = () => {
   const handleSwap = async () => {
     if (!user || !challenge || swapUsed || isCompleted) return;
     setSwapping(true);
+    mediumImpact();
     try {
       const personalization = allCompletions.length > 0
         ? buildPersonalizationProfile(allCompletions) : null;
@@ -131,7 +132,6 @@ export const DailyChallengeScreen: React.FC = () => {
       const next = await swapDailyChallenge(user.uid, date, prefs, personalization, challenge.id, chapterFocus);
       setTodayChallenge(next);
       markSwapUsed(date);
-      lightImpact();
     } catch (e) {
       console.warn('swap error:', e);
     } finally {

@@ -32,6 +32,9 @@ export const CategoryPill: React.FC<CategoryPillProps> = ({
       onPress={onPress}
       activeOpacity={0.75}
       disabled={!onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${category} category${selected ? ', selected' : ''}`}
+      accessibilityState={{ selected }}
       style={[
         styles.pill,
         { backgroundColor: selected ? color : lightColor },

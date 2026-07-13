@@ -11,7 +11,11 @@ export const StreakBadge: React.FC<StreakBadgeProps> = ({ streak, size = 'md' })
   const isSize = (s: string) => size === s;
 
   return (
-    <View style={[styles.container, isSize('sm') && styles.sm, isSize('lg') && styles.lg]}>
+    <View
+      style={[styles.container, isSize('sm') && styles.sm, isSize('lg') && styles.lg]}
+      accessibilityLabel={`${streak} day streak`}
+      accessibilityRole="text"
+    >
       <Text style={[styles.emoji, isSize('sm') && styles.emojiSm, isSize('lg') && styles.emojiLg]}>
         🔥
       </Text>

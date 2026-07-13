@@ -1,14 +1,5 @@
 rules_version = '2';
 
-// TinyWins Firestore security rules.
-//
-// Deploy with the Firebase CLI:  firebase deploy --only firestore:rules
-//
-// Model: each user owns their own data. The social layer additionally lets
-// signed-in users read a friend's public profile + streak, and lets a user
-// write a single friendship edge into another user's `friends` subcollection
-// (the mirrored write performed when adding a friend by code).
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -20,62 +11,92 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
+    function isValidEmail(email) {
+      return email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isValidString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
     // ── User profiles ──────────────────────────────────────────────────
-    // Owner has full control. Any signed-in user may read a profile (needed
-    // to show a friend's name + win/point totals).
     match /users/{uid} {
       allow read: if signedIn();
-      allow write: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasAll(['uid', 'email', 'displayName'])
+        && request.resource.data.uid == request.auth.uid
+        && isValidString(request.resource.data.displayName, 50);
+      allow update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'preferredCategories', 'totalCompleted', 'totalPoints', 'friendCode', 'pushToken', 'notificationsEnabled']);
+      allow delete: if isOwner(uid);
 
-      // ── Friends subcollection (friendship edges) ─────────────────────
-      // Owner manages their own list. A different signed-in user may create
-      // or delete exactly the edge that points back at themselves — this is
-      // the mirrored write/remove done by addFriendByCode / removeFriend.
       match /friends/{friendUid} {
-        allow read: if isOwner(uid);
+        allow read: if isOwner(uid) || (signedIn() && request.auth.uid == friendUid);
         allow create: if isOwner(uid)
           || (signedIn() && request.auth.uid == friendUid
-              && request.resource.data.uid == friendUid);
+              && request.resource.data.uid == friendUid
+              && isValidString(request.resource.data.displayName, 50));
         allow delete: if isOwner(uid)
           || (signedIn() && request.auth.uid == friendUid);
       }
     }
 
-    // ── Friend codes (reverse lookup: code → uid) ──────────────────────
-    // Any signed-in user may read a code to resolve it. A user may only
-    // create/own a code document whose `uid` is their own.
+    // ── Friend codes ───────────────────────────────────────────────────
     match /friendCodes/{code} {
       allow read: if signedIn();
-      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && code.size() == 6
+        && code.matches('^[A-Z0-9]+$');
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
     // ── Streaks ────────────────────────────────────────────────────────
-    // Owner writes; any signed-in user may read (to show a friend's streak).
     match /streaks/{uid} {
       allow read: if signedIn();
       allow write: if isOwner(uid);
     }
 
-    // ── Per-user private data ──────────────────────────────────────────
-    // Daily challenge docs are keyed `{uid}_{date}`; ownership is checked
-    // against the stored uid field.
+    // ── Daily challenges ──────────────────────────────────────────────
     match /dailyChallenges/{docId} {
       allow read: if signedIn() && resource.data.uid == request.auth.uid;
-      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasAll(['uid', 'date', 'challengeId']);
+      allow update: if signedIn()
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if false;
     }
 
+    // ── Challenge history (immutable) ──────────────────────────────────
     match /challengeHistory/{docId} {
       allow read: if signedIn() && resource.data.uid == request.auth.uid;
-      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasAll(['uid', 'date', 'challengeId', 'completedAt']);
+      allow update: if false;
+      allow delete: if isOwner(uid);
     }
 
+    // ── Preferences ───────────────────────────────────────────────────
     match /preferences/{uid} {
       allow read, write: if isOwner(uid);
     }
 
+    // ── Achievements ──────────────────────────────────────────────────
     match /achievements/{uid} {
       allow read, write: if isOwner(uid);
+    }
+
+    // ── Rate limiting (for BFF) ───────────────────────────────────────
+    match /rateLimit_coach_{document=**} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.resource.data.uid == request.auth.uid;
+    }
+
+    // ── Deny everything else ──────────────────────────────────────────
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
