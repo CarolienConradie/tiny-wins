@@ -26,7 +26,7 @@ interface CheckInput {
 }
 
 /** Returns ids of achievements whose conditions are NOW met. */
-const getEarnedIds = (input: CheckInput): Set<string> => {
+export const getEarnedIds = (input: CheckInput): Set<string> => {
   const { allCompletions, streak, totalPoints } = input;
   const earned = new Set<string>();
 

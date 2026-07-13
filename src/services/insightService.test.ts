@@ -1,0 +1,89 @@
+import { generateInsights } from './insightService';
+import { CompletedChallenge, StreakRecord, PersonalizationProfile } from '../types';
+
+const makeCompletion = (
+  challengeId: string,
+  date: string
+): CompletedChallenge => ({
+  challengeId,
+  date,
+  completedAt: `${date}T12:00:00.000Z`,
+  pointsEarned: 10,
+  bonusPoints: 0,
+});
+
+const streak = (current: number, longest?: number): StreakRecord => ({
+  uid: 'test',
+  current,
+  longest: longest ?? current,
+  lastCompletedDate: '2026-07-13',
+  totalDays: current,
+  graceDayActive: false,
+  updatedAt: '2026-07-13T12:00:00.000Z',
+});
+
+describe('generateInsights', () => {
+  it('returns empty state insight for no completions', () => {
+    const insights = generateInsights([], null);
+    expect(insights).toHaveLength(1);
+    expect(insights[0].id).toBe('empty');
+  });
+
+  it('includes strength insight when completions exist', () => {
+    const completions = Array.from({ length: 3 }, (_, i) =>
+      makeCompletion('h1', `2026-07-${10 + i}`)
+    );
+    const insights = generateInsights(completions, null);
+    expect(insights.some(i => i.id === 'strength')).toBe(true);
+  });
+
+  it('includes streak insight for 7+ day streak', () => {
+    const completions = Array.from({ length: 7 }, (_, i) =>
+      makeCompletion('h1', `2026-07-${7 + i}`)
+    );
+    const insights = generateInsights(completions, streak(7));
+    expect(insights.some(i => i.id === 'momentum')).toBe(true);
+  });
+
+  it('includes building insight for 3-6 day streak', () => {
+    const completions = Array.from({ length: 3 }, (_, i) =>
+      makeCompletion('h1', `2026-07-${11 + i}`)
+    );
+    const insights = generateInsights(completions, streak(3));
+    expect(insights.some(i => i.id === 'building')).toBe(true);
+  });
+
+  it('includes grace day warning when streak is at risk', () => {
+    const s = { ...streak(2), graceDayActive: true };
+    const insights = generateInsights([makeCompletion('h1', '2026-07-10')], s);
+    expect(insights.some(i => i.id === 'grace')).toBe(true);
+  });
+
+  it('returns max 3 insights', () => {
+    const s = { ...streak(30, 30), graceDayActive: true };
+    const completions = Array.from({ length: 50 }, (_, i) => {
+      const day = 1 + Math.floor(i / 5);
+      return makeCompletion(`h${(i % 5) + 1}`, `2026-06-${String(day).padStart(2, '0')}`);
+    });
+    const insights = generateInsights(completions, s);
+    expect(insights.length).toBeLessThanOrEqual(3);
+  });
+
+  it('deduplicates by id', () => {
+    const profile: PersonalizationProfile = {
+      peakTimeOfDay: 'morning',
+      categoryCompletions: { health: 10, social: 0, mindfulness: 0, productivity: 0, environment: 0 },
+      unexploredCategories: ['social', 'mindfulness', 'productivity', 'environment'],
+      difficultyTier: 'any',
+      preferShortTasks: false,
+      consistencyTrend: 'improving',
+      recentWeekCount: 5,
+    };
+    const completions = Array.from({ length: 10 }, (_, i) =>
+      makeCompletion('h1', `2026-07-${3 + i}`)
+    );
+    const insights = generateInsights(completions, null, profile);
+    const ids = insights.map(i => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
