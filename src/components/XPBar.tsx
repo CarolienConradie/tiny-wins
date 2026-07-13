@@ -65,7 +65,7 @@ export const XPBar: React.FC<XPBarProps> = ({ totalXP }) => {
           {progress.rangeXP - progress.levelXP} XP to {
             (() => {
               const { XP_LEVELS } = require('../constants/xp');
-              const next = XP_LEVELS[progress.level.level]; // index = level (0-based offset)
+              const next = XP_LEVELS[progress.level.level - 1];
               return next ? `${next.emoji} ${next.title}` : 'next level';
             })()
           }

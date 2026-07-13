@@ -1,0 +1,29 @@
+name: E2E Tests
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  e2e:
+    name: Playwright E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npx expo export --platform web
+        env:
+          EXPO_PUBLIC_FIREBASE_API_KEY: test-key
+          EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: test.firebaseapp.com
+          EXPO_PUBLIC_FIREBASE_PROJECT_ID: test-project
+          EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET: test.appspot.com
+          EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: "000000000000"
+          EXPO_PUBLIC_FIREBASE_APP_ID: 1:000000000000:web:abcdef
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+        working-directory: e2e

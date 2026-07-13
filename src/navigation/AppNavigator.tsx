@@ -8,7 +8,7 @@ import { DailyChallengeScreen } from '../screens/DailyChallengeScreen';
 import { CompletedChallengeScreen } from '../screens/CompletedChallengeScreen';
 import { ProgressScreen } from '../screens/ProgressScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
-import { SettingsScreen } from '../screens/SettingsScreen';
+
 import { ChaptersScreen } from '../screens/ChaptersScreen';
 import { CoachScreen } from '../screens/CoachScreen';
 import { FriendsScreen } from '../screens/FriendsScreen';
@@ -91,17 +91,6 @@ export const AppNavigator: React.FC = () => (
         animation: 'slide_from_bottom',
         headerShown: false,
         gestureEnabled: false, // force user to use the CTA buttons
-      }}
-    />
-
-    {/* Settings — slides in from right */}
-    <Stack.Screen
-      name="Settings"
-      component={SettingsScreen}
-      options={{
-        title: 'Settings',
-        headerBackTitle: 'Back',
-        animation: 'slide_from_right',
       }}
     />
 

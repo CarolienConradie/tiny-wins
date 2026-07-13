@@ -34,6 +34,7 @@ export const DailyChallengeScreen: React.FC = () => {
   const {
     todayChallenge, todayCompletion, markCompleted, streak,
     allCompletions, swapUsedDate, setTodayChallenge, markSwapUsed,
+    setLastPointsAward,
   } = useChallengeStore();
   const { activeChapter } = useChapterStore();
 
@@ -108,6 +109,12 @@ export const DailyChallengeScreen: React.FC = () => {
 
     // ── Persist to Firestore in background ────────────────────────────────
     completeChallenge(user.uid, challenge.id, note.trim() || undefined)
+      .then(actualAward => {
+        if (actualAward.newlyUnlockedAchievements.length > 0) {
+          const merged = { ...optimisticAward, ...actualAward };
+          setLastPointsAward(merged);
+        }
+      })
       .catch(err => console.warn('completeChallenge sync error:', err));
   };
 

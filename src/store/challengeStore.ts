@@ -30,6 +30,7 @@ interface ChallengeState {
   markSwapUsed: (date: string) => void;
   setAiCoachingMessage: (message: string, date: string) => void;
   setWeeklyNarrative: (narrative: string, date: string) => void;
+  setLastPointsAward: (award: PointsAward | null) => void;
 }
 
 export const useChallengeStore = create<ChallengeState>()(
@@ -60,6 +61,7 @@ export const useChallengeStore = create<ChallengeState>()(
         set({ aiCoachingMessage, aiCoachingDate }),
       setWeeklyNarrative: (weeklyNarrative, weeklyNarrativeDate) =>
         set({ weeklyNarrative, weeklyNarrativeDate }),
+      setLastPointsAward: (lastPointsAward) => set({ lastPointsAward }),
 
       markCompleted: (completion, award) =>
         set((state) => ({

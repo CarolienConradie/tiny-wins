@@ -2,25 +2,24 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, useColorScheme } from 'react-native';
 import { SplashScreen } from './src/screens/SplashScreen';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { useAuthStore } from './src/store/authStore';
+import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import {
   setupNotificationHandler,
   initNotificationsOnLaunch,
 } from './src/services/notificationService';
-import { Colors } from './src/constants/colors';
 
 // Register notification handler before any rendering — must be top-level
 setupNotificationHandler();
 
 const AppContent: React.FC = () => {
-  // useAuthListener lives inside RootNavigator — don't double-subscribe here.
   const { isAuthenticated, hasCompletedOnboarding } = useAuthStore();
+  const { isDark } = useTheme();
 
   useEffect(() => {
-    // Silently re-schedule notifications on every launch (survives reinstalls)
     if (isAuthenticated && hasCompletedOnboarding) {
       initNotificationsOnLaunch().catch(() => {});
     }
@@ -34,22 +33,23 @@ export default function App() {
   const onSplashFinish = useCallback(() => setShowSplash(false), []);
 
   return (
-    <GestureHandlerRootView style={styles.root}>
-      <SafeAreaProvider>
-        <StatusBar style="dark" />
-        {showSplash ? (
-          <SplashScreen onFinish={onSplashFinish} />
-        ) : (
-          <AppContent />
-        )}
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <ThemeProvider>
+      <GestureHandlerRootView style={styles.root}>
+        <SafeAreaProvider>
+          <StatusBar style="auto" />
+          {showSplash ? (
+            <SplashScreen onFinish={onSplashFinish} />
+          ) : (
+            <AppContent />
+          )}
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
+    </ThemeProvider>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
 });

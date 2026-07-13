@@ -14,6 +14,7 @@
 
 import {
   doc, getDoc, setDoc, deleteDoc, collection, getDocs,
+  runTransaction,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { Friend, FriendSummary, StreakRecord, UserProfile } from '../types';
@@ -40,19 +41,27 @@ export const getOrCreateFriendCode = async (uid: string): Promise<string> => {
   const existing = snap.exists() ? (snap.data() as any).friendCode : undefined;
   if (existing) return existing;
 
-  // Find a free code (collisions are rare; a few attempts is plenty)
-  let code = randomCode();
+  // Use a Firestore transaction with the code as document ID for atomic uniqueness
   for (let attempt = 0; attempt < 5; attempt++) {
-    const taken = await getDoc(doc(db, 'friendCodes', code));
-    if (!taken.exists()) break;
-    code = randomCode();
+    const code = randomCode();
+    const codeRef = doc(db, 'friendCodes', code);
+    try {
+      await runTransaction(db, async (transaction) => {
+        const snap = await transaction.get(codeRef);
+        if (snap.exists()) {
+          throw new Error('CODE_TAKEN');
+        }
+        transaction.set(codeRef, { uid });
+        transaction.set(userRef, { friendCode: code }, { merge: true });
+      });
+      return code;
+    } catch (e: any) {
+      if (e?.message !== 'CODE_TAKEN') throw e;
+      // code was taken, loop to try the next
+    }
   }
 
-  await Promise.all([
-    setDoc(doc(db, 'friendCodes', code), { uid }),
-    setDoc(userRef, { friendCode: code }, { merge: true }),
-  ]);
-  return code;
+  throw new Error('Could not generate a unique friend code after 5 attempts');
 };
 
 // ─── Add / remove ─────────────────────────────────────────────────────────

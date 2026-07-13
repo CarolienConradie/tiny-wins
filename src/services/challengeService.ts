@@ -17,7 +17,7 @@ import {
 import { getChallengeById } from '../constants/challenges';
 import { markDailyChallengeCompleted } from './challengeEngine';
 import { updateStreak } from './streakService';
-import { checkAndUnlockAchievements } from './achievementService';
+import { checkAndUnlockAchievements, AchievementCheckResult } from './achievementService';
 import { isDemoUid, isFirebaseConfigured } from './demoMode';
 
 const todayStr = () => new Date().toISOString().split('T')[0];
@@ -79,20 +79,26 @@ export const completeChallenge = async (
     ]);
   }
 
-  // Achievement check is non-blocking — fetch user's cumulative points for accurate XP thresholds
-  Promise.all([getAllCompletions(uid), getDoc(doc(db, 'users', uid))])
-    .then(([allCompletions, userSnap]) => {
-      const cumulativePoints = userSnap.exists()
-        ? (userSnap.data().totalPoints as number ?? totalPoints)
-        : totalPoints;
-      return checkAndUnlockAchievements({
-        uid,
-        allCompletions,
-        streak: streakResult.record,
-        totalPoints: cumulativePoints,
-      });
-    })
-    .catch(() => {});
+  // Achievement check — now blocking so results are properly returned
+  let newlyUnlockedAchievements: string[] = [];
+  try {
+    const [allCompletions, userSnap] = await Promise.all([
+      getAllCompletions(uid),
+      getDoc(doc(db, 'users', uid)),
+    ]);
+    const cumulativePoints = userSnap.exists()
+      ? (userSnap.data().totalPoints as number ?? totalPoints)
+      : totalPoints;
+    const result = await checkAndUnlockAchievements({
+      uid,
+      allCompletions,
+      streak: streakResult.record,
+      totalPoints: cumulativePoints,
+    });
+    newlyUnlockedAchievements = result.newlyUnlocked;
+  } catch (e) {
+    console.warn('Achievement check failed:', e);
+  }
 
   return {
     base:                      basePoints,
@@ -101,7 +107,7 @@ export const completeChallenge = async (
     streakMilestone:           streakResult.milestone,
     isStreakRestored:          streakResult.wasReset,
     newStreak:                 streakResult.record.current,
-    newlyUnlockedAchievements: [],   // populated on next Progress screen load
+    newlyUnlockedAchievements,
   };
 };
 
