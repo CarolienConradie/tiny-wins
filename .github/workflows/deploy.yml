@@ -37,8 +37,6 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - uses: w9jds/firebase-action@v15
-        with:
-          args: deploy --only firestore:rules
+      - run: npx firebase-tools deploy --only firestore:rules
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
