@@ -34,6 +34,27 @@ const dateNDaysAgo = (n: number): string => {
   return d.toISOString().split('T')[0];
 };
 
+// ─── XP multiplier ─────────────────────────────────────────────────────────
+
+const PEAK_WINDOWS: Record<TimeOfDay, { start: number; end: number }> = {
+  morning:      { start: 5,  end: 11 },
+  midday:       { start: 11, end: 13 },
+  afternoon:    { start: 13, end: 17 },
+  evening:      { start: 17, end: 21 },
+  night:        { start: 21, end: 5  },
+};
+
+export const getXpMultiplier = (profile: PersonalizationProfile | null): number => {
+  if (!profile?.peakTimeOfDay) return 1;
+  const window = PEAK_WINDOWS[profile.peakTimeOfDay];
+  if (!window) return 1;
+  const currentHour = new Date().getHours();
+  if (window.start <= window.end) {
+    return currentHour >= window.start && currentHour < window.end ? 2 : 1;
+  }
+  return currentHour >= window.start || currentHour < window.end ? 2 : 1;
+};
+
 // ─── Public API ───────────────────────────────────────────────────────────
 
 export const buildPersonalizationProfile = (

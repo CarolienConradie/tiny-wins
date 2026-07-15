@@ -1,9 +1,7 @@
 import { UserProfile, CompletedChallenge, StreakRecord } from '../types';
 import { CHALLENGES } from '../constants/challenges';
 import { LIFE_CHAPTERS } from '../constants/chapters';
-import { useAuthStore } from '../store/authStore';
-import { useChallengeStore } from '../store/challengeStore';
-import { useChapterStore } from '../store/chapterStore';
+import { useAppStore } from '../store/useAppStore';
 
 export const DEMO_EMAIL = 'demo@example.com';
 export const DEMO_PASSWORD = 'password';
@@ -115,16 +113,15 @@ export const signInAsDemo = (): void => {
   const totalPoints = completions.reduce((s, c) => s + c.pointsEarned + c.bonusPoints, 0);
   const totalCompleted = completions.length;
 
-  // Auth store
-  const auth = useAuthStore.getState();
-  auth.setUser({ uid: DEMO_UID, email: DEMO_EMAIL, displayName: DEMO_PROFILE.displayName });
-  auth.setProfile({
+  const store = useAppStore.getState();
+
+  store.setUser({ uid: DEMO_UID, email: DEMO_EMAIL, displayName: DEMO_PROFILE.displayName });
+  store.setProfile({
     ...DEMO_PROFILE,
     totalCompleted,
     totalPoints,
   });
 
-  // Challenge store
   const streak: StreakRecord = {
     uid: DEMO_UID,
     current: 12,
@@ -138,20 +135,17 @@ export const signInAsDemo = (): void => {
   const weekCutoff = daysAgo(7);
   const week = completions.filter(c => c.date >= weekCutoff);
 
-  const cs = useChallengeStore.getState();
-  cs.setAllCompletions(completions);
-  cs.setWeekCompletions(week);
-  cs.setStreak(streak);
-  cs.setTodayCompletion(null);
-  // Today's challenge — pick a fresh one from a preferred category
+  store.setAllCompletions(completions);
+  store.setWeekCompletions(week);
+  store.setStreak(streak);
+  store.setTodayCompletion(null);
   const todaysPick = CHALLENGES.find(c => c.category === 'mindfulness' && c.difficulty === 'easy')
     ?? CHALLENGES[0];
-  cs.setTodayChallenge(todaysPick);
+  store.setTodayChallenge(todaysPick);
 
-  // Chapter store — active chapter, started 4 days ago so progress shows
   const chapter = LIFE_CHAPTERS[0];
   if (chapter) {
-    useChapterStore.getState().startChapter(chapter.id, daysAgo(4));
+    store.startChapter(chapter.id, daysAgo(4));
   }
 };
 

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -16,9 +16,16 @@ import { Colors } from '../constants/colors';
 import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
 import { useChapterStore } from '../store/chapterStore';
+import { useLanguage } from '../hooks/useLanguage';
 import { useCoachStore } from '../store/coachStore';
+import { useAppStore } from '../store/useAppStore';
 import { buildPersonalizationProfile } from '../services/personalizationService';
 import { getCoachReply } from '../services/aiService';
+import {
+  saveCoachMessage,
+  loadCoachConversation,
+  clearCoachConversation,
+} from '../services/coachService';
 import { CHAPTER_MAP } from '../constants/chapters';
 import { CoachContext, CoachMessage, Category } from '../types';
 
@@ -41,6 +48,7 @@ const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 export const CoachScreen: React.FC = () => {
   const navigation = useNavigation<any>();
+  const { t } = useLanguage();
   const { user, profile } = useAuthStore();
   const { streak, allCompletions } = useChallengeStore();
   const { activeChapter } = useChapterStore();
@@ -49,6 +57,19 @@ export const CoachScreen: React.FC = () => {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
+
+  // Load conversation from Firestore on mount and merge with local
+  useEffect(() => {
+    if (!user) return;
+    loadCoachConversation(user.uid).then(remote => {
+      if (remote.length === 0) return;
+      // Only load if local is empty (first launch) to avoid duplicates
+      const local = useAppStore.getState().messages;
+      if (local.length === 0) {
+        remote.forEach(m => addMessage(m));
+      }
+    }).catch(() => {});
+  }, [user?.uid]);
 
   const context: CoachContext = useMemo(() => {
     const profileData = allCompletions.length > 0
@@ -87,27 +108,38 @@ export const CoachScreen: React.FC = () => {
     setSending(true);
     requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
 
+    let coachMsg: CoachMessage;
     try {
-      const history = [...useCoachStore.getState().messages];
+      const history = [...useAppStore.getState().messages];
       const reply = await getCoachReply(history, context);
-      addMessage({ id: newId(), role: 'coach', text: reply, createdAt: new Date().toISOString() });
+      coachMsg = { id: newId(), role: 'coach', text: reply, createdAt: new Date().toISOString() };
     } catch {
-      addMessage({
+      coachMsg = {
         id: newId(),
         role: 'coach',
         text: "Sorry — I couldn't think of a reply just now. Try again in a moment?",
         createdAt: new Date().toISOString(),
-      });
+      };
     } finally {
       setSending(false);
       requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
     }
-  }, [sending, context, addMessage]);
+    addMessage(coachMsg);
+    if (user) {
+      saveCoachMessage(user.uid, coachMsg).catch(() => {});
+      saveCoachMessage(user.uid, userMsg).catch(() => {});
+    }
+  }, [sending, context, addMessage, user]);
 
   const confirmClear = () => {
     Alert.alert('Clear conversation?', 'This removes your chat history with the coach.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Clear', style: 'destructive', onPress: clear },
+      {
+        text: 'Clear', style: 'destructive', onPress: () => {
+          clear();
+          if (user) clearCoachConversation(user.uid).catch(() => {});
+        },
+      },
     ]);
   };
 
@@ -173,14 +205,14 @@ export const CoachScreen: React.FC = () => {
 
       {!isEmpty && (
         <TouchableOpacity onPress={confirmClear} style={styles.clearBtn} activeOpacity={0.7}>
-          <Text style={styles.clearText}>Clear conversation</Text>
+          <Text style={styles.clearText}>{t('common.clear')}</Text>
         </TouchableOpacity>
       )}
 
       <View style={styles.inputBar}>
         <TextInput
           style={styles.input}
-          placeholder="Message your coach…"
+          placeholder={t('coach.input')}
           placeholderTextColor={Colors.textLight}
           value={input}
           onChangeText={setInput}

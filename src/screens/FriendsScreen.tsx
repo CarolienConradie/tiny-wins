@@ -12,6 +12,7 @@ import {
   Share,
 } from 'react-native';
 import { Colors } from '../constants/colors';
+import { useLanguage } from '../hooks/useLanguage';
 import { useAuthStore } from '../store/authStore';
 import { Card } from '../components/Card';
 import {
@@ -33,6 +34,7 @@ const DEMO_FRIENDS: FriendSummary[] = [
 ];
 
 export const FriendsScreen: React.FC = () => {
+  const { t } = useLanguage();
   const { user, profile } = useAuthStore();
   const displayName = profile?.displayName || user?.displayName || 'A friend';
 
@@ -124,25 +126,25 @@ export const FriendsScreen: React.FC = () => {
     >
       {/* ── My code ──────────────────────────────────────────────────── */}
       <Card elevated style={styles.codeCard}>
-        <Text style={styles.codeLabel}>YOUR FRIEND CODE</Text>
+        <Text style={styles.codeLabel}>{t('friends.yourCode').toUpperCase()}</Text>
         {myCode ? (
           <Text style={styles.code}>{myCode}</Text>
         ) : (
           <ActivityIndicator color={Colors.primary} style={{ marginVertical: 8 }} />
         )}
         <TouchableOpacity onPress={shareCode} style={styles.shareBtn} activeOpacity={0.85} disabled={!myCode}>
-          <Text style={styles.shareBtnText}>Share my code</Text>
+          <Text style={styles.shareBtnText}>{t('friends.share')}</Text>
         </TouchableOpacity>
-        <Text style={styles.codeHint}>Friends use this to connect with you.</Text>
+        <Text style={styles.codeHint}>{t('friends.codeHint')}</Text>
       </Card>
 
       {/* ── Add friend ───────────────────────────────────────────────── */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>Add a friend</Text>
+        <Text style={styles.sectionTitle}>{t('friends.addFriend')}</Text>
         <View style={styles.addRow}>
           <TextInput
             style={styles.input}
-            placeholder="Enter code"
+            placeholder={t('friends.enterCode')}
             placeholderTextColor={Colors.textLight}
             value={codeInput}
             onChangeText={t => setCodeInput(t.toUpperCase())}
@@ -158,14 +160,14 @@ export const FriendsScreen: React.FC = () => {
           >
             {adding
               ? <ActivityIndicator size="small" color={Colors.white} />
-              : <Text style={styles.addBtnText}>Add</Text>}
+              : <Text style={styles.addBtnText}>{t('common.add')}</Text>}
           </TouchableOpacity>
         </View>
       </Card>
 
       {/* ── Friends list ─────────────────────────────────────────────── */}
       <Text style={styles.listLabel}>
-        {friends.length > 0 ? `Friends · ${friends.length}` : 'Friends'}
+        {friends.length > 0 ? `${t('friends.title')} · ${friends.length}` : t('friends.title')}
       </Text>
 
       {loading && friends.length === 0 ? (
@@ -174,7 +176,7 @@ export const FriendsScreen: React.FC = () => {
         <View style={styles.empty}>
           <Text style={styles.emptyEmoji}>👋</Text>
           <Text style={styles.emptyText}>
-            No friends yet. Share your code or add someone to cheer each other on.
+            {t('friends.empty')}
           </Text>
         </View>
       ) : (

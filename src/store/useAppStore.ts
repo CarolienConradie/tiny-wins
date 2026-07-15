@@ -123,7 +123,12 @@ export const useAppStore = create<AppStore>()(
 
       // Auth actions
       setUser: (user) => set({ user, isAuthenticated: !!user }),
-      setProfile: (profile) => set({ profile }),
+      setProfile: (profile) =>
+        set((state) => ({
+          profile,
+          hasCompletedOnboarding: state.hasCompletedOnboarding
+            || (!!profile && profile.preferredCategories.length > 0),
+        })),
       setLoading: (isLoading) => set({ isLoading }),
       updatePreferences: (preferredCategories) =>
         set((s) => ({
@@ -141,7 +146,7 @@ export const useAppStore = create<AppStore>()(
             ? { ...s.profile, totalCompleted: (s.profile.totalCompleted ?? 0) + 1 }
             : s.profile,
         })),
-      signOut: () => set({ user: null, profile: null, isAuthenticated: false, hasCompletedOnboarding: false }),
+      signOut: () => set({ user: null, profile: null, isAuthenticated: false }),
       completeOnboarding: () => set({ hasCompletedOnboarding: true }),
 
       // Challenge actions
@@ -201,6 +206,7 @@ export const useAppStore = create<AppStore>()(
       partialize: (state) => ({
         user: state.user,
         profile: state.profile,
+        isAuthenticated: state.isAuthenticated,
         hasCompletedOnboarding: state.hasCompletedOnboarding,
         todayChallenge: state.todayChallenge,
         todayCompletion: state.todayCompletion,
@@ -217,7 +223,12 @@ export const useAppStore = create<AppStore>()(
         completedChapterIds: state.completedChapterIds,
         messages: state.messages,
       }),
-      onRehydrateStorage: () => (state) => { state?.setHydrated(); },
+      onRehydrateStorage: () => (state) => {
+        if (state) {
+          state.isLoading = false;
+          state.setHydrated();
+        }
+      },
     }
   )
 );

@@ -9,6 +9,7 @@ import {
   Alert,
   Linking,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { Colors } from '../constants/colors';
 import { Card } from '../components/Card';
 
@@ -42,6 +43,7 @@ const SettingRow: React.FC<SettingRowProps> = ({ icon, label, description, onPre
 );
 
 export const SettingsScreen: React.FC = () => {
+  const navigation = useNavigation<any>();
   const [notifications, setNotifications] = useState(true);
   const [morningReminder, setMorningReminder] = useState(false);
   const [gentleMode, setGentleMode] = useState(true);
@@ -125,13 +127,13 @@ export const SettingsScreen: React.FC = () => {
         <SettingRow
           icon="🔒"
           label="Privacy policy"
-          onPress={() => Alert.alert('Privacy', 'We keep your data safe and never sell it.')}
+          onPress={() => navigation.navigate('Privacy')}
         />
         <View style={styles.divider} />
         <SettingRow
           icon="📄"
           label="Terms of service"
-          onPress={() => Alert.alert('Terms', 'By using TinyWins you agree to be kind to yourself.')}
+          onPress={() => navigation.navigate('Terms')}
         />
       </Card>
 

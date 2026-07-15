@@ -86,7 +86,10 @@ const AnimatedBar: React.FC<{ data: DayData; maxPoints: number; delay: number }>
   );
 };
 
-export const WeekBarChart: React.FC<WeekBarChartProps> = ({
+const areCompletionsEqual = (a: CompletedChallenge[], b: CompletedChallenge[]) =>
+  a.length === b.length && a.every((c, i) => c.date === b[i].date && c.challengeId === b[i].challengeId);
+
+export const WeekBarChart: React.FC<WeekBarChartProps> = React.memo(({
   completions,
   maxPoints = 30,
 }) => {
@@ -132,7 +135,9 @@ export const WeekBarChart: React.FC<WeekBarChartProps> = ({
       </View>
     </View>
   );
-};
+}, (prev, next) =>
+  prev.maxPoints === next.maxPoints &&
+  areCompletionsEqual(prev.completions, next.completions));
 
 const styles = StyleSheet.create({
   container: {

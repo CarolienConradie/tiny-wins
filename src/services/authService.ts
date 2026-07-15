@@ -17,7 +17,7 @@ import {
   DEMO_UID,
   DEMO_PROFILE,
 } from './demoMode';
-import { useAuthStore } from '../store/authStore';
+import { useAppStore } from '../store/useAppStore';
 
 export const signUp = async (
   email: string,
@@ -68,9 +68,9 @@ export const signIn = async (email: string, password: string): Promise<User | nu
 };
 
 export const signOut = async (): Promise<void> => {
-  const currentUid = useAuthStore.getState().user?.uid;
+  const currentUid = useAppStore.getState().user?.uid;
   if (currentUid === DEMO_UID || !isFirebaseConfigured()) {
-    useAuthStore.getState().signOut();
+    useAppStore.getState().signOut();
     return;
   }
   await firebaseSignOut(auth);

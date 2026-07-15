@@ -21,7 +21,10 @@ const addDays = (d: Date, n: number) => {
   return r;
 };
 
-export const CompletionCalendar: React.FC<Props> = ({ completions }) => {
+const areCompletionsEqual = (a: CompletedChallenge[], b: CompletedChallenge[]) =>
+  a.length === b.length && a.every((c, i) => c.date === b[i].date && c.challengeId === b[i].challengeId);
+
+export const CompletionCalendar: React.FC<Props> = React.memo(({ completions }) => {
   const { grid, monthLabels, todayStr } = useMemo(() => {
     const today = new Date();
     const ts = toDateStr(today);
@@ -112,7 +115,7 @@ export const CompletionCalendar: React.FC<Props> = ({ completions }) => {
       </View>
     </View>
   );
-};
+}, (prev, next) => areCompletionsEqual(prev.completions, next.completions));
 
 const styles = StyleSheet.create({
   container: { gap: GAP },

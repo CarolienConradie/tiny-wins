@@ -22,14 +22,15 @@ jest.mock('./preferencesService', () => ({
   savePreferences: jest.fn(() => Promise.resolve()),
 }));
 
-jest.mock('../store/authStore', () => {
-  const signOut = jest.fn();
-  return {
-    useAuthStore: {
-      signOut,
-      getState: jest.fn(() => ({ user: { uid: 'real-user' }, signOut })),
-    },
+jest.mock('../store/useAppStore', () => {
+  const fn: any = (sel?: any) => {
+    const state = { user: { uid: 'real-user' }, signOut: fn.signOut, profile: null, isLoading: false, isAuthenticated: false, hasCompletedOnboarding: false };
+    if (!sel) return state;
+    return sel(state);
   };
+  fn.getState = () => ({ user: { uid: 'real-user' }, signOut: fn.signOut });
+  fn.signOut = jest.fn();
+  return { useAppStore: fn };
 });
 
 const mockCreateUser = jest.fn();
@@ -52,8 +53,6 @@ jest.mock('firebase/firestore', () => ({
   setDoc: (...args: any[]) => mockSetDoc(...args),
   getDoc: (...args: any[]) => mockGetDoc(...args),
 }));
-
-const mockStoreModule = jest.requireMock('../store/authStore');
 
 describe('signUp', () => {
   beforeEach(() => {
@@ -152,7 +151,8 @@ describe('signIn', () => {
 describe('signOut', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockStoreModule.useAuthStore.getState.mockReturnValue({ user: { uid: 'real-user' } });
+    const store = jest.requireMock('../store/useAppStore').useAppStore;
+    store.getState = () => ({ user: { uid: 'real-user' }, signOut: store.signOut });
   });
 
   it('calls Firebase sign out for real users', async () => {
@@ -165,11 +165,12 @@ describe('signOut', () => {
   });
 
   it('calls store sign out for demo users', async () => {
-    mockStoreModule.useAuthStore.getState.mockReturnValue({ user: { uid: DEMO_UID }, signOut: mockStoreModule.useAuthStore.signOut });
+    const store = jest.requireMock('../store/useAppStore').useAppStore;
+    store.getState = () => ({ user: { uid: DEMO_UID }, signOut: store.signOut });
 
     await signOut();
 
-    expect(mockStoreModule.useAuthStore.signOut).toHaveBeenCalled();
+    expect(store.signOut).toHaveBeenCalled();
     expect(mockFirebaseSignOut).not.toHaveBeenCalled();
   });
 });

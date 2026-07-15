@@ -12,6 +12,8 @@ import { ProfileScreen } from '../screens/ProfileScreen';
 import { ChaptersScreen } from '../screens/ChaptersScreen';
 import { CoachScreen } from '../screens/CoachScreen';
 import { FriendsScreen } from '../screens/FriendsScreen';
+import { PrivacyScreen } from '../screens/PrivacyScreen';
+import { TermsScreen } from '../screens/TermsScreen';
 
 const Tab   = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -122,6 +124,28 @@ export const AppNavigator: React.FC = () => (
       component={FriendsScreen}
       options={{
         title: 'Friends',
+        headerBackTitle: 'Back',
+        animation: 'slide_from_right',
+      }}
+    />
+
+    {/* Privacy — slides in from right */}
+    <Stack.Screen
+      name="Privacy"
+      component={PrivacyScreen}
+      options={{
+        title: 'Privacy Policy',
+        headerBackTitle: 'Back',
+        animation: 'slide_from_right',
+      }}
+    />
+
+    {/* Terms — slides in from right */}
+    <Stack.Screen
+      name="Terms"
+      component={TermsScreen}
+      options={{
+        title: 'Terms of Service',
         headerBackTitle: 'Back',
         animation: 'slide_from_right',
       }}

@@ -18,6 +18,8 @@ export const LIFE_CHAPTERS: LifeChapter[] = [
     durationDays: 7,
     focusCategories: ['mindfulness'],
     accent: '#B8A9D4',
+    badgeEmoji: '🧘',
+    xpReward: 500,
   },
   {
     id: 'move-more',
@@ -29,6 +31,8 @@ export const LIFE_CHAPTERS: LifeChapter[] = [
     durationDays: 14,
     focusCategories: ['health'],
     accent: '#8BBF9F',
+    badgeEmoji: '🏅',
+    xpReward: 500,
   },
   {
     id: 'social-spark',
@@ -40,6 +44,8 @@ export const LIFE_CHAPTERS: LifeChapter[] = [
     durationDays: 7,
     focusCategories: ['social'],
     accent: '#9BBDE0',
+    badgeEmoji: '💌',
+    xpReward: 500,
   },
   {
     id: 'deep-focus',
@@ -51,6 +57,8 @@ export const LIFE_CHAPTERS: LifeChapter[] = [
     durationDays: 10,
     focusCategories: ['productivity'],
     accent: '#D4A574',
+    badgeEmoji: '🎯',
+    xpReward: 500,
   },
   {
     id: 'earth-days',
@@ -62,17 +70,21 @@ export const LIFE_CHAPTERS: LifeChapter[] = [
     durationDays: 7,
     focusCategories: ['environment'],
     accent: '#A8C5BD',
+    badgeEmoji: '🌍',
+    xpReward: 500,
   },
   {
     id: 'fresh-start',
     title: 'Fresh Start',
     subtitle: '14 days, all areas',
     description:
-      'A balanced reset across every part of life — health, mind, people, focus, and planet. Perfect for finding your footing.',
-    emoji: '🌱',
+      'A fresh fourteen-day journey across every category. Explore, experiment, and discover what makes you thrive.',
+    emoji: '✨',
     durationDays: 14,
     focusCategories: [],
-    accent: '#7C9A92',
+    accent: '#D4A574',
+    badgeEmoji: '🌟',
+    xpReward: 500,
   },
 ];
 

@@ -168,8 +168,12 @@ export interface LifeChapter {
   durationDays: number;
   /** Categories this chapter emphasizes. Empty array = balanced across all. */
   focusCategories: Category[];
-  /** Accent hex used for the chapter card and progress UI */
+  /** Accent hex used for the chapter card and completion UI */
   accent: string;
+  /** Badge emoji awarded on completion */
+  badgeEmoji: string;
+  /** Bonus XP awarded on completion */
+  xpReward: number;
 }
 
 /** Persisted state of the user's currently active chapter (one at a time). */

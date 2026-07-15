@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Dimensions, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, AccessibilityInfo, Dimensions, StyleSheet, View } from 'react-native';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -19,10 +19,20 @@ interface ConfettiProps {
 }
 
 export const Confetti: React.FC<ConfettiProps> = ({ trigger }) => {
+  const [reduceMotion, setReduceMotion] = useState(false);
   const pieces = useRef<ConfettiPiece[]>([]);
 
   useEffect(() => {
-    if (!trigger) return;
+    AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
+    const sub = AccessibilityInfo.addEventListener(
+      'reduceMotionChanged',
+      setReduceMotion,
+    );
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!trigger || reduceMotion) return;
 
     pieces.current = Array.from({ length: CONFETTI_COUNT }, () => ({
       x: new Animated.Value(Math.random() * SCREEN_WIDTH),
@@ -48,9 +58,9 @@ export const Confetti: React.FC<ConfettiProps> = ({ trigger }) => {
     );
 
     Animated.stagger(50, animations).start();
-  }, [trigger]);
+  }, [trigger, reduceMotion]);
 
-  if (!trigger || pieces.current.length === 0) return null;
+  if (!trigger || reduceMotion || pieces.current.length === 0) return null;
 
   return (
     <View style={styles.container} pointerEvents="none" accessibilityElementsHidden>

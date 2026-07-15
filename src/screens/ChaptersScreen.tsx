@@ -12,6 +12,7 @@ import { Colors } from '../constants/colors';
 import { useChapterStore } from '../store/chapterStore';
 import { useChallengeStore } from '../store/challengeStore';
 import { LIFE_CHAPTERS, CHAPTER_MAP } from '../constants/chapters';
+import { useLanguage } from '../hooks/useLanguage';
 import { getChapterProgress } from '../services/chapterService';
 import { todayStr } from '../utils/date';
 import { LifeChapter } from '../types';
@@ -20,6 +21,7 @@ export const ChaptersScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const { activeChapter, completedChapterIds, startChapter, endChapter } = useChapterStore();
   const { allCompletions } = useChallengeStore();
+  const { t } = useLanguage();
 
   const today = todayStr();
 
@@ -81,7 +83,7 @@ export const ChaptersScreen: React.FC = () => {
           <View style={styles.activeTop}>
             <Text style={styles.activeEmoji}>{activeProgress.chapter.emoji}</Text>
             <View style={styles.activeHeaderText}>
-              <Text style={styles.activeLabel}>IN PROGRESS</Text>
+              <Text style={styles.activeLabel}>{t('chapter.active').toUpperCase()}</Text>
               <Text style={styles.activeTitle}>{activeProgress.chapter.title}</Text>
             </View>
           </View>
@@ -110,7 +112,7 @@ export const ChaptersScreen: React.FC = () => {
 
       {/* ── Catalog ──────────────────────────────────────────────────── */}
       <Text style={styles.sectionLabel}>
-        {activeChapter ? 'Switch to another' : 'Choose a chapter'}
+        {activeChapter ? t('chapter.switch') : t('chapter.choose')}
       </Text>
 
       {LIFE_CHAPTERS.map(chapter => {
@@ -127,7 +129,7 @@ export const ChaptersScreen: React.FC = () => {
               <View style={styles.cardHeaderText}>
                 <View style={styles.titleRow}>
                   <Text style={styles.cardTitle}>{chapter.title}</Text>
-                  {isDone && <Text style={styles.doneTag}>✓ done</Text>}
+                  {isDone && <Text style={styles.doneTag}>{chapter.badgeEmoji} {t('common.done')}</Text>}
                 </View>
                 <Text style={styles.cardSubtitle}>{chapter.subtitle}</Text>
               </View>
@@ -141,7 +143,7 @@ export const ChaptersScreen: React.FC = () => {
               style={[styles.startBtn, { backgroundColor: chapter.accent }]}
             >
               <Text style={styles.startBtnText}>
-                {isDone ? 'Start again' : 'Start chapter'} →
+                {isDone ? t('chapter.restart') : t('chapter.start')} →
               </Text>
             </TouchableOpacity>
           </View>

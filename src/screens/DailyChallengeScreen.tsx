@@ -23,7 +23,7 @@ import { todayStr } from '../utils/date';
 import { COPY } from '../constants/microcopy';
 import { STREAK_MILESTONES } from '../constants/challenges';
 import { PointsAward } from '../types';
-import { buildPersonalizationProfile } from '../services/personalizationService';
+import { buildPersonalizationProfile, getXpMultiplier } from '../services/personalizationService';
 import { getPreferences } from '../services/preferencesService';
 import { useChapterStore } from '../store/chapterStore';
 import { CHAPTER_MAP } from '../constants/chapters';
@@ -44,6 +44,10 @@ export const DailyChallengeScreen: React.FC = () => {
 
   const date       = todayStr();
   const swapUsed   = swapUsedDate === date;
+
+  const personalization = allCompletions.length > 0
+    ? buildPersonalizationProfile(allCompletions) : null;
+  const xpMultiplier = getXpMultiplier(personalization);
 
   const cardOpacity  = useRef(new Animated.Value(0)).current;
   const cardTranslY  = useRef(new Animated.Value(18)).current;
@@ -74,7 +78,7 @@ export const DailyChallengeScreen: React.FC = () => {
 
     // ── Compute award optimistically from local state ─────────────────────
     // This lets us navigate immediately without waiting for Firestore.
-    const base        = challenge.points;
+    const base        = challenge.points * xpMultiplier;
     const newStreak   = (streak?.current ?? 0) + 1;
     const bonus       = STREAK_MILESTONES[newStreak]?.bonus ?? 0;
     const total       = base + bonus;
@@ -123,8 +127,6 @@ export const DailyChallengeScreen: React.FC = () => {
     setSwapping(true);
     mediumImpact();
     try {
-      const personalization = allCompletions.length > 0
-        ? buildPersonalizationProfile(allCompletions) : null;
       const prefs = await getPreferences(user.uid).catch(() => null);
       const chapterFocus = activeChapter
         ? CHAPTER_MAP[activeChapter.chapterId]?.focusCategories ?? []

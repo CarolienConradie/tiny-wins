@@ -7,20 +7,15 @@ import {
   DEMO_PROFILE,
   signInAsDemo,
 } from './demoMode';
-import { useAuthStore } from '../store/authStore';
-import { useChallengeStore } from '../store/challengeStore';
-import { useChapterStore } from '../store/chapterStore';
+import { useAppStore } from '../store/useAppStore';
 
 beforeEach(() => {
-  useAuthStore.setState({ user: null, profile: null });
-  useChallengeStore.setState({
-    todayChallenge: null,
-    todayCompletion: null,
-    weekCompletions: [],
-    allCompletions: [],
-    streak: null,
+  useAppStore.setState({
+    user: null, profile: null, isAuthenticated: false,
+    todayChallenge: null, todayCompletion: null,
+    weekCompletions: [], allCompletions: [], streak: null,
+    activeChapter: null, completedChapterIds: [],
   });
-  useChapterStore.setState({ activeChapter: null, completedChapterIds: [] });
 });
 
 describe('isDemoUid', () => {
@@ -70,33 +65,33 @@ describe('signInAsDemo', () => {
   it('sets auth store with demo user and profile', () => {
     signInAsDemo();
 
-    const auth = useAuthStore.getState();
-    expect(auth.user?.uid).toBe(DEMO_UID);
-    expect(auth.profile?.displayName).toBe('Alex');
-    expect(auth.profile?.totalCompleted).toBeGreaterThan(0);
+    const state = useAppStore.getState();
+    expect(state.user?.uid).toBe(DEMO_UID);
+    expect(state.profile?.displayName).toBe('Alex');
+    expect(state.profile?.totalCompleted).toBeGreaterThan(0);
   });
 
   it('seeds challenge store with completions and streak', () => {
     signInAsDemo();
 
-    const cs = useChallengeStore.getState();
-    expect(cs.allCompletions.length).toBeGreaterThanOrEqual(30);
-    expect(cs.weekCompletions.length).toBeGreaterThan(0);
-    expect(cs.streak?.current).toBe(12);
-    expect(cs.todayChallenge).not.toBeNull();
+    const state = useAppStore.getState();
+    expect(state.allCompletions.length).toBeGreaterThanOrEqual(30);
+    expect(state.weekCompletions.length).toBeGreaterThan(0);
+    expect(state.streak?.current).toBe(12);
+    expect(state.todayChallenge).not.toBeNull();
   });
 
   it('starts an active chapter', () => {
     signInAsDemo();
 
-    const chapter = useChapterStore.getState();
-    expect(chapter.activeChapter).not.toBeNull();
+    const state = useAppStore.getState();
+    expect(state.activeChapter).not.toBeNull();
   });
 
   it('sets todayCompletion to null (fresh day)', () => {
     signInAsDemo();
 
-    const cs = useChallengeStore.getState();
-    expect(cs.todayCompletion).toBeNull();
+    const state = useAppStore.getState();
+    expect(state.todayCompletion).toBeNull();
   });
 });

@@ -18,6 +18,7 @@ import { getChallengeById } from '../constants/challenges';
 import { markDailyChallengeCompleted } from './challengeEngine';
 import { updateStreak } from './streakService';
 import { checkAndUnlockAchievements, AchievementCheckResult } from './achievementService';
+import { buildPersonalizationProfile, getXpMultiplier } from './personalizationService';
 import { isDemoUid, isFirebaseConfigured } from './demoMode';
 
 const todayStr = () => new Date().toISOString().split('T')[0];
@@ -54,7 +55,28 @@ export const completeChallenge = async (
   // Streak update is sequential (we need milestoneBonus before writing points)
   const streakResult = await updateStreak(uid, date);
 
-  const basePoints  = challenge.points;
+  // Fetch all completions — used for personalization (XP multiplier) + achievements
+  let allCompletions: CompletedChallenge[] = [];
+  let cumulativePoints = 0;
+  try {
+    const [completions, userSnap] = await Promise.all([
+      getAllCompletions(uid),
+      getDoc(doc(db, 'users', uid)),
+    ]);
+    allCompletions = completions;
+    cumulativePoints = userSnap.exists()
+      ? (userSnap.data().totalPoints as number ?? 0)
+      : 0;
+  } catch {
+    // non-critical; fall through with empty data
+  }
+
+  const personalization = allCompletions.length > 0
+    ? buildPersonalizationProfile(allCompletions)
+    : null;
+  const xpMultiplier   = getXpMultiplier(personalization);
+
+  const basePoints  = challenge.points * xpMultiplier;
   const bonusPoints = streakResult.milestoneBonus;
   const totalPoints = basePoints + bonusPoints;
 
@@ -79,21 +101,14 @@ export const completeChallenge = async (
     ]);
   }
 
-  // Achievement check — now blocking so results are properly returned
+  // Achievement check
   let newlyUnlockedAchievements: string[] = [];
   try {
-    const [allCompletions, userSnap] = await Promise.all([
-      getAllCompletions(uid),
-      getDoc(doc(db, 'users', uid)),
-    ]);
-    const cumulativePoints = userSnap.exists()
-      ? (userSnap.data().totalPoints as number ?? totalPoints)
-      : totalPoints;
     const result = await checkAndUnlockAchievements({
       uid,
       allCompletions,
       streak: streakResult.record,
-      totalPoints: cumulativePoints,
+      totalPoints: cumulativePoints + totalPoints,
     });
     newlyUnlockedAchievements = result.newlyUnlocked;
   } catch (e) {

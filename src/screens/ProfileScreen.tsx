@@ -17,6 +17,7 @@ import { CHAPTER_MAP } from '../constants/chapters';
 import { signOut, updateUserPreferences } from '../services/authService';
 import { deleteAllUserData, shareExport } from '../services/dataExportService';
 import { lightImpact, heavyImpact, selectionClick } from '../utils/haptics';
+import { useLanguage, LANGUAGES } from '../hooks/useLanguage';
 import {
   scheduleDailyReminder,
   cancelNotifications,
@@ -176,6 +177,7 @@ export const ProfileScreen: React.FC = () => {
     );
   };
 
+  const { lang, setLanguage } = useLanguage();
   const initial = (profile?.displayName || user?.displayName || 'U')[0].toUpperCase();
 
   return (
@@ -325,6 +327,28 @@ export const ProfileScreen: React.FC = () => {
         {notifEnabled && !permDenied && (
           <Text style={styles.notifStatus}>{COPY.notifications.enabledMsg}</Text>
         )}
+      </Card>
+
+      {/* ── Language ─────────────────────────────────────────────────── */}
+      <Card style={styles.section}>
+        <Text style={styles.sectionTitle}>Language</Text>
+        <View style={styles.langGrid}>
+          {LANGUAGES.map(l => (
+            <TouchableOpacity
+              key={l.code}
+              onPress={() => { selectionClick(); setLanguage(l.code); }}
+              style={[styles.langPill, lang === l.code && styles.langPillActive]}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={l.label}
+              accessibilityState={{ selected: lang === l.code }}
+            >
+              <Text style={[styles.langPillText, lang === l.code && styles.langPillTextActive]}>
+                {l.nativeLabel}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       </Card>
 
       {/* ── Data ─────────────────────────────────────────────────────── */}
@@ -490,4 +514,26 @@ const styles = StyleSheet.create({
   dataRowText: { flex: 1, gap: 2 },
   dataRowLabel: { fontSize: 15, fontWeight: '600', color: Colors.text },
   dataRowDesc: { fontSize: 13, color: Colors.textSecondary },
+
+  langGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  langPill: {
+    backgroundColor: Colors.cardAlt,
+    borderRadius: 100,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+  },
+  langPillActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  langPillText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  langPillTextActive: {
+    color: Colors.white,
+  },
 });

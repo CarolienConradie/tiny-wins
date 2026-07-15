@@ -33,7 +33,7 @@ import { isDemoUid } from '../services/demoMode';
 
 export const HomeScreen: React.FC = () => {
   const navigation  = useNavigation<any>();
-  const { user, profile } = useAuthStore();
+  const { user, profile, addPoints } = useAuthStore();
   const {
     todayChallenge, todayCompletion, weekCompletions, allCompletions,
     streak, isLoading,
@@ -143,10 +143,12 @@ export const HomeScreen: React.FC = () => {
     [activeChapter, chapter, allCompletions]
   );
 
-  // Mark a chapter complete once its goal is reached
+  // Mark a chapter complete once its goal is reached, award XP + badge
   useEffect(() => {
     if (activeChapter && chapterProgress?.isComplete) {
+      const chapter = CHAPTER_MAP[activeChapter.chapterId];
       completeChapter(activeChapter.chapterId);
+      if (chapter) addPoints(chapter.xpReward);
     }
   }, [activeChapter?.chapterId, chapterProgress?.isComplete]);
 

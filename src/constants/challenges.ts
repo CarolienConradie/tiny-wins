@@ -1532,7 +1532,9 @@ export const STREAK_MILESTONES: Record<number, { bonus: number; label: string }>
   14: { bonus: 50,  label: 'Two weeks!' },
   21: { bonus: 75,  label: '21 days!' },
   30: { bonus: 100, label: 'One month!' },
-  60: { bonus: 150, label: 'Two months!' },
+  60:   { bonus: 150, label: 'Two months!' },
+  90: { bonus: 200, label: 'Three months!' },
+  365: { bonus: 500, label: 'One year!' },
 };
 
 export const getChallengeById = (id: string): Challenge | undefined =>

@@ -10,6 +10,8 @@ const chapter: LifeChapter = {
   durationDays: 7,
   focusCategories: [],
   accent: '#fff',
+  badgeEmoji: '📖',
+  xpReward: 500,
 };
 
 const active: ActiveChapter = {

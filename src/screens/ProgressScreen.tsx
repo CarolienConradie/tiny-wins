@@ -21,6 +21,7 @@ import { CHALLENGES } from '../constants/challenges';
 import { ACHIEVEMENTS, ACHIEVEMENT_GROUP_LABELS } from '../constants/achievements';
 import { Category, AchievementRecord, InsightMessage } from '../types';
 import { Card } from '../components/Card';
+import { useLanguage } from '../hooks/useLanguage';
 import { getWeeklyNarrative } from '../services/aiService';
 import { XPBar } from '../components/XPBar';
 import { WeekBarChart } from '../components/WeekBarChart';
@@ -102,6 +103,7 @@ const catStyles = StyleSheet.create({
 });
 
 export const ProgressScreen: React.FC = () => {
+  const { t } = useLanguage();
   const { user, profile } = useAuthStore();
   const {
     allCompletions, weekCompletions, streak, isLoading, setAllCompletions, setLoading,
@@ -203,7 +205,7 @@ export const ProgressScreen: React.FC = () => {
 
       {/* ── This week chart ────────────────────────────────────────── */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>This week</Text>
+        <Text style={styles.sectionTitle}>{t('progress.week')}</Text>
         <WeekBarChart completions={weekCompletions} />
         <Text style={styles.weekSummary}>
           {weekCompletions.length} / 7 days completed
@@ -220,14 +222,14 @@ export const ProgressScreen: React.FC = () => {
 
       {/* ── 14-week history calendar ───────────────────────────────── */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>14-week history</Text>
+        <Text style={styles.sectionTitle}>{t('progress.history')}</Text>
         <CompletionCalendar completions={allCompletions} />
       </Card>
 
       {/* ── Streak card ────────────────────────────────────────────── */}
       {streak && (
         <Card style={styles.section}>
-          <Text style={styles.sectionTitle}>Streak</Text>
+          <Text style={styles.sectionTitle}>{t('progress.streak')}</Text>
           <View style={styles.streakRow}>
             <View style={styles.streakStat}>
               <Text style={[styles.streakBig, { color: Colors.streak }]}>{streak.current}</Text>
@@ -255,7 +257,7 @@ export const ProgressScreen: React.FC = () => {
 
       {/* ── Category consistency ───────────────────────────────────── */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>Category consistency</Text>
+        <Text style={styles.sectionTitle}>{t('progress.categories')}</Text>
         <View style={styles.catList}>
           {ALL_CATEGORIES.map((cat, i) => (
             <AnimatedCategoryBar
@@ -272,7 +274,7 @@ export const ProgressScreen: React.FC = () => {
       {/* ── Insights ──────────────────────────────────────────────── */}
       {insights.length > 0 && (
         <Card style={styles.section}>
-          <Text style={styles.sectionTitle}>Insights</Text>
+          <Text style={styles.sectionTitle}>{t('progress.insights')}</Text>
           <View style={styles.insightList}>
             {insights.map(insight => (
               <View
@@ -313,9 +315,9 @@ export const ProgressScreen: React.FC = () => {
 
       {/* ── Recent history ─────────────────────────────────────────── */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>Recent history</Text>
+        <Text style={styles.sectionTitle}>{t('progress.recent')}</Text>
         {allCompletions.length === 0 ? (
-          <Text style={styles.empty}>No wins yet — your first one is waiting today! 🌱</Text>
+          <Text style={styles.empty}>{t('common.empty')}</Text>
         ) : (
           <View style={styles.historyList}>
             {allCompletions.slice(0, 10).map((completion, i) => {

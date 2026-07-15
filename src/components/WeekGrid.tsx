@@ -8,7 +8,10 @@ interface WeekGridProps {
   completions: CompletedChallenge[];
 }
 
-export const WeekGrid: React.FC<WeekGridProps> = ({ completions }) => {
+const areCompletionsEqual = (a: CompletedChallenge[], b: CompletedChallenge[]) =>
+  a.length === b.length && a.every((c, i) => c.date === b[i].date && c.challengeId === b[i].challengeId);
+
+export const WeekGrid: React.FC<WeekGridProps> = React.memo(({ completions }) => {
   const weekDates = getWeekDates();
   const completedDates = new Set(completions.map(c => c.date));
   const today = todayStr();
@@ -40,7 +43,7 @@ export const WeekGrid: React.FC<WeekGridProps> = ({ completions }) => {
       })}
     </View>
   );
-};
+}, (prev, next) => areCompletionsEqual(prev.completions, next.completions));
 
 const styles = StyleSheet.create({
   container: {

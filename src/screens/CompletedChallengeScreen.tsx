@@ -16,6 +16,7 @@ import { useChallengeStore } from '../store/challengeStore';
 import { STREAK_MILESTONES } from '../constants/challenges';
 import { ACHIEVEMENT_MAP } from '../constants/achievements';
 import { StreakBadge } from '../components/StreakBadge';
+import { Confetti } from '../components/Confetti';
 import { AnimatedCounter } from '../components/AnimatedCounter';
 import { SparkleBurst } from '../components/SparkleBurst';
 import { COPY } from '../constants/microcopy';
@@ -70,12 +71,14 @@ export const CompletedChallengeScreen: React.FC = () => {
   }, []);
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.scroll}
-      showsVerticalScrollIndicator={false}
-      bounces={false}
-    >
+    <>
+      <Confetti trigger={hasMilestone} />
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
       <Animated.View style={[styles.content, { opacity: contentOpacity }]}>
 
         {/* Check circle + sparkles */}
@@ -252,6 +255,7 @@ export const CompletedChallengeScreen: React.FC = () => {
 
       </Animated.View>
     </ScrollView>
+    </>
   );
 };
 

@@ -11,9 +11,11 @@ import {
   setupNotificationHandler,
   initNotificationsOnLaunch,
 } from './src/services/notificationService';
+import { loadLanguage } from './src/i18n';
 
 // Register notification handler before any rendering — must be top-level
 setupNotificationHandler();
+loadLanguage();
 
 const AppContent: React.FC = () => {
   const { isAuthenticated, hasCompletedOnboarding } = useAuthStore();
