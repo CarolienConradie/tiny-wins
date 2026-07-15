@@ -89,7 +89,7 @@ service cloud.firestore {
     }
 
     // ── Rate limiting (for BFF) ───────────────────────────────────────
-    match /rateLimit_coach_{document=**} {
+    match /rateLimit_coach/{document=**} {
       allow read: if signedIn();
       allow write: if signedIn() && request.resource.data.uid == request.auth.uid;
     }
