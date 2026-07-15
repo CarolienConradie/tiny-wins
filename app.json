@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "tinywins",
-    "slug": "tinywins",
+    "name": "tiny-wins",
+    "slug": "tiny-wins",
     "version": "1.0.0",
     "sdkVersion": "54.0.0",
     "orientation": "portrait",

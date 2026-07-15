@@ -1,13 +1,13 @@
 # TinyWins 🌱
 
-> *Small steps, big life.*
+> _Small steps, big life._
 
 **A production-grade daily challenge app** built with React Native + Expo that helps users build better habits through one small, consistent action per day. Features a weighted-pool challenge engine, adaptive difficulty, streak tracking with grace days, XP progression, AI coaching, and social features — all running on Firebase.
 
-[![CI](https://github.com/your-username/tinywins/actions/workflows/ci.yml/badge.svg)](https://github.com/your-username/tinywins/actions/workflows/ci.yml)
+[![CI](https://github.com/your-username/tiny-wins/actions/workflows/ci.yml/badge.svg)](https://github.com/your-username/tiny-wins/actions/workflows/ci.yml)
 [![Test Coverage](https://img.shields.io/badge/coverage-73%25-brightgreen)](#)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/your-username/tinywins/pulls)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/your-username/tiny-wins/pulls)
 [![Expo](https://img.shields.io/badge/Expo-54-blueviolet)](https://expo.dev)
 
 ---
@@ -15,30 +15,31 @@
 ## Demo
 
 Try the app instantly with demo credentials:
+
 - **Email:** `demo@example.com`
 - **Password:** `password`
 
-*(Demo mode loads 55 days of seeded challenge history, a 12-day streak, and an active Life Chapter — no Firebase setup needed.)*
+_(Demo mode loads 55 days of seeded challenge history, a 12-day streak, and an active Life Chapter — no Firebase setup needed.)_
 
 ---
 
 ## Features
 
-| Feature | Description |
-|---|---|
+| Feature                       | Description                                                                                                          |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | **🧠 Smart Challenge Engine** | Weighted-pool algorithm with category preferences, anti-repeat (7 days), adaptive difficulty, and Life Chapter focus |
-| **📈 XP & 10 Levels** | Sprout → Eternal. Bonus XP for streak milestones and achievements |
-| **🔥 Streaks with Grace Day** | Miss one day? No problem. Two+ days missed resets. Milestones at 7/14/21/30/60 days |
-| **🏆 15 Achievements** | Milestone, streak, category, and XP badges with bonus XP on unlock |
-| **🤖 AI Coach** | Claude-powered daily coaching, post-completion reflection, weekly narratives, and multi-turn chat |
-| **📊 Progress Analytics** | XP bar, weekly bar chart, 14-week heatmap calendar, category breakdown, smart insights |
-| **👥 Social/Friends** | Shareable 6-char friend codes, mirrored friendships, live streak leaderboard |
-| **🧭 Life Chapters** | Themed multi-day journeys (Mindful Reset, Move More, Social Spark, etc.) that bias the challenge engine |
-| **🌓 Dark Mode** | System-aware theme with full dark palette |
-| **📱 Cross-Platform** | iOS, Android, and Web (PWA) from a single codebase |
-| **🎯 Adaptive Difficulty** | Struggling → only easy challenges. Experienced → hard challenges unlocked |
-| **🔔 Push Notifications** | Configurable daily reminder + Wednesday mid-week nudge |
-| **💾 Offline-First** | Zustand persists to AsyncStorage. Demo mode works without any backend |
+| **📈 XP & 10 Levels**         | Sprout → Eternal. Bonus XP for streak milestones and achievements                                                    |
+| **🔥 Streaks with Grace Day** | Miss one day? No problem. Two+ days missed resets. Milestones at 7/14/21/30/60 days                                  |
+| **🏆 15 Achievements**        | Milestone, streak, category, and XP badges with bonus XP on unlock                                                   |
+| **🤖 AI Coach**               | Claude-powered daily coaching, post-completion reflection, weekly narratives, and multi-turn chat                    |
+| **📊 Progress Analytics**     | XP bar, weekly bar chart, 14-week heatmap calendar, category breakdown, smart insights                               |
+| **👥 Social/Friends**         | Shareable 6-char friend codes, mirrored friendships, live streak leaderboard                                         |
+| **🧭 Life Chapters**          | Themed multi-day journeys (Mindful Reset, Move More, Social Spark, etc.) that bias the challenge engine              |
+| **🌓 Dark Mode**              | System-aware theme with full dark palette                                                                            |
+| **📱 Cross-Platform**         | iOS, Android, and Web (PWA) from a single codebase                                                                   |
+| **🎯 Adaptive Difficulty**    | Struggling → only easy challenges. Experienced → hard challenges unlocked                                            |
+| **🔔 Push Notifications**     | Configurable daily reminder + Wednesday mid-week nudge                                                               |
+| **💾 Offline-First**          | Zustand persists to AsyncStorage. Demo mode works without any backend                                                |
 
 ---
 
@@ -84,17 +85,17 @@ Try the app instantly with demo credentials:
 
 ## Tech Stack & Rationale
 
-| Layer | Choice | Why |
-|---|---|---|
-| **Framework** | React Native + Expo SDK 54 | Cross-platform from one codebase. Expo's managed workflow removes native build pain |
-| **Language** | TypeScript (strict) | Catches null/undefined bugs at compile time. Non-negotiable for production |
-| **State** | Zustand v5 | Minimal boilerplate, built-in persist, selective subscriptions via `shallow` |
-| **Navigation** | React Navigation v7 | Industry standard for RN. Native stack + bottom tabs + modal presentations |
-| **Backend** | Firebase Auth + Firestore | Zero-ops backend. Firestore real-time sync + security rules = instant API |
-| **AI** | Anthropic Claude | Best-in-class for thoughtful, unhurried conversation. Fits the app's tone perfectly |
-| **Testing** | Jest + ts-jest + Playwright | Unit tests for critical paths, E2E for user flows |
-| **CI/CD** | GitHub Actions + Firebase Hosting | Auto-deploy web to Firebase on main merge. TypeScript + lint + test gate every PR |
-| **Code Quality** | ESLint + Prettier + Husky | Enforced on every commit. `eslint --fix` + `prettier --write` in pre-commit hook |
+| Layer            | Choice                            | Why                                                                                 |
+| ---------------- | --------------------------------- | ----------------------------------------------------------------------------------- |
+| **Framework**    | React Native + Expo SDK 54        | Cross-platform from one codebase. Expo's managed workflow removes native build pain |
+| **Language**     | TypeScript (strict)               | Catches null/undefined bugs at compile time. Non-negotiable for production          |
+| **State**        | Zustand v5                        | Minimal boilerplate, built-in persist, selective subscriptions via `shallow`        |
+| **Navigation**   | React Navigation v7               | Industry standard for RN. Native stack + bottom tabs + modal presentations          |
+| **Backend**      | Firebase Auth + Firestore         | Zero-ops backend. Firestore real-time sync + security rules = instant API           |
+| **AI**           | Anthropic Claude                  | Best-in-class for thoughtful, unhurried conversation. Fits the app's tone perfectly |
+| **Testing**      | Jest + ts-jest + Playwright       | Unit tests for critical paths, E2E for user flows                                   |
+| **CI/CD**        | GitHub Actions + Firebase Hosting | Auto-deploy web to Firebase on main merge. TypeScript + lint + test gate every PR   |
+| **Code Quality** | ESLint + Prettier + Husky         | Enforced on every commit. `eslint --fix` + `prettier --write` in pre-commit hook    |
 
 ---
 
@@ -103,8 +104,8 @@ Try the app instantly with demo credentials:
 ### Quick Start (Demo Mode)
 
 ```bash
-git clone https://github.com/your-username/tinywins.git
-cd tinywins
+git clone https://github.com/your-username/tiny-wins.git
+cd tiny-wins
 npm install --legacy-peer-deps
 npx expo start --clear
 ```
@@ -147,16 +148,16 @@ docs/adr/             # Architecture Decision Records
 
 ## Scripts
 
-| Command | Description |
-|---|---|
-| `npm start` | Start Expo dev server |
-| `npm test` | Run unit tests (Jest) |
+| Command                 | Description                    |
+| ----------------------- | ------------------------------ |
+| `npm start`             | Start Expo dev server          |
+| `npm test`              | Run unit tests (Jest)          |
 | `npm run test:coverage` | Run tests with coverage report |
-| `npm run lint` | ESLint check |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm run format` | Prettier format all files |
-| `npm run build:web` | Export web build for hosting |
-| `npm run prepare` | Install Husky git hooks |
+| `npm run lint`          | ESLint check                   |
+| `npm run typecheck`     | `tsc --noEmit`                 |
+| `npm run format`        | Prettier format all files      |
+| `npm run build:web`     | Export web build for hosting   |
+| `npm run prepare`       | Install Husky git hooks        |
 
 ---
 
@@ -189,6 +190,7 @@ All rights reserved. See [LICENSE](LICENSE) for details.
 ## Portfolio Note
 
 This project demonstrates:
+
 - **Full-stack mobile development** — React Native + Firebase + Cloud Functions
 - **System design thinking** — weighted pool algorithm, adaptive difficulty, repository pattern
 - **Production engineering** — CI/CD, code quality tooling, 73% test coverage, error handling
