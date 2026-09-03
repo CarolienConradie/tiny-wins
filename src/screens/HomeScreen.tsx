@@ -20,7 +20,7 @@ import {
   getAllCompletions,
 } from '../services/challengeService';
 import { getPreferences } from '../services/preferencesService';
-import { getStreakRecord } from '../services/streakService';
+import { getStreakRecord, getGraceDayStatus } from '../services/streakService';
 import { buildPersonalizationProfile } from '../services/personalizationService';
 import { generateInsights } from '../services/insightService';
 import { Button } from '../components/Button';
@@ -129,6 +129,11 @@ export const HomeScreen: React.FC = () => {
 
   const isCompleted = !!todayCompletion;
   const currentStreak = streak?.current ?? 0;
+  // Grace-day banner is a save-the-streak nudge: user last completed 2 days
+  // ago, so today is the final chance before the streak resets. Only shows
+  // when the streak is worth saving (≥3 days) and today isn't already done.
+  const graceStatus = getGraceDayStatus(streak, todayStr());
+  const showGraceBanner = graceStatus === 'at_risk' && currentStreak >= 3 && !isCompleted;
   const categoryColor = todayChallenge ? CategoryColors[todayChallenge.category] : Colors.primary;
   const categoryLight = todayChallenge
     ? CategoryLightColors[todayChallenge.category]
@@ -200,6 +205,29 @@ export const HomeScreen: React.FC = () => {
         </View>
         {currentStreak > 0 && <StreakBadge streak={currentStreak} size="md" />}
       </View>
+
+      {/* ── Grace-day save-the-streak banner ────────────────────────── */}
+      {showGraceBanner && (
+        <View
+          style={styles.graceBanner}
+          accessibilityRole="alert"
+          accessibilityLabel={`Grace day active — your ${currentStreak}-day streak resets tomorrow unless you complete today's challenge.`}
+        >
+          <Text
+            style={styles.graceEmoji}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          >
+            🕊️
+          </Text>
+          <View style={styles.graceTextGroup}>
+            <Text style={styles.graceTitle}>Grace day — one left</Text>
+            <Text style={styles.graceText}>
+              {`Complete today's challenge to keep your ${currentStreak}-day streak alive.`}
+            </Text>
+          </View>
+        </View>
+      )}
 
       {/* ── Section label ─────────────────────────────────────────── */}
       <Text style={styles.sectionLabel} accessibilityRole="header">{`Today's challenge`}</Text>
@@ -420,6 +448,32 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
+  },
+
+  graceBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    backgroundColor: Colors.streakLight,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderLeftWidth: 4,
+    borderLeftColor: Colors.streak,
+  },
+  graceEmoji: { fontSize: 26 },
+  graceTextGroup: { flex: 1 },
+  graceTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.streak,
+    letterSpacing: -0.1,
+  },
+  graceText: {
+    fontSize: 13,
+    color: Colors.text,
+    marginTop: 2,
+    lineHeight: 18,
   },
 
   // Challenge hero card

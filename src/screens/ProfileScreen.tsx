@@ -91,27 +91,55 @@ export const ProfileScreen: React.FC = () => {
 
   // ── Notifications ────────────────────────────────────────────────────────
 
+  const enableNotifications = async () => {
+    setNotifLoading(true);
+    try {
+      const ok = await scheduleDailyReminder(notifHour);
+      setNotifEnabled(ok);
+      if (!ok) {
+        setPermDenied(true);
+        Alert.alert('Notifications blocked', COPY.notifications.permissionDenied);
+      }
+    } finally {
+      setNotifLoading(false);
+    }
+  };
+
   const toggleNotifications = async (value: boolean) => {
     if (permDenied) {
       Alert.alert('Notifications blocked', COPY.notifications.permissionDenied);
       return;
     }
-    setNotifLoading(true);
-    try {
-      if (value) {
-        const ok = await scheduleDailyReminder(notifHour);
-        setNotifEnabled(ok);
-        if (!ok) {
-          setPermDenied(true);
-          Alert.alert('Notifications blocked', COPY.notifications.permissionDenied);
-        }
-      } else {
+    if (!value) {
+      setNotifLoading(true);
+      try {
         await cancelNotifications();
         setNotifEnabled(false);
+      } finally {
+        setNotifLoading(false);
       }
-    } finally {
-      setNotifLoading(false);
+      return;
     }
+
+    // Pre-permission gate: when the OS prompt hasn't been shown yet, run an
+    // in-app explainer first. Users who tap "Enable" here almost always
+    // grant at the OS level; users who tap "Not now" preserve the ability
+    // to be asked again later. Cold-firing the OS prompt without context
+    // is the classic way to burn your one shot at getting permission.
+    const perm = await getNotificationPermission();
+    if (perm === 'undetermined') {
+      Alert.alert(
+        'One gentle nudge a day',
+        `A single notification at your chosen time — no marketing, no streaks-shaming, nothing else. You can turn it off any time.`,
+        [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Enable', onPress: enableNotifications },
+        ],
+      );
+      return;
+    }
+
+    await enableNotifications();
   };
 
   const selectHour = async (hour: number) => {

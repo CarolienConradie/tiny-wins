@@ -17,9 +17,14 @@ import { isDemoUid, isFirebaseConfigured } from './demoMode';
 // ─── Date helpers ─────────────────────────────────────────────────────────
 
 const offsetDate = (date: string, days: number): string => {
-  const d = new Date(date + 'T00:00:00');
-  d.setDate(d.getDate() + days);
-  return d.toISOString().split('T')[0];
+  // Parse as UTC to avoid the timezone off-by-one: `new Date('YYYY-MM-DDT00:00:00')`
+  // is local-midnight, and `.toISOString()` then shifts back to UTC — for any
+  // negative UTC offset, that flips the calendar day and grace-day windows
+  // stop matching. Use `Date.UTC` on the components so both ends stay in UTC.
+  const [y, m, d] = date.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d));
+  t.setUTCDate(t.getUTCDate() + days);
+  return t.toISOString().split('T')[0];
 };
 
 // ─── Read ─────────────────────────────────────────────────────────────────
@@ -31,10 +36,7 @@ export const getStreakRecord = async (uid: string): Promise<StreakRecord | null>
 };
 
 /** Derive the grace day UI status from a streak record, relative to today. */
-export const getGraceDayStatus = (
-  streak: StreakRecord | null,
-  today: string
-): GraceDayStatus => {
+export const getGraceDayStatus = (streak: StreakRecord | null, today: string): GraceDayStatus => {
   if (!streak || streak.lastCompletedDate === today) return 'safe';
   if (streak.lastCompletedDate === offsetDate(today, -1)) return 'safe';
   if (streak.lastCompletedDate === offsetDate(today, -2)) return 'at_risk';
@@ -51,14 +53,16 @@ export interface StreakUpdateResult {
   alreadyCounted: boolean;
 }
 
-export const updateStreak = async (
-  uid: string,
-  date: string
-): Promise<StreakUpdateResult> => {
+export const updateStreak = async (uid: string, date: string): Promise<StreakUpdateResult> => {
   if (isDemoUid(uid) || !isFirebaseConfigured()) {
     const record: StreakRecord = {
-      uid, current: 1, longest: 1, lastCompletedDate: date,
-      totalDays: 1, graceDayActive: false, updatedAt: new Date().toISOString(),
+      uid,
+      current: 1,
+      longest: 1,
+      lastCompletedDate: date,
+      totalDays: 1,
+      graceDayActive: false,
+      updatedAt: new Date().toISOString(),
     };
     return { record, milestoneBonus: 0, wasReset: false, alreadyCounted: false };
   }
@@ -88,7 +92,7 @@ export const updateStreak = async (
     return { record: existing, milestoneBonus: 0, wasReset: false, alreadyCounted: true };
   }
 
-  const yesterday  = offsetDate(date, -1);
+  const yesterday = offsetDate(date, -1);
   const twoDaysAgo = offsetDate(date, -2);
 
   let newCurrent: number;
@@ -131,7 +135,7 @@ export const updateStreak = async (
  */
 export const refreshGraceDayFlag = async (
   uid: string,
-  today: string
+  today: string,
 ): Promise<StreakRecord | null> => {
   const snap = await getDoc(doc(db, 'streaks', uid));
   if (!snap.exists()) return null;
@@ -141,7 +145,11 @@ export const refreshGraceDayFlag = async (
   const shouldBeActive = status === 'at_risk';
 
   if (record.graceDayActive !== shouldBeActive) {
-    const updated = { ...record, graceDayActive: shouldBeActive, updatedAt: new Date().toISOString() };
+    const updated = {
+      ...record,
+      graceDayActive: shouldBeActive,
+      updatedAt: new Date().toISOString(),
+    };
     await setDoc(doc(db, 'streaks', uid), updated);
     return updated;
   }

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { subscribeToAuthState, getUserProfile } from '../services/authService';
-import { isFirebaseConfigured } from '../services/demoMode';
+import { useAppStore } from '../store/useAppStore';
+import { isFirebaseConfigured, isDemoUid } from '../services/demoMode';
 import { identifyUser } from '../services/errorReporting';
 import { UserProfile } from '../types';
 
@@ -13,6 +14,16 @@ export const useAuthListener = () => {
     // the loading flag so RootNavigator can render whatever state is already
     // in the store (either signed-out or the seeded demo user).
     if (!isFirebaseConfigured()) {
+      setLoading(false);
+      return;
+    }
+
+    // If a demo user is already rehydrated from persisted storage, keep them
+    // signed in and skip the Firebase listener entirely — otherwise the very
+    // first `onAuthStateChanged` fires with `null` (there's no real Firebase
+    // user for the demo uid) and wipes the demo session on every reload.
+    const persistedUid = useAppStore.getState().user?.uid;
+    if (isDemoUid(persistedUid)) {
       setLoading(false);
       return;
     }
