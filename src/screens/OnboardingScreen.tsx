@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   Alert,
 } from 'react-native';
+import { USE_NATIVE_DRIVER } from '../utils/platform';
 import { Colors } from '../constants/colors';
 import { Category } from '../types';
 import { CategoryPill } from '../components/CategoryPill';
@@ -45,7 +46,11 @@ export const OnboardingScreen: React.FC = () => {
   // Re-fire the step-fade on every step change so the transition feels intentional
   useEffect(() => {
     fadeAnim.setValue(0);
-    Animated.timing(fadeAnim, { toValue: 1, duration: 320, useNativeDriver: true }).start();
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 320,
+      useNativeDriver: USE_NATIVE_DRIVER,
+    }).start();
   }, [step]);
 
   const toggleCategory = (cat: Category) => {

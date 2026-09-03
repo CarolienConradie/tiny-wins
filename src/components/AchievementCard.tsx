@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
+import { USE_NATIVE_DRIVER } from '../utils/platform';
 import { Colors } from '../constants/colors';
 import { AchievementDef } from '../types';
 import { formatDate } from '../utils/date';
@@ -22,8 +23,16 @@ export const AchievementCard: React.FC<AchievementCardProps> = ({
     if (!isNew) return;
     Animated.loop(
       Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1.06, duration: 500, useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 1, duration: 500, useNativeDriver: true }),
+        Animated.timing(pulseAnim, {
+          toValue: 1.06,
+          duration: 500,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 500,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
       ]),
       { iterations: 3 },
     ).start();

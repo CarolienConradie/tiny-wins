@@ -9,6 +9,7 @@ import {
   TextInput,
   ActivityIndicator,
 } from 'react-native';
+import { USE_NATIVE_DRIVER } from '../utils/platform';
 import { useNavigation } from '@react-navigation/native';
 import { Colors } from '../constants/colors';
 import { useAuthStore } from '../store/authStore';
@@ -57,27 +58,47 @@ export const CompletedChallengeScreen: React.FC = () => {
   useEffect(() => {
     Animated.sequence([
       Animated.parallel([
-        Animated.timing(contentOpacity, { toValue: 1, duration: 350, useNativeDriver: true }),
+        Animated.timing(contentOpacity, {
+          toValue: 1,
+          duration: 350,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
         Animated.spring(checkScale, {
           toValue: 1,
           friction: 4,
           tension: 120,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
       ]),
       Animated.spring(pointsScale, {
         toValue: 1,
         friction: 4,
         tension: 140,
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
       ...(hasMilestone
-        ? [Animated.timing(milestoneOpacity, { toValue: 1, duration: 380, useNativeDriver: true })]
+        ? [
+            Animated.timing(milestoneOpacity, {
+              toValue: 1,
+              duration: 380,
+              useNativeDriver: USE_NATIVE_DRIVER,
+            }),
+          ]
         : []),
       ...(newAchievements.length > 0
-        ? [Animated.timing(achieveOpacity, { toValue: 1, duration: 380, useNativeDriver: true })]
+        ? [
+            Animated.timing(achieveOpacity, {
+              toValue: 1,
+              duration: 380,
+              useNativeDriver: USE_NATIVE_DRIVER,
+            }),
+          ]
         : []),
-      Animated.timing(statsOpacity, { toValue: 1, duration: 350, useNativeDriver: true }),
+      Animated.timing(statsOpacity, {
+        toValue: 1,
+        duration: 350,
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }),
     ]).start();
   }, []);
 

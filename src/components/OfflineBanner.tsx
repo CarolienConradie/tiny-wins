@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Text, StyleSheet, Platform } from 'react-native';
+import { USE_NATIVE_DRIVER } from '../utils/platform';
 import { Colors } from '../constants/colors';
 
 let isDemoMode = false;
@@ -17,7 +18,7 @@ export const OfflineBanner: React.FC<{ visible: boolean }> = ({ visible }) => {
       toValue: show ? 0 : -60,
       friction: 10,
       tension: 80,
-      useNativeDriver: true,
+      useNativeDriver: USE_NATIVE_DRIVER,
     }).start();
   }, [show, translateY]);
 

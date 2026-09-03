@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Animated, StyleSheet, StyleProp, ViewStyle } from 'react-native';
+import { USE_NATIVE_DRIVER } from '../utils/platform';
 import { Colors } from '../constants/colors';
 
 interface SkeletonLineProps {
@@ -20,8 +21,12 @@ const SkeletonLine: React.FC<SkeletonLineProps> = ({
   useEffect(() => {
     Animated.loop(
       Animated.sequence([
-        Animated.timing(shimmer, { toValue: 1, duration: 800, useNativeDriver: true }),
-        Animated.timing(shimmer, { toValue: 0.4, duration: 800, useNativeDriver: true }),
+        Animated.timing(shimmer, { toValue: 1, duration: 800, useNativeDriver: USE_NATIVE_DRIVER }),
+        Animated.timing(shimmer, {
+          toValue: 0.4,
+          duration: 800,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
       ]),
     ).start();
   }, []);

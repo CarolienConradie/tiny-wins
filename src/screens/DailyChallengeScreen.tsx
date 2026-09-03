@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   Alert,
 } from 'react-native';
+import { USE_NATIVE_DRIVER } from '../utils/platform';
 import { useNavigation } from '@react-navigation/native';
 import { lightImpact, mediumImpact, successNotify, selectionClick } from '../utils/haptics';
 import { Colors, CategoryColors, CategoryLightColors } from '../constants/colors';
@@ -69,16 +70,28 @@ export const DailyChallengeScreen: React.FC = () => {
   useEffect(() => {
     Animated.stagger(80, [
       Animated.parallel([
-        Animated.timing(cardOpacity, { toValue: 1, duration: 450, useNativeDriver: true }),
+        Animated.timing(cardOpacity, {
+          toValue: 1,
+          duration: 450,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
         Animated.spring(cardTranslY, {
           toValue: 0,
           friction: 9,
           tension: 100,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
       ]),
-      Animated.timing(tipOpacity, { toValue: 1, duration: 350, useNativeDriver: true }),
-      Animated.timing(actionOpacity, { toValue: 1, duration: 350, useNativeDriver: true }),
+      Animated.timing(tipOpacity, {
+        toValue: 1,
+        duration: 350,
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }),
+      Animated.timing(actionOpacity, {
+        toValue: 1,
+        duration: 350,
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }),
     ]).start();
   }, []);
 

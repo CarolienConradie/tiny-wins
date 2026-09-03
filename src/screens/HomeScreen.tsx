@@ -8,6 +8,7 @@ import {
   RefreshControl,
   Animated,
 } from 'react-native';
+import { USE_NATIVE_DRIVER } from '../utils/platform';
 import { useNavigation } from '@react-navigation/native';
 import { Colors, CategoryColors, CategoryLightColors } from '../constants/colors';
 import { useAuthStore } from '../store/authStore';
@@ -66,7 +67,11 @@ export const HomeScreen: React.FC = () => {
     // clobber the seeded streak / completions.
     if (isDemoUid(user.uid)) {
       setLoading(false);
-      Animated.timing(fadeAnim, { toValue: 1, duration: 500, useNativeDriver: true }).start();
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 500,
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }).start();
       return;
     }
     setLoading(true);
@@ -115,7 +120,11 @@ export const HomeScreen: React.FC = () => {
         challenge = CHALLENGES[seed % CHALLENGES.length];
       }
       setTodayChallenge(challenge);
-      Animated.timing(fadeAnim, { toValue: 1, duration: 500, useNativeDriver: true }).start();
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 500,
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }).start();
     } catch (e) {
       console.warn('HomeScreen load error:', e);
     } finally {

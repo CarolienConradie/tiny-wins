@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, AccessibilityInfo, Dimensions, StyleSheet, View } from 'react-native';
+import { USE_NATIVE_DRIVER } from '../utils/platform';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -24,10 +25,7 @@ export const Confetti: React.FC<ConfettiProps> = ({ trigger }) => {
 
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
-    const sub = AccessibilityInfo.addEventListener(
-      'reduceMotionChanged',
-      setReduceMotion,
-    );
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
     return () => sub.remove();
   }, []);
 
@@ -47,14 +45,14 @@ export const Confetti: React.FC<ConfettiProps> = ({ trigger }) => {
         Animated.timing(piece.y, {
           toValue: SCREEN_HEIGHT + 20,
           duration: 2000 + Math.random() * 1500,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(piece.rotation, {
           toValue: Math.random() * 6 - 3,
           duration: 1000 + Math.random() * 1000,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
-      ])
+      ]),
     );
 
     Animated.stagger(50, animations).start();
@@ -76,10 +74,14 @@ export const Confetti: React.FC<ConfettiProps> = ({ trigger }) => {
               height: piece.size * 0.6,
               backgroundColor: piece.color,
               borderRadius: 2,
-              transform: [{ rotate: piece.rotation.interpolate({
-                inputRange: [-3, 3],
-                outputRange: ['-180deg', '180deg'],
-              }) }],
+              transform: [
+                {
+                  rotate: piece.rotation.interpolate({
+                    inputRange: [-3, 3],
+                    outputRange: ['-180deg', '180deg'],
+                  }),
+                },
+              ],
             },
           ]}
         />

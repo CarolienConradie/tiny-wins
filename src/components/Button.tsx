@@ -9,6 +9,7 @@ import {
   TextStyle,
   ActivityIndicator,
 } from 'react-native';
+import { USE_NATIVE_DRIVER } from '../utils/platform';
 import { lightImpact } from '../utils/haptics';
 import { Colors } from '../constants/colors';
 
@@ -37,7 +38,7 @@ export const Button: React.FC<ButtonProps> = ({
   const handlePressIn = () => {
     Animated.spring(scaleAnim, {
       toValue: 0.97,
-      useNativeDriver: true,
+      useNativeDriver: USE_NATIVE_DRIVER,
       friction: 8,
       tension: 300,
     }).start();
@@ -46,7 +47,7 @@ export const Button: React.FC<ButtonProps> = ({
   const handlePressOut = () => {
     Animated.spring(scaleAnim, {
       toValue: 1,
-      useNativeDriver: true,
+      useNativeDriver: USE_NATIVE_DRIVER,
       friction: 6,
       tension: 200,
     }).start();
