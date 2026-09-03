@@ -88,10 +88,12 @@ describe('signUp', () => {
       'mock-doc',
       expect.objectContaining({
         uid: 'new-user',
-        email: 'test@test.com',
         displayName: 'Test User',
       }),
     );
+    // Email is intentionally NOT written to the users doc — it lives on the
+    // Firebase Auth user only. See [[tinywins-firestore-rules-findings]].
+    expect(mockSetDoc.mock.calls[0][1]).not.toHaveProperty('email');
     expect(user).not.toBeNull();
     expect(user?.uid).toBe('new-user');
   });
