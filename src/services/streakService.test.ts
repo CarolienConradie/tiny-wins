@@ -31,4 +31,42 @@ describe('getGraceDayStatus', () => {
   it('returns "safe" for null streak', () => {
     expect(getGraceDayStatus(null, '2026-07-13')).toBe('safe');
   });
+
+  // ── Regression: timezone off-by-one ─────────────────────────────────────
+  // Previously offsetDate used `new Date('YYYY-MM-DDT00:00:00')` which
+  // parses as local-midnight, then `.toISOString()` shifts to UTC. For any
+  // negative UTC offset that flipped the calendar day and grace-day
+  // windows never matched at month/year boundaries. Fix uses Date.UTC.
+  //
+  // These tests exercise the boundaries most likely to surface the bug —
+  // they pass in the current fixed implementation in every timezone, and
+  // would fail with the old implementation in any TZ west of UTC.
+  describe('regression: month/year boundary correctness', () => {
+    it('recognises yesterday across the March 1 boundary', () => {
+      expect(getGraceDayStatus(makeStreak('2026-02-28'), '2026-03-01')).toBe('safe');
+    });
+
+    it('recognises 2-days-ago across the March 1 boundary', () => {
+      expect(getGraceDayStatus(makeStreak('2026-02-27'), '2026-03-01')).toBe('at_risk');
+    });
+
+    it('recognises yesterday across the New Year boundary', () => {
+      expect(getGraceDayStatus(makeStreak('2025-12-31'), '2026-01-01')).toBe('safe');
+    });
+
+    it('recognises 2-days-ago across the New Year boundary', () => {
+      expect(getGraceDayStatus(makeStreak('2025-12-30'), '2026-01-01')).toBe('at_risk');
+    });
+
+    it('recognises yesterday across US DST spring-forward (2026-03-08)', () => {
+      // DST doesn't shift calendar days, but the old parse-local impl was
+      // affected by the hour offset anyway. Keeping this test as a canary.
+      expect(getGraceDayStatus(makeStreak('2026-03-07'), '2026-03-08')).toBe('safe');
+    });
+
+    it('handles a leap-year Feb 29', () => {
+      expect(getGraceDayStatus(makeStreak('2028-02-29'), '2028-03-01')).toBe('safe');
+      expect(getGraceDayStatus(makeStreak('2028-02-28'), '2028-03-01')).toBe('at_risk');
+    });
+  });
 });
