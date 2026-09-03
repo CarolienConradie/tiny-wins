@@ -9,11 +9,7 @@ import {
   increment,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import {
-  ChallengeHistoryEntry,
-  CompletedChallenge,
-  PointsAward,
-} from '../types';
+import { ChallengeHistoryEntry, CompletedChallenge, PointsAward } from '../types';
 import { getChallengeById } from '../constants/challenges';
 import { markDailyChallengeCompleted } from './challengeEngine';
 import { updateStreak } from './streakService';
@@ -28,11 +24,11 @@ const todayStr = () => new Date().toISOString().split('T')[0];
 export const completeChallenge = async (
   uid: string,
   challengeId: string,
-  note?: string
+  note?: string,
 ): Promise<PointsAward> => {
-  const date      = todayStr();
+  const date = todayStr();
   const historyId = `${uid}_${date}`;
-  const now       = new Date().toISOString();
+  const now = new Date().toISOString();
 
   const challenge = getChallengeById(challengeId);
   if (!challenge) throw new Error(`Challenge ${challengeId} not found`);
@@ -64,39 +60,43 @@ export const completeChallenge = async (
       getDoc(doc(db, 'users', uid)),
     ]);
     allCompletions = completions;
-    cumulativePoints = userSnap.exists()
-      ? (userSnap.data().totalPoints as number ?? 0)
-      : 0;
+    cumulativePoints = userSnap.exists() ? ((userSnap.data().totalPoints as number) ?? 0) : 0;
   } catch {
     // non-critical; fall through with empty data
   }
 
-  const personalization = allCompletions.length > 0
-    ? buildPersonalizationProfile(allCompletions)
-    : null;
-  const xpMultiplier   = getXpMultiplier(personalization);
+  const personalization =
+    allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null;
+  const xpMultiplier = getXpMultiplier(personalization);
 
-  const basePoints  = challenge.points * xpMultiplier;
+  const basePoints = challenge.points * xpMultiplier;
   const bonusPoints = streakResult.milestoneBonus;
   const totalPoints = basePoints + bonusPoints;
 
   if (!streakResult.alreadyCounted) {
     const entry: ChallengeHistoryEntry = {
-      uid, date, challengeId,
-      completedAt: now, note,
+      uid,
+      date,
+      challengeId,
+      completedAt: now,
+      note,
       pointsEarned: basePoints,
       streakAtCompletion: streakResult.record.current,
       bonusPoints,
     };
 
-    // All three writes run in parallel — cuts wall-clock time by ~2/3
+    // All three writes run in parallel — cuts wall-clock time by ~2/3.
+    // The users/{uid} totals write is client-driven and therefore
+    // tamperable. Fixing that properly needs a Cloud Function, which this
+    // project skips to stay on the free Firebase plan. See
+    // [[tinywins-firestore-rules-findings]] for the trade-off analysis.
     await Promise.all([
       setDoc(doc(db, 'challengeHistory', historyId), entry),
       markDailyChallengeCompleted(uid, date, now),
       setDoc(
         doc(db, 'users', uid),
         { totalCompleted: increment(1), totalPoints: increment(totalPoints) },
-        { merge: true }
+        { merge: true },
       ),
     ]);
   }
@@ -116,12 +116,12 @@ export const completeChallenge = async (
   }
 
   return {
-    base:                      basePoints,
-    bonus:                     bonusPoints,
-    total:                     totalPoints,
-    streakMilestone:           streakResult.milestone,
-    isStreakRestored:          streakResult.wasReset,
-    newStreak:                 streakResult.record.current,
+    base: basePoints,
+    bonus: bonusPoints,
+    total: totalPoints,
+    streakMilestone: streakResult.milestone,
+    isStreakRestored: streakResult.wasReset,
+    newStreak: streakResult.record.current,
     newlyUnlockedAchievements,
   };
 };
@@ -157,12 +157,12 @@ export const getWeekCompletions = async (uid: string): Promise<CompletedChalleng
   const q = query(
     collection(db, 'challengeHistory'),
     where('uid', '==', uid),
-    where('date', '>=', fromDate)
+    where('date', '>=', fromDate),
   );
 
   const snap = await getDocs(q);
   return snap.docs
-    .map(d => {
+    .map((d) => {
       const data = d.data() as ChallengeHistoryEntry;
       return {
         challengeId: data.challengeId,
@@ -181,13 +181,10 @@ export const getWeekCompletions = async (uid: string): Promise<CompletedChalleng
 export const getAllCompletions = async (uid: string): Promise<CompletedChallenge[]> => {
   if (isDemoUid(uid) || !isFirebaseConfigured()) return [];
   // No orderBy — avoids composite Firestore index requirement. Sort client-side.
-  const q = query(
-    collection(db, 'challengeHistory'),
-    where('uid', '==', uid)
-  );
+  const q = query(collection(db, 'challengeHistory'), where('uid', '==', uid));
   const snap = await getDocs(q);
   return snap.docs
-    .map(d => {
+    .map((d) => {
       const data = d.data() as ChallengeHistoryEntry;
       return {
         challengeId: data.challengeId,

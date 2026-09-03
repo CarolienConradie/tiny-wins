@@ -20,12 +20,24 @@ service cloud.firestore {
     }
 
     // ── User profiles ──────────────────────────────────────────────────
+    // Reads are open to any signed-in user because the friends feature needs
+    // cross-user profile lookups. That means every field written here is
+    // effectively public to the app's population — the client deliberately
+    // does NOT write `email` here; it lives on the Firebase Auth user only.
     match /users/{uid} {
       allow read: if signedIn();
       allow create: if isOwner(uid)
-        && request.resource.data.keys().hasAll(['uid', 'email', 'displayName'])
+        && request.resource.data.keys().hasAll(['uid', 'displayName'])
+        && !request.resource.data.keys().hasAny(['email'])
         && request.resource.data.uid == request.auth.uid
         && isValidString(request.resource.data.displayName, 50);
+      // NOTE: `totalCompleted` and `totalPoints` are client-writable, which
+      // means a malicious client can inflate their own score by hitting
+      // Firestore directly. The proper server-side fix requires a Cloud
+      // Function trigger and the Blaze billing plan, which this project
+      // intentionally does not use. Accept the trade-off — this app has no
+      // leaderboards and the display is purely personal-motivation, so
+      // inflated scores hurt only the person who cheats themselves.
       allow update: if isOwner(uid)
         && request.resource.data.keys().hasOnly(['displayName', 'preferredCategories', 'totalCompleted', 'totalPoints', 'friendCode', 'pushToken', 'notificationsEnabled']);
       allow delete: if isOwner(uid);
@@ -75,7 +87,12 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasAll(['uid', 'date', 'challengeId', 'completedAt']);
       allow update: if false;
-      allow delete: if isOwner(uid);
+      // History is append-only. The previous rule referenced `uid` which
+      // wasn't a match-path variable in this scope — it evaluated to null
+      // and denied everything anyway. Explicitly deny to make that intent
+      // obvious. If a user wants their data gone, use the account-delete
+      // flow which clears their entire subtree via an admin path.
+      allow delete: if false;
     }
 
     // ── Preferences ───────────────────────────────────────────────────

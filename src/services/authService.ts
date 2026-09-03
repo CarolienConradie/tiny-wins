@@ -22,7 +22,7 @@ import { useAppStore } from '../store/useAppStore';
 export const signUp = async (
   email: string,
   password: string,
-  displayName: string
+  displayName: string,
 ): Promise<User | null> => {
   // Demo mode — signing up with the demo email is treated as demo login.
   if (!isFirebaseConfigured() || isDemoCredentials(email, password)) {
@@ -33,9 +33,11 @@ export const signUp = async (
   const credential = await createUserWithEmailAndPassword(auth, email, password);
   await updateProfile(credential.user, { displayName });
 
-  const profile: UserProfile = {
+  // Deliberately omit `email` — it already lives on the Firebase Auth user
+  // and doesn't belong in the Firestore doc, which any signed-in user can
+  // read. See [[tinywins-firestore-rules-findings]].
+  const profile: Omit<UserProfile, 'email'> = {
     uid: credential.user.uid,
-    email,
     displayName,
     preferredCategories: [],
     createdAt: new Date().toISOString(),
@@ -55,7 +57,7 @@ export const signIn = async (email: string, password: string): Promise<User | nu
       return null;
     }
     throw new Error(
-      "Firebase isn't configured. Sign in as demo@example.com / password to try the demo."
+      "Firebase isn't configured. Sign in as demo@example.com / password to try the demo.",
     );
   }
   if (isDemoCredentials(email, password)) {
@@ -82,10 +84,7 @@ export const getUserProfile = async (uid: string): Promise<UserProfile | null> =
   return snap.exists() ? (snap.data() as UserProfile) : null;
 };
 
-export const updateUserPreferences = async (
-  uid: string,
-  categories: Category[]
-): Promise<void> => {
+export const updateUserPreferences = async (uid: string, categories: Category[]): Promise<void> => {
   if (uid === DEMO_UID || !isFirebaseConfigured()) return;
   // Write to both users doc (for quick reads) and preferences doc (for engine)
   await Promise.all([
@@ -94,9 +93,7 @@ export const updateUserPreferences = async (
   ]);
 };
 
-export const subscribeToAuthState = (
-  callback: (user: User | null) => void
-) => {
+export const subscribeToAuthState = (callback: (user: User | null) => void) => {
   // No Firebase — the persisted authStore is the source of truth. Return a no-op
   // unsubscribe so useAuthListener's cleanup path still works.
   if (!isFirebaseConfigured()) return () => {};

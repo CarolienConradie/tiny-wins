@@ -1,5 +1,11 @@
 import { signUp, signIn, signOut, getUserProfile } from './authService';
-import { isFirebaseConfigured, isDemoCredentials, signInAsDemo, DEMO_UID, DEMO_PROFILE } from './demoMode';
+import {
+  isFirebaseConfigured,
+  isDemoCredentials,
+  signInAsDemo,
+  DEMO_UID,
+  DEMO_PROFILE,
+} from './demoMode';
 
 jest.mock('./demoMode', () => ({
   isFirebaseConfigured: jest.fn(() => true),
@@ -24,7 +30,14 @@ jest.mock('./preferencesService', () => ({
 
 jest.mock('../store/useAppStore', () => {
   const fn: any = (sel?: any) => {
-    const state = { user: { uid: 'real-user' }, signOut: fn.signOut, profile: null, isLoading: false, isAuthenticated: false, hasCompletedOnboarding: false };
+    const state = {
+      user: { uid: 'real-user' },
+      signOut: fn.signOut,
+      profile: null,
+      isLoading: false,
+      isAuthenticated: false,
+      hasCompletedOnboarding: false,
+    };
     if (!sel) return state;
     return sel(state);
   };
@@ -71,13 +84,16 @@ describe('signUp', () => {
 
     expect(mockCreateUser).toHaveBeenCalledWith(expect.anything(), 'test@test.com', 'password123');
     expect(mockUpdateProfile).toHaveBeenCalled();
-    expect(mockSetDoc).toHaveBeenCalledWith('mock-doc', expect.objectContaining({
-      uid: 'new-user',
-      email: 'test@test.com',
-      displayName: 'Test User',
-    }));
+    expect(mockSetDoc).toHaveBeenCalledWith(
+      'mock-doc',
+      expect.objectContaining({
+        uid: 'new-user',
+        email: 'test@test.com',
+        displayName: 'Test User',
+      }),
+    );
     expect(user).not.toBeNull();
-    expect(user!.uid).toBe('new-user');
+    expect(user?.uid).toBe('new-user');
   });
 
   it('enters demo mode when Firebase is not configured', async () => {
@@ -101,8 +117,9 @@ describe('signUp', () => {
   it('throws on Firebase auth error', async () => {
     mockCreateUser.mockRejectedValue(new Error('email-already-in-use'));
 
-    await expect(signUp('existing@test.com', 'password123', 'User'))
-      .rejects.toThrow('email-already-in-use');
+    await expect(signUp('existing@test.com', 'password123', 'User')).rejects.toThrow(
+      'email-already-in-use',
+    );
   });
 });
 
@@ -136,15 +153,13 @@ describe('signIn', () => {
     (isFirebaseConfigured as jest.Mock).mockReturnValue(false);
     (isDemoCredentials as jest.Mock).mockReturnValue(false);
 
-    await expect(signIn('test@test.com', 'password'))
-      .rejects.toThrow(/Firebase isn't configured/);
+    await expect(signIn('test@test.com', 'password')).rejects.toThrow(/Firebase isn't configured/);
   });
 
   it('throws on invalid credentials', async () => {
     mockSignIn.mockRejectedValue(new Error('invalid-credential'));
 
-    await expect(signIn('wrong@test.com', 'wrong'))
-      .rejects.toThrow('invalid-credential');
+    await expect(signIn('wrong@test.com', 'wrong')).rejects.toThrow('invalid-credential');
   });
 });
 
@@ -191,7 +206,7 @@ describe('getUserProfile', () => {
     const profile = await getUserProfile('real-user');
 
     expect(profile).not.toBeNull();
-    expect(profile!.displayName).toBe('Real User');
+    expect(profile?.displayName).toBe('Real User');
   });
 
   it('returns null when profile does not exist', async () => {

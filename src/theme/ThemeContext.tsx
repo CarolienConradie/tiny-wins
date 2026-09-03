@@ -1,7 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Colors as LightColors } from '../constants/colors';
+import {
+  Colors as LightColors,
+  CategoryColors as CategoryColorsLight,
+  CategoryLightColors as CategoryLightColorsLight,
+} from '../constants/colors';
 
 const THEME_STORAGE_KEY = 'tinywins-theme';
 
@@ -109,7 +113,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (stored === 'light' || stored === 'dark' || stored === 'system') {
           setModeState(stored);
         }
-      } catch {} finally {
+      } catch {
+        /* storage unavailable — fall back to default 'system' mode */
+      } finally {
         setLoaded(true);
       }
     })();
@@ -119,32 +125,43 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setModeState(newMode);
     try {
       await AsyncStorage.setItem(THEME_STORAGE_KEY, newMode);
-    } catch {}
+    } catch {
+      /* storage unavailable — the picker still updates in-memory */
+    }
   }, []);
 
-  const isDark = useMemo(() => {
-    if (mode === 'system') return systemScheme === 'dark';
-    return mode === 'dark';
-  }, [mode, systemScheme]);
+  const isDark = mode === 'system' ? systemScheme === 'dark' : mode === 'dark';
 
-  const colors = isDark ? DarkColors : LightColors;
-  const categoryColors = isDark ? CategoryColorsDark : require('../constants/colors').CategoryColors;
-  const categoryLightColors = isDark ? CategoryLightColorsDark : require('../constants/colors').CategoryLightColors;
+  // Web-only: mirror the mode onto <html data-theme="…"> so the CSS-variable
+  // palette in public/index.html swaps immediately. 'system' clears the
+  // attribute so the media-query fallback kicks in. Native ignores this —
+  // the palette is switched via the JS `colors` object above instead.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const root = document.documentElement;
+    if (mode === 'system') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', mode);
+  }, [mode]);
 
-  const value = useMemo(() => ({
-    colors,
-    isDark,
-    mode,
-    setMode,
-    categoryColors,
-    categoryLightColors,
-  }), [colors, isDark, mode, setMode, categoryColors, categoryLightColors]);
+  // Ternaries are safe here — both branches reference module-scope constants,
+  // so the same isDark value always yields the same reference. Wrap the full
+  // context value in a single useMemo keyed on the primitives that actually
+  // drive it — `isDark` and `mode` — instead of re-listing the derived object
+  // references in the dep array (which caused React 19's render-loop guard to
+  // trip in production builds under some minification passes).
+  const value = useMemo<ThemeContextValue>(
+    () => ({
+      colors: isDark ? DarkColors : LightColors,
+      isDark,
+      mode,
+      setMode,
+      categoryColors: isDark ? CategoryColorsDark : CategoryColorsLight,
+      categoryLightColors: isDark ? CategoryLightColorsDark : CategoryLightColorsLight,
+    }),
+    [isDark, mode, setMode],
+  );
 
   if (!loaded) return null;
 
-  return (
-    <ThemeContext.Provider value={value}>
-      {children}
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };

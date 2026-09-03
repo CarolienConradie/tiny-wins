@@ -64,7 +64,15 @@ describe('completeChallenge', () => {
       category: 'health',
     });
     (updateStreak as jest.Mock).mockResolvedValue({
-      record: { uid: TEST_UID, current: 5, longest: 7, lastCompletedDate: '2026-07-12', totalDays: 20, graceDayActive: false, updatedAt: '2026-07-13T00:00:00.000Z' },
+      record: {
+        uid: TEST_UID,
+        current: 5,
+        longest: 7,
+        lastCompletedDate: '2026-07-12',
+        totalDays: 20,
+        graceDayActive: false,
+        updatedAt: '2026-07-13T00:00:00.000Z',
+      },
       milestoneBonus: 0,
       milestone: undefined,
       wasReset: false,
@@ -94,7 +102,15 @@ describe('completeChallenge', () => {
 
   it('includes milestone bonus when streak milestone is hit', async () => {
     (updateStreak as jest.Mock).mockResolvedValue({
-      record: { uid: TEST_UID, current: 7, longest: 7, lastCompletedDate: '2026-07-12', totalDays: 22, graceDayActive: false, updatedAt: '2026-07-13T00:00:00.000Z' },
+      record: {
+        uid: TEST_UID,
+        current: 7,
+        longest: 7,
+        lastCompletedDate: '2026-07-12',
+        totalDays: 22,
+        graceDayActive: false,
+        updatedAt: '2026-07-13T00:00:00.000Z',
+      },
       milestoneBonus: 50,
       milestone: 7,
       wasReset: false,
@@ -110,7 +126,15 @@ describe('completeChallenge', () => {
 
   it('handles already-counted (idempotent) completion', async () => {
     (updateStreak as jest.Mock).mockResolvedValue({
-      record: { uid: TEST_UID, current: 3, longest: 5, lastCompletedDate: '2026-07-13', totalDays: 15, graceDayActive: false, updatedAt: '2026-07-13T00:00:00.000Z' },
+      record: {
+        uid: TEST_UID,
+        current: 3,
+        longest: 5,
+        lastCompletedDate: '2026-07-13',
+        totalDays: 15,
+        graceDayActive: false,
+        updatedAt: '2026-07-13T00:00:00.000Z',
+      },
       milestoneBonus: 0,
       milestone: undefined,
       wasReset: false,
@@ -126,7 +150,11 @@ describe('completeChallenge', () => {
 
   it('returns newly unlocked achievements', async () => {
     (checkAndUnlockAchievements as jest.Mock).mockResolvedValue({
-      record: { uid: TEST_UID, unlocked: { first_win: '2026-07-13T00:00:00.000Z' }, updatedAt: '2026-07-13T00:00:00.000Z' },
+      record: {
+        uid: TEST_UID,
+        unlocked: { first_win: '2026-07-13T00:00:00.000Z' },
+        updatedAt: '2026-07-13T00:00:00.000Z',
+      },
       newlyUnlocked: ['first_win'],
       bonusXP: 25,
     });
@@ -205,8 +233,8 @@ describe('getTodayCompletion', () => {
 
     const result = await getTodayCompletion(TEST_UID);
     expect(result).not.toBeNull();
-    expect(result!.challengeId).toBe('h1');
-    expect(result!.note).toBe('Walked in the park');
-    expect(result!.pointsEarned).toBe(15);
+    expect(result?.challengeId).toBe('h1');
+    expect(result?.note).toBe('Walked in the park');
+    expect(result?.pointsEarned).toBe(15);
   });
 });

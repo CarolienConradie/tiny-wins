@@ -15,12 +15,15 @@ import { FriendsScreen } from '../screens/FriendsScreen';
 import { PrivacyScreen } from '../screens/PrivacyScreen';
 import { TermsScreen } from '../screens/TermsScreen';
 
-const Tab   = createBottomTabNavigator();
+const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
 // ── Tab icons ─────────────────────────────────────────────────────────────
 
-interface TabIconProps { focused: boolean; emoji: string }
+interface TabIconProps {
+  focused: boolean;
+  emoji: string;
+}
 
 const TabIcon: React.FC<TabIconProps> = ({ focused, emoji }) => (
   <Text style={{ fontSize: 22, opacity: focused ? 1 : 0.45 }}>{emoji}</Text>
@@ -39,17 +42,17 @@ const MainTabs: React.FC = () => (
       tabBarInactiveTintColor: Colors.textLight,
       tabBarIcon: ({ focused }) => {
         const icons: Record<string, string> = {
-          Home:     focused ? '🏠' : '🏡',
+          Home: focused ? '🏠' : '🏡',
           Progress: focused ? '📊' : '📈',
-          Profile:  '👤',
+          Profile: '👤',
         };
         return <TabIcon focused={focused} emoji={icons[route.name] ?? '•'} />;
       },
     })}
   >
-    <Tab.Screen name="Home"     component={HomeScreen}     options={{ tabBarLabel: 'Home' }} />
+    <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarLabel: 'Home' }} />
     <Tab.Screen name="Progress" component={ProgressScreen} options={{ tabBarLabel: 'Progress' }} />
-    <Tab.Screen name="Profile"  component={ProfileScreen}  options={{ tabBarLabel: 'Profile' }} />
+    <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: 'Profile' }} />
   </Tab.Navigator>
 );
 
@@ -156,11 +159,11 @@ export const AppNavigator: React.FC = () => (
 const styles = StyleSheet.create({
   tabBar: {
     backgroundColor: Colors.card,
-    borderTopWidth: 1,
     borderTopColor: Colors.border,
-    paddingTop: 6,
-    paddingBottom: Platform.OS === 'ios' ? 0 : 8,
+    borderTopWidth: 1,
     height: Platform.OS === 'ios' ? 76 : 68,
+    paddingBottom: Platform.OS === 'ios' ? 0 : 8,
+    paddingTop: 6,
   },
   tabLabel: {
     fontSize: 11,

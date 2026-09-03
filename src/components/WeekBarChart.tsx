@@ -41,11 +41,12 @@ const AnimatedBar: React.FC<{ data: DayData; maxPoints: number; delay: number }>
     }).start();
   }, [targetHeight]);
 
-  const barColor = data.isCompleted && data.category
-    ? CategoryColors[data.category] ?? Colors.primary
-    : data.isToday
-    ? Colors.border
-    : Colors.border;
+  const barColor =
+    data.isCompleted && data.category
+      ? (CategoryColors[data.category] ?? Colors.primary)
+      : data.isToday
+        ? Colors.border
+        : Colors.border;
 
   const opacity = data.isFuture ? 0.25 : 1;
 
@@ -70,9 +71,7 @@ const AnimatedBar: React.FC<{ data: DayData; maxPoints: number; delay: number }>
       </View>
 
       {/* Day label */}
-      <Text style={[styles.dayLabel, data.isToday && styles.dayLabelToday]}>
-        {data.label}
-      </Text>
+      <Text style={[styles.dayLabel, data.isToday && styles.dayLabelToday]}>{data.label}</Text>
 
       {/* Completion dot */}
       <View
@@ -87,109 +86,105 @@ const AnimatedBar: React.FC<{ data: DayData; maxPoints: number; delay: number }>
 };
 
 const areCompletionsEqual = (a: CompletedChallenge[], b: CompletedChallenge[]) =>
-  a.length === b.length && a.every((c, i) => c.date === b[i].date && c.challengeId === b[i].challengeId);
+  a.length === b.length &&
+  a.every((c, i) => c.date === b[i].date && c.challengeId === b[i].challengeId);
 
-export const WeekBarChart: React.FC<WeekBarChartProps> = React.memo(({
-  completions,
-  maxPoints = 30,
-}) => {
-  const today = todayStr();
-  const weekDates = getWeekDates();
+export const WeekBarChart: React.FC<WeekBarChartProps> = React.memo(
+  ({ completions, maxPoints = 30 }) => {
+    const today = todayStr();
+    const weekDates = getWeekDates();
 
-  const completionMap = new Map(completions.map(c => [c.date, c]));
+    const completionMap = new Map(completions.map((c) => [c.date, c]));
 
-  const days: DayData[] = weekDates.map(date => {
-    const completion = completionMap.get(date);
-    const challenge = completion
-      ? CHALLENGES.find(c => c.id === completion.challengeId)
-      : undefined;
+    const days: DayData[] = weekDates.map((date) => {
+      const completion = completionMap.get(date);
+      const challenge = completion
+        ? CHALLENGES.find((c) => c.id === completion.challengeId)
+        : undefined;
 
-    const points = completion
-      ? (completion.pointsEarned ?? 0) + (completion.bonusPoints ?? 0)
-      : 0;
+      const points = completion
+        ? (completion.pointsEarned ?? 0) + (completion.bonusPoints ?? 0)
+        : 0;
 
-    return {
-      date,
-      label: getDayLabel(date),
-      points,
-      category: challenge?.category,
-      isToday: date === today,
-      isFuture: date > today,
-      isCompleted: !!completion,
-    };
-  });
+      return {
+        date,
+        label: getDayLabel(date),
+        points,
+        category: challenge?.category,
+        isToday: date === today,
+        isFuture: date > today,
+        isCompleted: !!completion,
+      };
+    });
 
-  const peak = Math.max(...days.map(d => d.points), maxPoints);
+    const peak = Math.max(...days.map((d) => d.points), maxPoints);
 
-  return (
-    <View style={styles.container}>
-      <View style={styles.chart}>
-        {days.map((day, i) => (
-          <AnimatedBar
-            key={day.date}
-            data={day}
-            maxPoints={peak}
-            delay={i * 60}
-          />
-        ))}
+    return (
+      <View style={styles.container}>
+        <View style={styles.chart}>
+          {days.map((day, i) => (
+            <AnimatedBar key={day.date} data={day} maxPoints={peak} delay={i * 60} />
+          ))}
+        </View>
       </View>
-    </View>
-  );
-}, (prev, next) =>
-  prev.maxPoints === next.maxPoints &&
-  areCompletionsEqual(prev.completions, next.completions));
+    );
+  },
+  (prev, next) =>
+    prev.maxPoints === next.maxPoints && areCompletionsEqual(prev.completions, next.completions),
+);
+WeekBarChart.displayName = 'WeekBarChart';
 
 const styles = StyleSheet.create({
-  container: {
-    paddingTop: 4,
-  },
-  chart: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    height: BAR_MAX_HEIGHT + 60,
-  },
   barColumn: {
-    flex: 1,
     alignItems: 'center',
+    flex: 1,
     gap: 4,
   },
+  barFill: {
+    borderRadius: 6,
+    width: '100%',
+  },
   barPoints: {
+    color: Colors.streak,
     fontSize: 10,
     fontWeight: '700',
-    color: Colors.streak,
     height: 14,
     textAlign: 'center',
   },
   barTrack: {
-    width: 24,
-    height: BAR_MAX_HEIGHT,
-    justifyContent: 'flex-end',
     backgroundColor: Colors.border,
     borderRadius: 6,
+    height: BAR_MAX_HEIGHT,
+    justifyContent: 'flex-end',
     overflow: 'hidden',
+    width: 24,
   },
-  barFill: {
-    width: '100%',
-    borderRadius: 6,
+  chart: {
+    alignItems: 'flex-end',
+    flexDirection: 'row',
+    height: BAR_MAX_HEIGHT + 60,
+    justifyContent: 'space-between',
+  },
+  container: {
+    paddingTop: 4,
   },
   dayLabel: {
+    color: Colors.textLight,
     fontSize: 10,
     fontWeight: '500',
-    color: Colors.textLight,
-    textTransform: 'uppercase',
     letterSpacing: 0.3,
     textAlign: 'center',
+    textTransform: 'uppercase',
   },
   dayLabelToday: {
     color: Colors.primary,
     fontWeight: '700',
   },
   dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
     backgroundColor: Colors.border,
+    borderRadius: 3,
+    height: 6,
+    width: 6,
   },
   dotCompleted: {
     backgroundColor: Colors.success,

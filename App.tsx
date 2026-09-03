@@ -2,24 +2,25 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { StyleSheet, useColorScheme } from 'react-native';
+import { StyleSheet, Platform } from 'react-native';
 import { SplashScreen } from './src/screens/SplashScreen';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { useAuthStore } from './src/store/authStore';
-import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
+import { ThemeProvider } from './src/theme/ThemeContext';
 import {
   setupNotificationHandler,
   initNotificationsOnLaunch,
 } from './src/services/notificationService';
 import { loadLanguage } from './src/i18n';
+import { initErrorReporting } from './src/services/errorReporting';
 
-// Register notification handler before any rendering — must be top-level
+// Register notification handler + error reporting before any rendering
+initErrorReporting();
 setupNotificationHandler();
 loadLanguage();
 
 const AppContent: React.FC = () => {
   const { isAuthenticated, hasCompletedOnboarding } = useAuthStore();
-  const { isDark } = useTheme();
 
   useEffect(() => {
     if (isAuthenticated && hasCompletedOnboarding) {

@@ -3,7 +3,9 @@ import { Animated, Text, StyleSheet, Platform } from 'react-native';
 import { Colors } from '../constants/colors';
 
 let isDemoMode = false;
-export const setDemoMode = (v: boolean) => { isDemoMode = v; };
+export const setDemoMode = (v: boolean) => {
+  isDemoMode = v;
+};
 export const getDemoMode = () => isDemoMode;
 
 export const OfflineBanner: React.FC<{ visible: boolean }> = ({ visible }) => {
@@ -29,8 +31,8 @@ export const OfflineBanner: React.FC<{ visible: boolean }> = ({ visible }) => {
     >
       <Text style={styles.text}>
         {isDemoMode
-          ? 'Demo mode — changes won\'t be saved'
-          : 'You\'re offline — changes will sync when connected'}
+          ? "Demo mode — changes won't be saved"
+          : "You're offline — changes will sync when connected"}
       </Text>
     </Animated.View>
   );
@@ -38,16 +40,16 @@ export const OfflineBanner: React.FC<{ visible: boolean }> = ({ visible }) => {
 
 const styles = StyleSheet.create({
   banner: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 1000,
+    alignItems: 'center',
     backgroundColor: Colors.textLight,
-    paddingTop: Platform.OS === 'ios' ? 50 : 30,
+    left: 0,
     paddingBottom: 10,
     paddingHorizontal: 16,
-    alignItems: 'center',
+    paddingTop: Platform.OS === 'ios' ? 50 : 30,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    zIndex: 1000,
   },
   text: {
     color: Colors.white,

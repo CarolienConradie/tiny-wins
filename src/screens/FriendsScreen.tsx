@@ -26,11 +26,51 @@ import { FriendSummary } from '../types';
 import { isDemoUid } from '../services/demoMode';
 
 const DEMO_FRIENDS: FriendSummary[] = [
-  { uid: 'f-maya',   displayName: 'Maya',   currentStreak: 21, longestStreak: 34, totalCompleted: 89, totalPoints: 1740, completedToday: true  },
-  { uid: 'f-jordan', displayName: 'Jordan', currentStreak: 14, longestStreak: 20, totalCompleted: 62, totalPoints: 1155, completedToday: true  },
-  { uid: 'f-sam',    displayName: 'Sam',    currentStreak:  6, longestStreak: 12, totalCompleted: 41, totalPoints:  695, completedToday: false },
-  { uid: 'f-priya',  displayName: 'Priya',  currentStreak:  3, longestStreak:  9, totalCompleted: 27, totalPoints:  430, completedToday: true  },
-  { uid: 'f-noah',   displayName: 'Noah',   currentStreak:  0, longestStreak: 15, totalCompleted: 33, totalPoints:  510, completedToday: false },
+  {
+    uid: 'f-maya',
+    displayName: 'Maya',
+    currentStreak: 21,
+    longestStreak: 34,
+    totalCompleted: 89,
+    totalPoints: 1740,
+    completedToday: true,
+  },
+  {
+    uid: 'f-jordan',
+    displayName: 'Jordan',
+    currentStreak: 14,
+    longestStreak: 20,
+    totalCompleted: 62,
+    totalPoints: 1155,
+    completedToday: true,
+  },
+  {
+    uid: 'f-sam',
+    displayName: 'Sam',
+    currentStreak: 6,
+    longestStreak: 12,
+    totalCompleted: 41,
+    totalPoints: 695,
+    completedToday: false,
+  },
+  {
+    uid: 'f-priya',
+    displayName: 'Priya',
+    currentStreak: 3,
+    longestStreak: 9,
+    totalCompleted: 27,
+    totalPoints: 430,
+    completedToday: true,
+  },
+  {
+    uid: 'f-noah',
+    displayName: 'Noah',
+    currentStreak: 0,
+    longestStreak: 15,
+    totalCompleted: 33,
+    totalPoints: 510,
+    completedToday: false,
+  },
 ];
 
 export const FriendsScreen: React.FC = () => {
@@ -66,7 +106,9 @@ export const FriendsScreen: React.FC = () => {
     }
   }, [user]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const shareCode = async () => {
     if (!myCode) return;
@@ -89,9 +131,7 @@ export const FriendsScreen: React.FC = () => {
       Alert.alert('Friend added 🎉', `You and ${friend.displayName} are now connected.`);
       await load();
     } catch (e) {
-      const msg = e instanceof FriendError
-        ? e.message
-        : 'Could not add friend. Please try again.';
+      const msg = e instanceof FriendError ? e.message : 'Could not add friend. Please try again.';
       Alert.alert('Hmm', msg);
     } finally {
       setAdding(false);
@@ -99,22 +139,18 @@ export const FriendsScreen: React.FC = () => {
   };
 
   const confirmRemove = (friend: FriendSummary) => {
-    Alert.alert(
-      `Remove ${friend.displayName}?`,
-      'You can always add them again with their code.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: async () => {
-            if (!user) return;
-            await removeFriend(user.uid, friend.uid).catch(() => {});
-            setFriends(prev => prev.filter(f => f.uid !== friend.uid));
-          },
+    Alert.alert(`Remove ${friend.displayName}?`, 'You can always add them again with their code.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: async () => {
+          if (!user) return;
+          await removeFriend(user.uid, friend.uid).catch(() => {});
+          setFriends((prev) => prev.filter((f) => f.uid !== friend.uid));
         },
-      ]
-    );
+      },
+    ]);
   };
 
   return (
@@ -122,7 +158,9 @@ export const FriendsScreen: React.FC = () => {
       style={styles.container}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={Colors.primary} />}
+      refreshControl={
+        <RefreshControl refreshing={loading} onRefresh={load} tintColor={Colors.primary} />
+      }
     >
       {/* ── My code ──────────────────────────────────────────────────── */}
       <Card elevated style={styles.codeCard}>
@@ -132,7 +170,12 @@ export const FriendsScreen: React.FC = () => {
         ) : (
           <ActivityIndicator color={Colors.primary} style={{ marginVertical: 8 }} />
         )}
-        <TouchableOpacity onPress={shareCode} style={styles.shareBtn} activeOpacity={0.85} disabled={!myCode}>
+        <TouchableOpacity
+          onPress={shareCode}
+          style={styles.shareBtn}
+          activeOpacity={0.85}
+          disabled={!myCode}
+        >
           <Text style={styles.shareBtnText}>{t('friends.share')}</Text>
         </TouchableOpacity>
         <Text style={styles.codeHint}>{t('friends.codeHint')}</Text>
@@ -140,14 +183,16 @@ export const FriendsScreen: React.FC = () => {
 
       {/* ── Add friend ───────────────────────────────────────────────── */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>{t('friends.addFriend')}</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {t('friends.addFriend')}
+        </Text>
         <View style={styles.addRow}>
           <TextInput
             style={styles.input}
             placeholder={t('friends.enterCode')}
             placeholderTextColor={Colors.textLight}
             value={codeInput}
-            onChangeText={t => setCodeInput(t.toUpperCase())}
+            onChangeText={(t) => setCodeInput(t.toUpperCase())}
             autoCapitalize="characters"
             autoCorrect={false}
             maxLength={6}
@@ -158,9 +203,11 @@ export const FriendsScreen: React.FC = () => {
             disabled={!codeInput.trim() || adding}
             activeOpacity={0.85}
           >
-            {adding
-              ? <ActivityIndicator size="small" color={Colors.white} />
-              : <Text style={styles.addBtnText}>{t('common.add')}</Text>}
+            {adding ? (
+              <ActivityIndicator size="small" color={Colors.white} />
+            ) : (
+              <Text style={styles.addBtnText}>{t('common.add')}</Text>
+            )}
           </TouchableOpacity>
         </View>
       </Card>
@@ -175,12 +222,10 @@ export const FriendsScreen: React.FC = () => {
       ) : friends.length === 0 ? (
         <View style={styles.empty}>
           <Text style={styles.emptyEmoji}>👋</Text>
-          <Text style={styles.emptyText}>
-            {t('friends.empty')}
-          </Text>
+          <Text style={styles.emptyText}>{t('friends.empty')}</Text>
         </View>
       ) : (
-        friends.map(friend => (
+        friends.map((friend) => (
           <TouchableOpacity
             key={friend.uid}
             onLongPress={() => confirmRemove(friend)}
@@ -188,9 +233,7 @@ export const FriendsScreen: React.FC = () => {
           >
             <Card style={styles.friendRow}>
               <View style={styles.avatar}>
-                <Text style={styles.avatarText}>
-                  {friend.displayName[0]?.toUpperCase() ?? '?'}
-                </Text>
+                <Text style={styles.avatarText}>{friend.displayName[0]?.toUpperCase() ?? '?'}</Text>
               </View>
               <View style={styles.friendInfo}>
                 <Text style={styles.friendName}>{friend.displayName}</Text>
@@ -199,7 +242,12 @@ export const FriendsScreen: React.FC = () => {
                 </Text>
               </View>
               <View style={styles.friendStreak}>
-                <Text style={[styles.streakNum, { color: friend.completedToday ? Colors.streak : Colors.textLight }]}>
+                <Text
+                  style={[
+                    styles.streakNum,
+                    { color: friend.completedToday ? Colors.streak : Colors.textLight },
+                  ]}
+                >
                   {friend.currentStreak}
                 </Text>
                 <Text style={styles.streakLabel}>
@@ -218,97 +266,98 @@ export const FriendsScreen: React.FC = () => {
   );
 };
 
+/* eslint-disable react-native/sort-styles -- historical grouping preserved for readability */
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  content: { padding: 20, paddingBottom: 48, gap: 16 },
+  container: { backgroundColor: Colors.background, flex: 1 },
+  content: { gap: 16, padding: 20, paddingBottom: 48 },
 
   // My code
   codeCard: { alignItems: 'center', gap: 10 },
   codeLabel: {
+    color: Colors.textLight,
     fontSize: 11,
     fontWeight: '700',
-    color: Colors.textLight,
     letterSpacing: 1,
   },
   code: {
+    color: Colors.text,
     fontSize: 40,
     fontWeight: '800',
-    color: Colors.text,
     letterSpacing: 6,
     paddingLeft: 6, // optical balance for letter-spacing
   },
   shareBtn: {
     backgroundColor: Colors.primary,
     borderRadius: 14,
+    marginTop: 2,
     paddingHorizontal: 28,
     paddingVertical: 12,
-    marginTop: 2,
   },
   shareBtnText: { color: Colors.white, fontSize: 15, fontWeight: '700' },
-  codeHint: { fontSize: 12, color: Colors.textSecondary },
+  codeHint: { color: Colors.textSecondary, fontSize: 12 },
 
   // Sections
   section: { gap: 12 },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: Colors.text },
+  sectionTitle: { color: Colors.text, fontSize: 16, fontWeight: '700' },
 
   addRow: { flexDirection: 'row', gap: 10 },
   input: {
-    flex: 1,
     backgroundColor: Colors.cardAlt,
     borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    color: Colors.text,
+    flex: 1,
     fontSize: 18,
     fontWeight: '600',
     letterSpacing: 3,
-    color: Colors.text,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
   addBtn: {
+    alignItems: 'center',
     backgroundColor: Colors.primary,
     borderRadius: 12,
-    paddingHorizontal: 22,
-    alignItems: 'center',
     justifyContent: 'center',
     minWidth: 72,
+    paddingHorizontal: 22,
   },
   addBtnDisabled: { opacity: 0.4 },
   addBtnText: { color: Colors.white, fontSize: 15, fontWeight: '700' },
 
   // List
   listLabel: {
+    color: Colors.textLight,
     fontSize: 12,
     fontWeight: '700',
-    color: Colors.textLight,
-    textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginTop: 4,
+    textTransform: 'uppercase',
   },
-  empty: { alignItems: 'center', gap: 10, paddingVertical: 24, paddingHorizontal: 16 },
+  empty: { alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 24 },
   emptyEmoji: { fontSize: 40 },
-  emptyText: { fontSize: 14, color: Colors.textSecondary, textAlign: 'center', lineHeight: 21 },
+  emptyText: { color: Colors.textSecondary, fontSize: 14, lineHeight: 21, textAlign: 'center' },
 
-  friendRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  friendRow: { alignItems: 'center', flexDirection: 'row', gap: 14 },
   avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 15,
-    backgroundColor: Colors.primaryLight,
     alignItems: 'center',
+    backgroundColor: Colors.primaryLight,
+    borderRadius: 15,
+    height: 46,
     justifyContent: 'center',
+    width: 46,
   },
   avatarText: { color: Colors.white, fontSize: 18, fontWeight: '700' },
   friendInfo: { flex: 1, gap: 2 },
-  friendName: { fontSize: 16, fontWeight: '700', color: Colors.text },
-  friendMeta: { fontSize: 13, color: Colors.textSecondary },
+  friendName: { color: Colors.text, fontSize: 16, fontWeight: '700' },
+  friendMeta: { color: Colors.textSecondary, fontSize: 13 },
   friendStreak: { alignItems: 'center', minWidth: 56 },
   streakNum: { fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
-  streakLabel: { fontSize: 11, color: Colors.textSecondary, fontWeight: '500' },
+  streakLabel: { color: Colors.textSecondary, fontSize: 11, fontWeight: '500' },
 
   removeHint: {
-    fontSize: 12,
     color: Colors.textLight,
+    fontSize: 12,
     fontStyle: 'italic',
-    textAlign: 'center',
     marginTop: 4,
+    textAlign: 'center',
   },
 });

@@ -35,11 +35,7 @@ export const CategoryPill: React.FC<CategoryPillProps> = ({
       accessibilityRole="button"
       accessibilityLabel={`${category} category${selected ? ', selected' : ''}`}
       accessibilityState={{ selected }}
-      style={[
-        styles.pill,
-        { backgroundColor: selected ? color : lightColor },
-        style,
-      ]}
+      style={[styles.pill, { backgroundColor: selected ? color : lightColor }, style]}
     >
       <Text style={[styles.label, { color: selected ? Colors.white : color }]}>
         {CATEGORY_LABELS[category]}
@@ -49,15 +45,15 @@ export const CategoryPill: React.FC<CategoryPillProps> = ({
 };
 
 const styles = StyleSheet.create({
-  pill: {
-    borderRadius: 100,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    alignSelf: 'flex-start',
-  },
   label: {
     fontSize: 14,
     fontWeight: '600',
     letterSpacing: 0.2,
+  },
+  pill: {
+    alignSelf: 'flex-start',
+    borderRadius: 100,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
   },
 });

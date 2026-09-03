@@ -1,4 +1,9 @@
-import Anthropic from '@anthropic-ai/sdk';
+// Runtime dep is dynamic-imported below — @anthropic-ai/sdk is ~200 kB
+// gzipped and only needed on Home (for the daily coaching message) and Coach
+// (for chat replies), never on Login / Signup / cold-boot. Keeping the type
+// import here means the compiler still checks call sites without pulling
+// the SDK into the initial JS bundle.
+import type Anthropic from '@anthropic-ai/sdk';
 import {
   Challenge,
   CoachContext,
@@ -14,22 +19,22 @@ const apiKey = process.env.EXPO_PUBLIC_ANTHROPIC_API_KEY;
 
 const FAKE_COACHING: string[] = [
   "Today's challenge is deceptively powerful — micro-habits like this build the muscle memory of showing up. Do it once, and you'll want to do it again.",
-  "Five minutes of intentional effort today is worth more than an hour of planning tomorrow. Your challenge is waiting.",
-  "Each challenge you complete is a quiet signal to your brain: I keep my commitments. Today is another chance to prove that.",
+  'Five minutes of intentional effort today is worth more than an hour of planning tomorrow. Your challenge is waiting.',
+  'Each challenge you complete is a quiet signal to your brain: I keep my commitments. Today is another chance to prove that.',
   "The resistance you feel before starting is normal — it's also temporary. Once you begin, you're already 80% done.",
   "Small things compound. Today's win looks tiny, but string enough of them together and you'll look back amazed.",
 ];
 
 const FAKE_QUESTIONS: string[] = [
-  "What made this particular challenge feel easy or hard today?",
-  "If you were to rate your focus during this challenge on a scale of 1–10, what would it be and why?",
-  "Did anything surprise you while doing this challenge?",
-  "How might doing this regularly change something in your daily life?",
+  'What made this particular challenge feel easy or hard today?',
+  'If you were to rate your focus during this challenge on a scale of 1–10, what would it be and why?',
+  'Did anything surprise you while doing this challenge?',
+  'How might doing this regularly change something in your daily life?',
 ];
 
 const FAKE_RESPONSES: string[] = [
   "That kind of honest self-observation is rare. The fact that you're noticing these patterns means you're already changing them.",
-  "What you just described is exactly how real habits form — not through willpower, but through this kind of quiet awareness. Keep going.",
+  'What you just described is exactly how real habits form — not through willpower, but through this kind of quiet awareness. Keep going.',
   "That's a genuinely useful insight. Bring that same curiosity to tomorrow's challenge and see what else you notice.",
 ];
 
@@ -50,29 +55,37 @@ function pick(arr: string[]): string {
 
 // ── Client factory ────────────────────────────────────────────────────────
 
-function createClient(): Anthropic | null {
+let clientPromise: Promise<Anthropic> | null = null;
+
+function createClient(): Promise<Anthropic> | null {
   if (!apiKey) return null;
-  return new Anthropic({
-    apiKey,
-    dangerouslyAllowBrowser: true,
-  });
+  if (clientPromise) return clientPromise;
+  clientPromise = import('@anthropic-ai/sdk').then(
+    (mod) =>
+      new mod.default({
+        apiKey,
+        dangerouslyAllowBrowser: true,
+      }),
+  );
+  return clientPromise;
 }
 
 /** Concatenate all text blocks from a response, ignoring non-text (e.g. thinking) blocks. */
 function extractText(response: Anthropic.Message): string | null {
   const text = response.content
     .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-    .map(b => b.text)
+    .map((b) => b.text)
     .join('')
     .trim();
   return text.length > 0 ? text : null;
 }
 
 async function callClaude(prompt: string, maxTokens: number): Promise<string | null> {
-  const client = createClient();
-  if (!client) return null;
+  const clientP = createClient();
+  if (!clientP) return null;
 
   try {
+    const client = await clientP;
     const response = await client.messages.create({
       model: 'claude-opus-4-8',
       max_tokens: maxTokens,
@@ -96,9 +109,8 @@ export async function getDailyCoachingMessage(
   streak: StreakRecord | null,
   _personalization: PersonalizationProfile | null,
 ): Promise<string> {
-  const streakLine = streak?.current && streak.current > 1
-    ? ` They're on a ${streak.current}-day streak.`
-    : '';
+  const streakLine =
+    streak?.current && streak.current > 1 ? ` They're on a ${streak.current}-day streak.` : '';
   const hardLine = challenge.difficulty === 'hard' ? ' This is a harder challenge for them.' : '';
 
   const result = await callClaude(
@@ -189,8 +201,8 @@ export async function getCoachReply(
   history: CoachMessage[],
   context: CoachContext,
 ): Promise<string> {
-  const client = createClient();
-  if (!client) return pick(FAKE_COACH_REPLIES);
+  const clientP = createClient();
+  if (!clientP) return pick(FAKE_COACH_REPLIES);
 
   const system = `You are a warm, grounded habit coach inside "TinyWins", an app for small daily challenges across health, social, mindfulness, productivity, and environment.
 
@@ -209,12 +221,13 @@ How to coach:
 - Be honest and kind. No toxic positivity, no clichés, no bullet lists.
 - Ask a focused follow-up question when it helps them think.`;
 
-  const messages = history.map(m => ({
+  const messages = history.map((m) => ({
     role: (m.role === 'coach' ? 'assistant' : 'user') as 'assistant' | 'user',
     content: m.text,
   }));
 
   try {
+    const client = await clientP;
     const response = await client.messages.create({
       model: 'claude-opus-4-8',
       max_tokens: 400,

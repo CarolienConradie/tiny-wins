@@ -38,22 +38,18 @@ export const OnboardingScreen: React.FC = () => {
   }, []);
 
   const toggle = (cat: Category) => {
-    setSelected(prev =>
-      prev.includes(cat) ? prev.filter(c => c !== cat) : [...prev, cat]
-    );
+    setSelected((prev) => (prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]));
   };
 
   const handleContinue = async () => {
     if (!user) return;
     setLoading(true);
-    const picked = selected.length === 0
-      ? CATEGORIES.map(c => c.value)
-      : selected;
+    const picked = selected.length === 0 ? CATEGORIES.map((c) => c.value) : selected;
     // Update store first so the user proceeds immediately
     updatePreferences(picked);
     // Persist to Firestore in the background — don't block navigation
     updateUserPreferences(user.uid, picked).catch((e) =>
-      console.warn('[Onboarding] Failed to save preferences to Firestore:', e)
+      console.warn('[Onboarding] Failed to save preferences to Firestore:', e),
     );
   };
 
@@ -64,23 +60,17 @@ export const OnboardingScreen: React.FC = () => {
           <Text style={styles.emoji}>🌿</Text>
           <Text style={styles.title}>What matters most to you?</Text>
           <Text style={styles.subtitle}>
-            Pick the areas you'd like to focus on. We'll tailor your daily challenges to match.
+            {`Pick the areas you'd like to focus on. We'll tailor your daily challenges to match.`}
           </Text>
         </View>
 
-        <ScrollView
-          contentContainerStyle={styles.categories}
-          showsVerticalScrollIndicator={false}
-        >
+        <ScrollView contentContainerStyle={styles.categories} showsVerticalScrollIndicator={false}>
           {CATEGORIES.map(({ value, description }) => (
             <TouchableOpacity
               key={value}
               onPress={() => toggle(value)}
               activeOpacity={0.8}
-              style={[
-                styles.categoryRow,
-                selected.includes(value) && styles.categoryRowSelected,
-              ]}
+              style={[styles.categoryRow, selected.includes(value) && styles.categoryRowSelected]}
             >
               <CategoryPill category={value} selected={selected.includes(value)} />
               <Text style={styles.description}>{description}</Text>
@@ -93,7 +83,7 @@ export const OnboardingScreen: React.FC = () => {
             <Text style={styles.hint}>Select any that resonate, or skip for all categories.</Text>
           )}
           <Button
-            title={selected.length === 0 ? 'Include everything' : 'Let\'s go →'}
+            title={selected.length === 0 ? 'Include everything' : "Let's go →"}
             onPress={handleContinue}
             loading={loading}
           />
@@ -104,64 +94,64 @@ export const OnboardingScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  inner: {
-    flex: 1,
-    paddingHorizontal: 24,
-    paddingTop: 60,
-    paddingBottom: 40,
-  },
-  header: {
-    marginBottom: 32,
-    gap: 10,
-  },
-  emoji: {
-    fontSize: 40,
-    marginBottom: 4,
-  },
-  title: {
-    fontSize: 26,
-    fontWeight: '700',
-    color: Colors.text,
-    letterSpacing: -0.3,
-    lineHeight: 34,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: Colors.textSecondary,
-    lineHeight: 24,
-  },
   categories: {
     gap: 12,
     paddingBottom: 24,
   },
   categoryRow: {
     backgroundColor: Colors.card,
-    borderRadius: 16,
-    padding: 16,
-    gap: 8,
-    borderWidth: 1.5,
     borderColor: Colors.border,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    gap: 8,
+    padding: 16,
   },
   categoryRowSelected: {
-    borderColor: Colors.primary,
     backgroundColor: Colors.card,
+    borderColor: Colors.primary,
+  },
+  container: {
+    backgroundColor: Colors.background,
+    flex: 1,
   },
   description: {
-    fontSize: 14,
     color: Colors.textSecondary,
+    fontSize: 14,
     paddingLeft: 4,
+  },
+  emoji: {
+    fontSize: 40,
+    marginBottom: 4,
   },
   footer: {
     gap: 12,
     paddingTop: 8,
   },
+  header: {
+    gap: 10,
+    marginBottom: 32,
+  },
   hint: {
-    textAlign: 'center',
-    fontSize: 13,
     color: Colors.textLight,
+    fontSize: 13,
+    textAlign: 'center',
+  },
+  inner: {
+    flex: 1,
+    paddingBottom: 40,
+    paddingHorizontal: 24,
+    paddingTop: 60,
+  },
+  subtitle: {
+    color: Colors.textSecondary,
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  title: {
+    color: Colors.text,
+    fontSize: 26,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+    lineHeight: 34,
   },
 });

@@ -14,7 +14,11 @@ import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
 import { useChapterStore } from '../store/chapterStore';
 import { getOrAssignDailyChallenge } from '../services/challengeEngine';
-import { getTodayCompletion, getWeekCompletions, getAllCompletions } from '../services/challengeService';
+import {
+  getTodayCompletion,
+  getWeekCompletions,
+  getAllCompletions,
+} from '../services/challengeService';
 import { getPreferences } from '../services/preferencesService';
 import { getStreakRecord } from '../services/streakService';
 import { buildPersonalizationProfile } from '../services/personalizationService';
@@ -32,14 +36,24 @@ import { getDailyCoachingMessage } from '../services/aiService';
 import { isDemoUid } from '../services/demoMode';
 
 export const HomeScreen: React.FC = () => {
-  const navigation  = useNavigation<any>();
+  const navigation = useNavigation<any>();
   const { user, profile, addPoints } = useAuthStore();
   const {
-    todayChallenge, todayCompletion, weekCompletions, allCompletions,
-    streak, isLoading,
-    setTodayChallenge, setTodayCompletion, setWeekCompletions,
-    setAllCompletions, setStreak, setLoading,
-    aiCoachingMessage, aiCoachingDate, setAiCoachingMessage,
+    todayChallenge,
+    todayCompletion,
+    weekCompletions,
+    allCompletions,
+    streak,
+    isLoading,
+    setTodayChallenge,
+    setTodayCompletion,
+    setWeekCompletions,
+    setAllCompletions,
+    setStreak,
+    setLoading,
+    aiCoachingMessage,
+    aiCoachingDate,
+    setAiCoachingMessage,
   } = useChallengeStore();
   const { activeChapter, completeChapter } = useChapterStore();
 
@@ -63,8 +77,7 @@ export const HomeScreen: React.FC = () => {
       // `{ ok: false }` rather than `null`/`[]` — otherwise a network blip on
       // launch would blank out the last-known state the user can still see.
       const settle = <T,>(p: Promise<T>) =>
-        p.then(value => ({ ok: true as const, value }))
-         .catch(() => ({ ok: false as const }));
+        p.then((value) => ({ ok: true as const, value })).catch(() => ({ ok: false as const }));
 
       const [prefs, streakRecord, completion, week, all] = await Promise.all([
         settle(getPreferences(user.uid)),
@@ -75,24 +88,28 @@ export const HomeScreen: React.FC = () => {
       ]);
 
       if (streakRecord.ok) setStreak(streakRecord.value);
-      if (completion.ok)   setTodayCompletion(completion.value);
-      if (week.ok)         setWeekCompletions(week.value);
-      if (all.ok)          setAllCompletions(all.value);
+      if (completion.ok) setTodayCompletion(completion.value);
+      if (week.ok) setWeekCompletions(week.value);
+      if (all.ok) setAllCompletions(all.value);
 
       const history = all.ok ? all.value : allCompletions;
-      const personalization = history.length > 0
-        ? buildPersonalizationProfile(history)
-        : null;
+      const personalization = history.length > 0 ? buildPersonalizationProfile(history) : null;
 
       // Active Life Chapter biases the daily challenge toward its theme
       const chapterFocus = activeChapter
-        ? CHAPTER_MAP[activeChapter.chapterId]?.focusCategories ?? []
+        ? (CHAPTER_MAP[activeChapter.chapterId]?.focusCategories ?? [])
         : [];
 
       // Assign today's challenge — local fallback if Firestore is unreachable
       let challenge;
       try {
-        challenge = await getOrAssignDailyChallenge(user.uid, date, prefs.ok ? prefs.value : null, personalization, chapterFocus);
+        challenge = await getOrAssignDailyChallenge(
+          user.uid,
+          date,
+          prefs.ok ? prefs.value : null,
+          personalization,
+          chapterFocus,
+        );
       } catch {
         const seed = user.uid.charCodeAt(0) + new Date().getDate();
         challenge = CHALLENGES[seed % CHALLENGES.length];
@@ -106,16 +123,20 @@ export const HomeScreen: React.FC = () => {
     }
   }, [user, activeChapter?.chapterId]);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
-  const isCompleted   = !!todayCompletion;
+  const isCompleted = !!todayCompletion;
   const currentStreak = streak?.current ?? 0;
-  const categoryColor = todayChallenge ? CategoryColors[todayChallenge.category]      : Colors.primary;
-  const categoryLight = todayChallenge ? CategoryLightColors[todayChallenge.category] : Colors.cardAlt;
+  const categoryColor = todayChallenge ? CategoryColors[todayChallenge.category] : Colors.primary;
+  const categoryLight = todayChallenge
+    ? CategoryLightColors[todayChallenge.category]
+    : Colors.cardAlt;
 
   const personalizationProfile = useMemo(
-    () => allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null,
-    [allCompletions]
+    () => (allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null),
+    [allCompletions],
   );
 
   // Fetch AI coaching message once per day, after challenge is assigned.
@@ -125,22 +146,30 @@ export const HomeScreen: React.FC = () => {
     const today = todayStr();
     if (!todayChallenge || aiCoachingDate === today) return;
     getDailyCoachingMessage(todayChallenge, streak, personalizationProfile)
-      .then(msg => setAiCoachingMessage(msg, today))
+      .then((msg) => setAiCoachingMessage(msg, today))
       .catch(() => {});
-  }, [todayChallenge?.id, streak?.current, personalizationProfile, aiCoachingDate, setAiCoachingMessage]);
+  }, [
+    todayChallenge?.id,
+    streak?.current,
+    personalizationProfile,
+    aiCoachingDate,
+    setAiCoachingMessage,
+  ]);
   const topInsight = useMemo(
-    () => allCompletions.length >= 5
-      ? generateInsights(allCompletions, streak, personalizationProfile)[0]
-      : null,
-    [allCompletions, streak, personalizationProfile]
+    () =>
+      allCompletions.length >= 5
+        ? generateInsights(allCompletions, streak, personalizationProfile)[0]
+        : null,
+    [allCompletions, streak, personalizationProfile],
   );
 
   const chapter = activeChapter ? CHAPTER_MAP[activeChapter.chapterId] : null;
   const chapterProgress = useMemo(
-    () => (activeChapter && chapter)
-      ? getChapterProgress(activeChapter, chapter, todayStr(), allCompletions)
-      : null,
-    [activeChapter, chapter, allCompletions]
+    () =>
+      activeChapter && chapter
+        ? getChapterProgress(activeChapter, chapter, todayStr(), allCompletions)
+        : null,
+    [activeChapter, chapter, allCompletions],
   );
 
   // Mark a chapter complete once its goal is reached, award XP + badge
@@ -165,7 +194,7 @@ export const HomeScreen: React.FC = () => {
       <View style={styles.header}>
         <View>
           <Text style={styles.greeting}>{getGreeting()}</Text>
-          <Text style={styles.name}>
+          <Text style={styles.name} accessibilityRole="header">
             {profile?.displayName || user?.displayName || 'friend'} 👋
           </Text>
         </View>
@@ -173,13 +202,15 @@ export const HomeScreen: React.FC = () => {
       </View>
 
       {/* ── Section label ─────────────────────────────────────────── */}
-      <Text style={styles.sectionLabel}>Today's challenge</Text>
+      <Text style={styles.sectionLabel} accessibilityRole="header">{`Today's challenge`}</Text>
 
       {/* ── Challenge hero ────────────────────────────────────────── */}
       {isLoading && !todayChallenge ? (
         <ChallengeSkeleton />
       ) : todayChallenge ? (
-        <Animated.View style={[styles.heroCard, { opacity: fadeAnim, borderLeftColor: categoryColor }]}>
+        <Animated.View
+          style={[styles.heroCard, { opacity: fadeAnim, borderLeftColor: categoryColor }]}
+        >
           {/* Top row */}
           <View style={styles.heroTop}>
             <CategoryPill category={todayChallenge.category} />
@@ -211,7 +242,11 @@ export const HomeScreen: React.FC = () => {
             </View>
             <View style={[styles.pill, { backgroundColor: Colors.cardAlt }]}>
               <Text style={[styles.pillText, { color: Colors.textSecondary }]}>
-                {todayChallenge.difficulty === 'hard' ? '🔥 Hard' : todayChallenge.difficulty === 'medium' ? '⚡ Medium' : '✦ Easy'}
+                {todayChallenge.difficulty === 'hard'
+                  ? '🔥 Hard'
+                  : todayChallenge.difficulty === 'medium'
+                    ? '⚡ Medium'
+                    : '✦ Easy'}
               </Text>
             </View>
           </View>
@@ -226,16 +261,14 @@ export const HomeScreen: React.FC = () => {
           ) : (
             <View style={styles.completedCta}>
               <Text style={styles.completedCtaEmoji}>🌿</Text>
-              <Text style={styles.completedCtaText}>
-                Done for today — see you tomorrow!
-              </Text>
+              <Text style={styles.completedCtaText}>Done for today — see you tomorrow!</Text>
               <TouchableOpacity
                 onPress={() => navigation.navigate('DailyChallenge')}
                 activeOpacity={0.7}
+                accessibilityRole="link"
+                accessibilityLabel="View challenge"
               >
-                <Text style={[styles.viewLink, { color: categoryColor }]}>
-                  View challenge →
-                </Text>
+                <Text style={[styles.viewLink, { color: categoryColor }]}>View challenge →</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -256,6 +289,8 @@ export const HomeScreen: React.FC = () => {
           activeOpacity={0.85}
           onPress={() => navigation.navigate('Coach')}
           style={styles.coachCard}
+          accessibilityRole="button"
+          accessibilityLabel={`Coach — ${aiCoachingMessage}. Tap to chat.`}
         >
           <View style={styles.coachHeader}>
             <Text style={styles.coachLabel}>✦ Coach</Text>
@@ -271,6 +306,13 @@ export const HomeScreen: React.FC = () => {
           activeOpacity={0.85}
           onPress={() => navigation.navigate('Chapters')}
           style={[styles.chapterCard, { borderLeftColor: chapter.accent }]}
+          accessibilityRole="button"
+          accessibilityLabel={`${chapter.title} — day ${chapterProgress.dayIndex} of ${chapterProgress.totalDays}, ${chapterProgress.completedCount} done. Tap to view chapters.`}
+          accessibilityValue={{
+            min: 0,
+            max: chapterProgress.totalDays,
+            now: chapterProgress.completedCount,
+          }}
         >
           <View style={styles.chapterTop}>
             <Text style={styles.chapterEmoji}>{chapter.emoji}</Text>
@@ -300,6 +342,8 @@ export const HomeScreen: React.FC = () => {
           activeOpacity={0.85}
           onPress={() => navigation.navigate('Chapters')}
           style={styles.chapterCta}
+          accessibilityRole="button"
+          accessibilityLabel="Start a Life Chapter — a themed multi-day journey"
         >
           <Text style={styles.chapterCtaEmoji}>🧭</Text>
           <View style={styles.chapterCtaText}>
@@ -310,23 +354,42 @@ export const HomeScreen: React.FC = () => {
         </TouchableOpacity>
       )}
 
-      {/* ── Quick stats ───────────────────────────────────────────── */}
-      <View style={styles.statsRow}>
-        <View style={styles.statBox}>
-          <Text style={styles.statValue}>{profile?.totalCompleted ?? 0}</Text>
-          <Text style={styles.statLabel}>wins</Text>
+      {/* ── Quick stats — hidden until the user has at least one win,
+              so a fresh account isn't confronted with a wall of zeros. ── */}
+      {(profile?.totalCompleted ?? 0) > 0 ? (
+        <View style={styles.statsRow}>
+          <View style={styles.statBox}>
+            <Text style={styles.statValue}>{profile?.totalCompleted ?? 0}</Text>
+            <Text style={styles.statLabel}>wins</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statBox}>
+            <Text style={[styles.statValue, { color: Colors.streak }]}>{currentStreak}</Text>
+            <Text style={styles.statLabel}>streak 🔥</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statBox}>
+            <Text style={[styles.statValue, { color: Colors.xp }]}>
+              {profile?.totalPoints ?? 0}
+            </Text>
+            <Text style={styles.statLabel}>points ⭐</Text>
+          </View>
         </View>
-        <View style={styles.statDivider} />
-        <View style={styles.statBox}>
-          <Text style={[styles.statValue, { color: Colors.streak }]}>{currentStreak}</Text>
-          <Text style={styles.statLabel}>streak 🔥</Text>
+      ) : (
+        <View style={styles.firstRunCard}>
+          <Text
+            style={styles.firstRunEmoji}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          >
+            🌱
+          </Text>
+          <Text style={styles.firstRunTitle}>Your first win awaits</Text>
+          <Text style={styles.firstRunText}>
+            {`Complete today's challenge to start your streak. Wins, points, and insights show up here as you go.`}
+          </Text>
         </View>
-        <View style={styles.statDivider} />
-        <View style={styles.statBox}>
-          <Text style={[styles.statValue, { color: '#B07D00' }]}>{profile?.totalPoints ?? 0}</Text>
-          <Text style={styles.statLabel}>points ⭐</Text>
-        </View>
-      </View>
+      )}
 
       {/* ── Footer nudge ──────────────────────────────────────────── */}
       <Text style={styles.footer}>
@@ -336,44 +399,45 @@ export const HomeScreen: React.FC = () => {
   );
 };
 
+/* eslint-disable react-native/sort-styles -- historical grouping preserved for readability */
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  content:   { padding: 20, paddingBottom: 48, gap: 14 },
+  container: { backgroundColor: Colors.background, flex: 1 },
+  content: { gap: 14, padding: 20, paddingBottom: 48 },
 
   header: {
+    alignItems: 'flex-start',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    paddingTop: 8,
     paddingBottom: 4,
+    paddingTop: 8,
   },
-  greeting: { fontSize: 14, color: Colors.textSecondary, fontWeight: '500' },
-  name:     { fontSize: 24, fontWeight: '700', color: Colors.text, letterSpacing: -0.3 },
+  greeting: { color: Colors.textSecondary, fontSize: 14, fontWeight: '500' },
+  name: { color: Colors.text, fontSize: 24, fontWeight: '700', letterSpacing: -0.3 },
 
   sectionLabel: {
+    color: Colors.textLight,
     fontSize: 12,
     fontWeight: '700',
-    color: Colors.textLight,
-    textTransform: 'uppercase',
     letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
 
   // Challenge hero card
   heroCard: {
     backgroundColor: Colors.card,
-    borderRadius: 20,
-    padding: 20,
-    gap: 12,
-    borderWidth: 1.5,
     borderColor: Colors.border,
     borderLeftWidth: 5,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    elevation: 4,
+    gap: 12,
+    padding: 20,
     shadowColor: Colors.text,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.07,
     shadowRadius: 10,
-    elevation: 4,
   },
-  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  heroTop: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   doneBadge: {
     backgroundColor: Colors.successLight,
     borderRadius: 8,
@@ -383,12 +447,18 @@ const styles = StyleSheet.create({
   doneText: { color: Colors.success, fontSize: 13, fontWeight: '700' },
 
   heroEmoji: { fontSize: 52, lineHeight: 60 },
-  heroTitle: { fontSize: 24, fontWeight: '700', color: Colors.text, letterSpacing: -0.3, lineHeight: 32 },
-  heroDesc:  { fontSize: 15, color: Colors.textSecondary, lineHeight: 22 },
+  heroTitle: {
+    color: Colors.text,
+    fontSize: 24,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+    lineHeight: 32,
+  },
+  heroDesc: { color: Colors.textSecondary, fontSize: 15, lineHeight: 22 },
 
-  metaRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  pill:    { borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
-  pillText:{ fontSize: 13, fontWeight: '600' },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pill: { borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
+  pillText: { fontSize: 13, fontWeight: '600' },
 
   cta: { marginTop: 4 },
 
@@ -398,110 +468,145 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   completedCtaEmoji: { fontSize: 28 },
-  completedCtaText:  { fontSize: 14, color: Colors.textSecondary, textAlign: 'center', lineHeight: 20 },
-  viewLink:          { fontSize: 14, fontWeight: '600', paddingVertical: 4 },
+  completedCtaText: {
+    color: Colors.textSecondary,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  viewLink: { fontSize: 14, fontWeight: '600', paddingVertical: 4 },
 
   // Insight chip
   insightChip: {
-    flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 10,
     backgroundColor: Colors.cardAlt,
+    borderColor: Colors.border,
     borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 10,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
   },
   insightIcon: { fontSize: 16, lineHeight: 22 },
-  insightText: { flex: 1, fontSize: 13, color: Colors.textSecondary, lineHeight: 20, fontStyle: 'italic' },
+  insightText: {
+    color: Colors.textSecondary,
+    flex: 1,
+    fontSize: 13,
+    fontStyle: 'italic',
+    lineHeight: 20,
+  },
 
   // AI coach card
   coachCard: {
-    backgroundColor: '#F0F4FF',
+    backgroundColor: Colors.insightSurface,
+    borderColor: Colors.insightBorder,
     borderRadius: 14,
+    borderWidth: 1,
+    gap: 6,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: '#C7D7FF',
   },
-  coachHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  coachHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   coachLabel: {
+    color: Colors.primary,
     fontSize: 10,
     fontWeight: '700',
-    color: Colors.primary,
-    textTransform: 'uppercase',
     letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
-  coachChat: { fontSize: 12, fontWeight: '700', color: Colors.primary },
+  coachChat: { color: Colors.primary, fontSize: 12, fontWeight: '700' },
   coachText: {
-    fontSize: 14,
     color: Colors.text,
+    fontSize: 14,
     lineHeight: 21,
   },
 
   // Life Chapter card
   chapterCard: {
     backgroundColor: Colors.card,
-    borderRadius: 16,
-    padding: 16,
-    gap: 12,
-    borderWidth: 1,
     borderColor: Colors.border,
     borderLeftWidth: 4,
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 12,
+    padding: 16,
   },
-  chapterTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  chapterTop: { alignItems: 'center', flexDirection: 'row', gap: 12 },
   chapterEmoji: { fontSize: 28 },
   chapterHeaderText: { flex: 1, gap: 2 },
-  chapterTitle: { fontSize: 15, fontWeight: '700', color: Colors.text },
-  chapterMeta: { fontSize: 12, color: Colors.textSecondary, fontWeight: '500' },
-  chapterChevron: { fontSize: 24, color: Colors.textLight, fontWeight: '300' },
+  chapterTitle: { color: Colors.text, fontSize: 15, fontWeight: '700' },
+  chapterMeta: { color: Colors.textSecondary, fontSize: 12, fontWeight: '500' },
+  chapterChevron: { color: Colors.textLight, fontSize: 24, fontWeight: '300' },
   chapterTrack: {
-    height: 8,
     backgroundColor: Colors.border,
     borderRadius: 4,
+    height: 8,
     overflow: 'hidden',
   },
-  chapterFill: { height: '100%', borderRadius: 4 },
+  chapterFill: { borderRadius: 4, height: '100%' },
 
   chapterCta: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
     backgroundColor: Colors.cardAlt,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
     borderColor: Colors.border,
+    borderRadius: 16,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 12,
+    padding: 16,
   },
   chapterCtaEmoji: { fontSize: 26 },
   chapterCtaText: { flex: 1, gap: 2 },
-  chapterCtaTitle: { fontSize: 15, fontWeight: '700', color: Colors.text },
-  chapterCtaSub: { fontSize: 12, color: Colors.textSecondary },
+  chapterCtaTitle: { color: Colors.text, fontSize: 15, fontWeight: '700' },
+  chapterCtaSub: { color: Colors.textSecondary, fontSize: 12 },
 
   // Stats
   statsRow: {
-    flexDirection: 'row',
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: Colors.border,
     alignItems: 'center',
+    backgroundColor: Colors.card,
+    borderColor: Colors.border,
+    borderRadius: 16,
+    borderWidth: 1,
+    flexDirection: 'row',
+    padding: 18,
   },
-  statBox:     { flex: 1, alignItems: 'center', gap: 3 },
-  statDivider: { width: 1, height: 32, backgroundColor: Colors.border },
-  statValue:   { fontSize: 26, fontWeight: '800', color: Colors.text, letterSpacing: -0.5 },
-  statLabel:   { fontSize: 11, color: Colors.textSecondary, fontWeight: '500' },
+  statBox: { alignItems: 'center', flex: 1, gap: 3 },
+  statDivider: { backgroundColor: Colors.border, height: 32, width: 1 },
+  statValue: { color: Colors.text, fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
+  statLabel: { color: Colors.textSecondary, fontSize: 11, fontWeight: '500' },
+
+  firstRunCard: {
+    alignItems: 'center',
+    backgroundColor: Colors.card,
+    borderColor: Colors.border,
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 6,
+    padding: 20,
+  },
+  firstRunEmoji: { fontSize: 32, marginBottom: 4 },
+  firstRunTitle: {
+    color: Colors.text,
+    fontSize: 16,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+  },
+  firstRunText: {
+    color: Colors.textSecondary,
+    fontSize: 13,
+    lineHeight: 19,
+    paddingHorizontal: 8,
+    textAlign: 'center',
+  },
 
   footer: {
-    textAlign: 'center',
-    fontSize: 14,
     color: Colors.textLight,
+    fontSize: 14,
     fontStyle: 'italic',
     lineHeight: 22,
     paddingHorizontal: 8,
     paddingTop: 4,
+    textAlign: 'center',
   },
 });

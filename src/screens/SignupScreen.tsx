@@ -108,13 +108,9 @@ export const SignupScreen: React.FC = () => {
           />
         </View>
 
-        <TouchableOpacity
-          onPress={() => navigation.navigate('Login')}
-          style={styles.switchRow}
-        >
+        <TouchableOpacity onPress={() => navigation.navigate('Login')} style={styles.switchRow}>
           <Text style={styles.switchText}>
-            Already have an account?{' '}
-            <Text style={styles.switchLink}>Sign in</Text>
+            Already have an account? <Text style={styles.switchLink}>Sign in</Text>
           </Text>
         </TouchableOpacity>
       </ScrollView>
@@ -123,70 +119,70 @@ export const SignupScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  btn: {
+    marginTop: 8,
+  },
   container: {
-    flex: 1,
     backgroundColor: Colors.background,
-  },
-  scroll: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingTop: 80,
-    paddingBottom: 40,
-    justifyContent: 'center',
-  },
-  header: {
-    marginBottom: 40,
-    gap: 8,
+    flex: 1,
   },
   emoji: {
     fontSize: 44,
     marginBottom: 8,
   },
-  title: {
-    fontSize: 30,
-    fontWeight: '700',
-    color: Colors.text,
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: Colors.textSecondary,
-    lineHeight: 24,
+  fieldGroup: {
+    gap: 8,
   },
   form: {
     gap: 20,
     marginBottom: 32,
   },
-  fieldGroup: {
+  header: {
     gap: 8,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.text,
+    marginBottom: 40,
   },
   input: {
     backgroundColor: Colors.card,
-    borderWidth: 1.5,
     borderColor: Colors.border,
     borderRadius: 14,
+    borderWidth: 1.5,
+    color: Colors.text,
+    fontSize: 16,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    fontSize: 16,
-    color: Colors.text,
   },
-  btn: {
-    marginTop: 8,
+  label: {
+    color: Colors.text,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingBottom: 40,
+    paddingHorizontal: 24,
+    paddingTop: 80,
+  },
+  subtitle: {
+    color: Colors.textSecondary,
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  switchLink: {
+    color: Colors.primary,
+    fontWeight: '600',
   },
   switchRow: {
     alignItems: 'center',
   },
   switchText: {
-    fontSize: 15,
     color: Colors.textSecondary,
+    fontSize: 15,
   },
-  switchLink: {
-    color: Colors.primary,
-    fontWeight: '600',
+  title: {
+    color: Colors.text,
+    fontSize: 30,
+    fontWeight: '700',
+    letterSpacing: -0.5,
   },
 });

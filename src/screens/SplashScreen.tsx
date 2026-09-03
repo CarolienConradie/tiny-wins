@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated } from 'react-native';
+import { View, Text, StyleSheet, Animated, Platform } from 'react-native';
 import { Colors } from '../constants/colors';
 
 interface SplashScreenProps {
@@ -25,15 +25,30 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
       }),
     ]).start();
 
-    const timer = setTimeout(() => {
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      onFinish();
+    };
+
+    const fadeTimer = setTimeout(() => {
       Animated.timing(opacity, {
         toValue: 0,
         duration: 400,
         useNativeDriver: true,
-      }).start(() => onFinish());
+      }).start(finish);
     }, 2000);
 
-    return () => clearTimeout(timer);
+    // react-native-web occasionally never fires the animation-end callback,
+    // leaving the app stuck on an invisible splash — this safety timer
+    // advances regardless; the `finished` guard keeps it idempotent.
+    const safetyTimer = Platform.OS === 'web' ? setTimeout(finish, 2500) : null;
+
+    return () => {
+      clearTimeout(fadeTimer);
+      if (safetyTimer) clearTimeout(safetyTimer);
+    };
   }, []);
 
   return (
@@ -49,9 +64,9 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    backgroundColor: Colors.background,
     alignItems: 'center',
+    backgroundColor: Colors.background,
+    flex: 1,
     justifyContent: 'center',
   },
   content: {
@@ -62,16 +77,16 @@ const styles = StyleSheet.create({
     fontSize: 64,
     marginBottom: 12,
   },
-  title: {
-    fontSize: 36,
-    fontWeight: '700',
-    color: Colors.text,
-    letterSpacing: -0.5,
-  },
   subtitle: {
-    fontSize: 16,
     color: Colors.textSecondary,
+    fontSize: 16,
     fontWeight: '400',
     letterSpacing: 0.5,
+  },
+  title: {
+    color: Colors.text,
+    fontSize: 36,
+    fontWeight: '700',
+    letterSpacing: -0.5,
   },
 });

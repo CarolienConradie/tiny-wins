@@ -35,28 +35,28 @@ export const getEarnedIds = (input: CheckInput): Set<string> => {
   // Category counts
   const catCounts: Partial<Record<Category, number>> = {};
   for (const c of allCompletions) {
-    const ch = CHALLENGES.find(x => x.id === c.challengeId);
+    const ch = CHALLENGES.find((x) => x.id === c.challengeId);
     if (ch) catCounts[ch.category] = (catCounts[ch.category] ?? 0) + 1;
   }
 
   // Milestones
-  if (total >= 1)  earned.add('first_win');
+  if (total >= 1) earned.add('first_win');
   if (total >= 10) earned.add('wins_10');
   if (total >= 25) earned.add('wins_25');
   if (total >= 50) earned.add('wins_50');
 
   // Streaks (use the all-time longest so the badge sticks after a reset)
-  if (streak.longest >= 3)  earned.add('streak_3');
-  if (streak.longest >= 7)  earned.add('streak_7');
+  if (streak.longest >= 3) earned.add('streak_3');
+  if (streak.longest >= 7) earned.add('streak_7');
   if (streak.longest >= 14) earned.add('streak_14');
   if (streak.longest >= 30) earned.add('streak_30');
 
   // Category milestones
-  if ((catCounts.health       ?? 0) >= 5) earned.add('health_5');
-  if ((catCounts.social       ?? 0) >= 5) earned.add('social_5');
-  if ((catCounts.mindfulness  ?? 0) >= 5) earned.add('mindfulness_5');
+  if ((catCounts.health ?? 0) >= 5) earned.add('health_5');
+  if ((catCounts.social ?? 0) >= 5) earned.add('social_5');
+  if ((catCounts.mindfulness ?? 0) >= 5) earned.add('mindfulness_5');
   if ((catCounts.productivity ?? 0) >= 5) earned.add('productivity_5');
-  if ((catCounts.environment  ?? 0) >= 5) earned.add('environment_5');
+  if ((catCounts.environment ?? 0) >= 5) earned.add('environment_5');
 
   // XP thresholds
   if (totalPoints >= 100) earned.add('xp_100');
@@ -80,7 +80,7 @@ export interface AchievementCheckResult {
  * award bonus XP on the user document. Returns the full record + new unlocks.
  */
 export const checkAndUnlockAchievements = async (
-  input: CheckInput
+  input: CheckInput,
 ): Promise<AchievementCheckResult> => {
   const { uid } = input;
   const record = await getAchievementRecord(uid);
@@ -103,13 +103,14 @@ export const checkAndUnlockAchievements = async (
     record.updatedAt = now;
     await saveAchievementRecord(record);
 
-    // Credit bonus XP to the user doc
+    // Credit bonus XP to the user doc.
+    // Trust-boundary caveat: this write is client-driven, so a malicious
+    // client could inflate totalPoints. The proper fix is a Cloud Function
+    // (see [[tinywins-firestore-rules-findings]]) but CFs require the Blaze
+    // billing plan, which this project deliberately does not use. Accept the
+    // trade-off until the project is willing to upgrade.
     if (bonusXP > 0) {
-      await setDoc(
-        doc(db, 'users', uid),
-        { totalPoints: increment(bonusXP) },
-        { merge: true }
-      );
+      await setDoc(doc(db, 'users', uid), { totalPoints: increment(bonusXP) }, { merge: true });
     }
   }
 

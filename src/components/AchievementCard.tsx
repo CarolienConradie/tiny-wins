@@ -6,8 +6,8 @@ import { formatDate } from '../utils/date';
 
 interface AchievementCardProps {
   def: AchievementDef;
-  unlockedAt?: string;   // ISO timestamp — if absent, locked state is shown
-  isNew?: boolean;       // pulse animation when just unlocked
+  unlockedAt?: string; // ISO timestamp — if absent, locked state is shown
+  isNew?: boolean; // pulse animation when just unlocked
 }
 
 export const AchievementCard: React.FC<AchievementCardProps> = ({
@@ -23,9 +23,9 @@ export const AchievementCard: React.FC<AchievementCardProps> = ({
     Animated.loop(
       Animated.sequence([
         Animated.timing(pulseAnim, { toValue: 1.06, duration: 500, useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 1,    duration: 500, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1, duration: 500, useNativeDriver: true }),
       ]),
-      { iterations: 3 }
+      { iterations: 3 },
     ).start();
   }, [isNew]);
 
@@ -55,9 +55,7 @@ export const AchievementCard: React.FC<AchievementCardProps> = ({
           {def.description}
         </Text>
         {unlocked && unlockedAt && (
-          <Text style={styles.date}>
-            Earned {formatDate(unlockedAt.split('T')[0])}
-          </Text>
+          <Text style={styles.date}>Earned {formatDate(unlockedAt.split('T')[0])}</Text>
         )}
       </View>
 
@@ -80,38 +78,52 @@ export const AchievementCard: React.FC<AchievementCardProps> = ({
 };
 
 const styles = StyleSheet.create({
+  badge: {
+    alignItems: 'center',
+    borderRadius: 14,
+    flexShrink: 0,
+    height: 46,
+    justifyContent: 'center',
+    width: 46,
+  },
+  badgeLocked: {
+    backgroundColor: Colors.border,
+  },
+  badgeUnlocked: {
+    backgroundColor: Colors.successLight,
+  },
+
   card: {
-    flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 16,
-    padding: 14,
-    gap: 12,
     borderWidth: 1.5,
+    flexDirection: 'row',
+    gap: 12,
+    padding: 14,
     position: 'relative',
-  },
-  cardUnlocked: {
-    backgroundColor: Colors.card,
-    borderColor: Colors.border,
   },
   cardLocked: {
     backgroundColor: Colors.cardAlt,
     borderColor: Colors.border,
     opacity: 0.65,
   },
+  cardUnlocked: {
+    backgroundColor: Colors.card,
+    borderColor: Colors.border,
+  },
+  date: {
+    color: Colors.textLight,
+    fontSize: 11,
+    marginTop: 2,
+  },
+  descLocked: {
+    color: Colors.textLight,
+  },
 
-  badge: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  badgeUnlocked: {
-    backgroundColor: Colors.successLight,
-  },
-  badgeLocked: {
-    backgroundColor: Colors.border,
+  description: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+    lineHeight: 17,
   },
   emoji: {
     fontSize: 22,
@@ -120,66 +132,52 @@ const styles = StyleSheet.create({
     fontSize: 18,
     opacity: 0.5,
   },
-
-  textBlock: {
-    flex: 1,
-    gap: 2,
-  },
   name: {
+    color: Colors.text,
     fontSize: 14,
     fontWeight: '700',
-    color: Colors.text,
     letterSpacing: -0.1,
   },
   nameLocked: {
     color: Colors.textSecondary,
   },
-  description: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    lineHeight: 17,
-  },
-  descLocked: {
-    color: Colors.textLight,
-  },
-  date: {
-    fontSize: 11,
-    color: Colors.textLight,
-    marginTop: 2,
-  },
-
-  xpChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.streakLight,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    gap: 2,
-    flexShrink: 0,
-  },
-  xpChipText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.streak,
-  },
-  xpChipStar: {
-    fontSize: 11,
-  },
-
   newBadge: {
-    position: 'absolute',
-    top: -6,
-    right: -6,
     backgroundColor: Colors.primary,
     borderRadius: 6,
     paddingHorizontal: 6,
     paddingVertical: 2,
+    position: 'absolute',
+    right: -6,
+    top: -6,
   },
+
   newBadgeText: {
+    color: Colors.white,
     fontSize: 9,
     fontWeight: '800',
-    color: Colors.white,
     letterSpacing: 0.5,
+  },
+  textBlock: {
+    flex: 1,
+    gap: 2,
+  },
+  xpChip: {
+    alignItems: 'center',
+    backgroundColor: Colors.streakLight,
+    borderRadius: 8,
+    flexDirection: 'row',
+    flexShrink: 0,
+    gap: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+
+  xpChipStar: {
+    fontSize: 11,
+  },
+  xpChipText: {
+    color: Colors.streak,
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

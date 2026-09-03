@@ -22,7 +22,7 @@ const AppContent: React.FC = () => {
     );
   }
 
-  if (!isAuthenticated)        return <AuthNavigator />;
+  if (!isAuthenticated) return <AuthNavigator />;
   if (!hasCompletedOnboarding) return <OnboardingScreen />;
   return <AppNavigator />;
 };
@@ -37,9 +37,9 @@ export const RootNavigator: React.FC = () => (
 
 const styles = StyleSheet.create({
   loading: {
-    flex: 1,
-    backgroundColor: Colors.background,
     alignItems: 'center',
+    backgroundColor: Colors.background,
+    flex: 1,
     justifyContent: 'center',
   },
 });

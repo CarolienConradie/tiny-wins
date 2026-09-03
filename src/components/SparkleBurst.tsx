@@ -9,15 +9,19 @@ const Particle: React.FC<{ symbol: string; delay: number; offsetX: number }> = (
   delay,
   offsetX,
 }) => {
-  const y       = useRef(new Animated.Value(0)).current;
+  const y = useRef(new Animated.Value(0)).current;
   const opacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     Animated.sequence([
       Animated.delay(delay),
       Animated.parallel([
-        Animated.timing(opacity, { toValue: 1,   duration: 250, useNativeDriver: true }),
-        Animated.timing(y,       { toValue: -70 - Math.random() * 50, duration: 1400, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration: 250, useNativeDriver: true }),
+        Animated.timing(y, {
+          toValue: -70 - Math.random() * 50,
+          duration: 1400,
+          useNativeDriver: true,
+        }),
       ]),
       Animated.timing(opacity, { toValue: 0, duration: 400, useNativeDriver: true }),
     ]).start();
@@ -37,10 +41,7 @@ const Particle: React.FC<{ symbol: string; delay: number; offsetX: number }> = (
 
 /** Bursts small sparkle glyphs upward — sits over the completion check circle. */
 export const SparkleBurst: React.FC = () => {
-  const offsets = useMemo(
-    () => PARTICLES.map(() => (Math.random() - 0.5) * 100),
-    []
-  );
+  const offsets = useMemo(() => PARTICLES.map(() => (Math.random() - 0.5) * 100), []);
   return (
     <View style={styles.container} pointerEvents="none">
       {PARTICLES.map((sym, i) => (
@@ -52,15 +53,15 @@ export const SparkleBurst: React.FC = () => {
 
 const styles = StyleSheet.create({
   container: {
-    position: 'absolute',
     alignItems: 'center',
-    justifyContent: 'center',
-    width: '100%',
     height: '100%',
+    justifyContent: 'center',
+    position: 'absolute',
+    width: '100%',
   },
   particle: {
-    position: 'absolute',
-    fontSize: 16,
     color: Colors.streak,
+    fontSize: 16,
+    position: 'absolute',
   },
 });

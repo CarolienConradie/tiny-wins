@@ -17,20 +17,133 @@
 
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
-      /* These styles make the body full-height */
-      html,
-      body {
-        height: 100%;
+      /* Full-height layout and ScrollView-friendly body */
+      html, body { height: 100%; }
+      body { overflow: hidden; }
+      #root { display: flex; height: 100%; flex: 1; }
+
+      /* Theme tokens — every var here has a matching entry in
+         src/constants/colors.ts. Colors imported by RN components resolve to
+         var(--tw-*) at paint time on web, so flipping data-theme on <html>
+         (or the OS-level prefers-color-scheme) re-paints the whole app
+         without React re-rendering a single style. Native builds keep the
+         raw hex literals from that same colors.ts. */
+      :root {
+        --tw-background:      #FAF7F2;
+        --tw-card:            #FFFFFF;
+        --tw-card-alt:        #F4F0EB;
+        --tw-border:          #E8E2D9;
+        --tw-primary:         #7C9A92;
+        --tw-primary-light:   #A8C5BD;
+        --tw-primary-dark:    #5A7A72;
+        --tw-accent:          #D4A574;
+        --tw-accent-light:    #E8C99A;
+        --tw-text:            #3D3A36;
+        --tw-text-secondary:  #8A8480;
+        --tw-text-light:      #B8B4AF;
+        --tw-success:         #8BBF9F;
+        --tw-success-light:   #C5E2CF;
+        --tw-streak:          #F4A261;
+        --tw-streak-light:    #FDDBB4;
+        --tw-xp:              #B07D00;
+        --tw-xp-light:        #FFF8ED;
+        --tw-insight:         #5A78BE;
+        --tw-insight-surface: #F0F4FF;
+        --tw-insight-border:  #C7D7FF;
+        --tw-health:          #8BBF9F;
+        --tw-social:          #9BBDE0;
+        --tw-mindfulness:     #B8A9D4;
+        --tw-productivity:    #D4A574;
+        --tw-environment:     #A8C5BD;
+        --tw-white:           #FFFFFF;
+        --tw-black:           #1A1816;
+        --tw-shadow:          rgba(61, 58, 54, 0.08);
+        --tw-cat-health-tint:       #E4F2EB;
+        --tw-cat-social-tint:       #E3EDF8;
+        --tw-cat-mindfulness-tint:  #EDE8F7;
+        --tw-cat-productivity-tint: #F7EFE5;
+        --tw-cat-environment-tint:  #E5F0EE;
+        color-scheme: light;
       }
-      /* These styles disable body scrolling if you are using <ScrollView> */
-      body {
-        overflow: hidden;
+
+      /* System dark mode — kicks in unless the user explicitly picked light */
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --tw-background:      #1A1816;
+          --tw-card:            #252220;
+          --tw-card-alt:        #2E2B28;
+          --tw-border:          #3D3935;
+          --tw-primary:         #A8C5BD;
+          --tw-primary-light:   #7C9A92;
+          --tw-primary-dark:    #C5DDD6;
+          --tw-accent:          #D4A574;
+          --tw-accent-light:    #B8895C;
+          --tw-text:            #E8E2D9;
+          --tw-text-secondary:  #B0AAA4;
+          --tw-text-light:      #6B6763;
+          --tw-success:         #A8D0B8;
+          --tw-success-light:   #2D4A3A;
+          --tw-streak:          #F4A261;
+          --tw-streak-light:    #4A3220;
+          --tw-xp:              #E5BF95;
+          --tw-xp-light:        #4A3220;
+          --tw-insight:         #B4CDE9;
+          --tw-insight-surface: #2D3D5A;
+          --tw-insight-border:  #4A5F82;
+          --tw-health:          #A8D0B8;
+          --tw-social:          #B4CDE9;
+          --tw-mindfulness:     #C5B8DE;
+          --tw-productivity:    #E5BF95;
+          --tw-environment:     #B8D5CF;
+          --tw-white:           #252220;
+          --tw-black:           #E8E2D9;
+          --tw-shadow:          rgba(0, 0, 0, 0.4);
+          --tw-cat-health-tint:       #2D4A3A;
+          --tw-cat-social-tint:       #2D3D5A;
+          --tw-cat-mindfulness-tint:  #3D2D5A;
+          --tw-cat-productivity-tint: #4A3220;
+          --tw-cat-environment-tint:  #2D4A45;
+          color-scheme: dark;
+        }
       }
-      /* These styles make the root element full-height */
-      #root {
-        display: flex;
-        height: 100%;
-        flex: 1;
+
+      /* Manual override — ThemeProvider sets this when the user picks a mode */
+      :root[data-theme="dark"] {
+        --tw-background:      #1A1816;
+        --tw-card:            #252220;
+        --tw-card-alt:        #2E2B28;
+        --tw-border:          #3D3935;
+        --tw-primary:         #A8C5BD;
+        --tw-primary-light:   #7C9A92;
+        --tw-primary-dark:    #C5DDD6;
+        --tw-accent:          #D4A574;
+        --tw-accent-light:    #B8895C;
+        --tw-text:            #E8E2D9;
+        --tw-text-secondary:  #B0AAA4;
+        --tw-text-light:      #6B6763;
+        --tw-success:         #A8D0B8;
+        --tw-success-light:   #2D4A3A;
+        --tw-streak:          #F4A261;
+        --tw-streak-light:    #4A3220;
+        --tw-xp:              #E5BF95;
+        --tw-xp-light:        #4A3220;
+        --tw-insight:         #B4CDE9;
+        --tw-insight-surface: #2D3D5A;
+        --tw-insight-border:  #4A5F82;
+        --tw-health:          #A8D0B8;
+        --tw-social:          #B4CDE9;
+        --tw-mindfulness:     #C5B8DE;
+        --tw-productivity:    #E5BF95;
+        --tw-environment:     #B8D5CF;
+        --tw-white:           #252220;
+        --tw-black:           #E8E2D9;
+        --tw-shadow:          rgba(0, 0, 0, 0.4);
+        --tw-cat-health-tint:       #2D4A3A;
+        --tw-cat-social-tint:       #2D3D5A;
+        --tw-cat-mindfulness-tint:  #3D2D5A;
+        --tw-cat-productivity-tint: #4A3220;
+        --tw-cat-environment-tint:  #2D4A45;
+        color-scheme: dark;
       }
     </style>
   </head>
@@ -44,6 +157,13 @@
       window.addEventListener('unhandledrejection', function(e) {
         window.__bootErr.push({ type: 'rejection', reason: String(e.reason), stack: e.reason && e.reason.stack });
       });
+      // Register service worker — production only, and skip on localhost so
+      // dev reloads never get served a stale cache.
+      if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+        window.addEventListener('load', function() {
+          navigator.serviceWorker.register('/sw.js').catch(function() {});
+        });
+      }
     </script>
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
     <noscript>

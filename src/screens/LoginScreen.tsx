@@ -52,14 +52,50 @@ export const LoginScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Text style={styles.emoji}>🌱</Text>
-          <Text style={styles.title}>Welcome back</Text>
-          <Text style={styles.subtitle}>Good to see you again.</Text>
+          <Text style={styles.emoji} accessibilityElementsHidden importantForAccessibility="no">
+            🌱
+          </Text>
+          <Text style={styles.title} accessibilityRole="header">
+            Welcome to TinyWins
+          </Text>
+          <Text style={styles.subtitle}>
+            Small daily wins that build into something real. Take a two-minute tour with the demo,
+            or sign in to your account.
+          </Text>
         </View>
+
+        {/* Cold-arrival CTA — the demo is the fastest way to see what the app
+            does before committing to an account. */}
+        <TouchableOpacity
+          onPress={() => {
+            setEmail(DEMO_EMAIL);
+            setPassword(DEMO_PASSWORD);
+            signInAsDemo();
+          }}
+          style={styles.demoHero}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel="Try the demo"
+          accessibilityHint="Signs you in as a fully loaded demo account with a 12-day streak"
+        >
+          <Text
+            style={styles.demoHeroEmoji}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          >
+            ✨
+          </Text>
+          <View style={styles.demoHeroTextGroup}>
+            <Text style={styles.demoHeroTitle}>Try the demo →</Text>
+            <Text style={styles.demoHeroSubtitle}>See the full app in one tap</Text>
+          </View>
+        </TouchableOpacity>
 
         <View style={styles.form}>
           <View style={styles.fieldGroup}>
-            <Text style={styles.label}>Email</Text>
+            <Text style={styles.label} nativeID="email-label">
+              Email
+            </Text>
             <TextInput
               style={styles.input}
               value={email}
@@ -69,11 +105,15 @@ export const LoginScreen: React.FC = () => {
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete="email"
+              accessibilityLabel="Email"
+              accessibilityLabelledBy="email-label"
             />
           </View>
 
           <View style={styles.fieldGroup}>
-            <Text style={styles.label}>Password</Text>
+            <Text style={styles.label} nativeID="password-label">
+              Password
+            </Text>
             <TextInput
               style={styles.input}
               value={password}
@@ -82,46 +122,22 @@ export const LoginScreen: React.FC = () => {
               placeholderTextColor={Colors.textLight}
               secureTextEntry
               autoComplete="password"
+              accessibilityLabel="Password"
+              accessibilityLabelledBy="password-label"
             />
           </View>
 
-          <Button
-            title="Sign in"
-            onPress={handleLogin}
-            loading={loading}
-            style={styles.btn}
-          />
-
-          <View style={styles.divider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or</Text>
-            <View style={styles.dividerLine} />
-          </View>
-
-          <TouchableOpacity
-            onPress={() => {
-              setEmail(DEMO_EMAIL);
-              setPassword(DEMO_PASSWORD);
-              signInAsDemo();
-            }}
-            style={styles.demoBtn}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.demoEmoji}>✨</Text>
-            <View style={styles.demoTextGroup}>
-              <Text style={styles.demoTitle}>Try the demo</Text>
-              <Text style={styles.demoSubtitle}>Explore with a fully-loaded account</Text>
-            </View>
-          </TouchableOpacity>
+          <Button title="Sign in" onPress={handleLogin} loading={loading} style={styles.btn} />
         </View>
 
         <TouchableOpacity
           onPress={() => navigation.navigate('Signup')}
           style={styles.switchRow}
+          accessibilityRole="link"
+          accessibilityLabel="Create an account"
         >
           <Text style={styles.switchText}>
-            New here?{' '}
-            <Text style={styles.switchLink}>Create an account</Text>
+            New here? <Text style={styles.switchLink}>Create an account</Text>
           </Text>
         </TouchableOpacity>
       </ScrollView>
@@ -130,113 +146,99 @@ export const LoginScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  btn: {
+    marginTop: 8,
+  },
   container: {
-    flex: 1,
     backgroundColor: Colors.background,
+    flex: 1,
   },
-  scroll: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingTop: 80,
-    paddingBottom: 40,
-    justifyContent: 'center',
+  demoHero: {
+    alignItems: 'center',
+    backgroundColor: Colors.primary,
+    borderRadius: 16,
+    elevation: 4,
+    flexDirection: 'row',
+    gap: 14,
+    marginBottom: 24,
+    paddingHorizontal: 18,
+    paddingVertical: 18,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
   },
-  header: {
-    marginBottom: 40,
-    gap: 8,
+  demoHeroEmoji: { fontSize: 28 },
+  demoHeroSubtitle: {
+    color: Colors.white,
+    fontSize: 13,
+    marginTop: 2,
+    opacity: 0.85,
+  },
+  demoHeroTextGroup: { flex: 1 },
+  demoHeroTitle: {
+    color: Colors.white,
+    fontSize: 17,
+    fontWeight: '700',
+    letterSpacing: -0.1,
   },
   emoji: {
     fontSize: 44,
     marginBottom: 8,
   },
-  title: {
-    fontSize: 30,
-    fontWeight: '700',
-    color: Colors.text,
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: Colors.textSecondary,
+  fieldGroup: {
+    gap: 8,
   },
   form: {
     gap: 20,
     marginBottom: 32,
   },
-  fieldGroup: {
+  header: {
     gap: 8,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.text,
+    marginBottom: 40,
   },
   input: {
     backgroundColor: Colors.card,
-    borderWidth: 1.5,
     borderColor: Colors.border,
     borderRadius: 14,
+    borderWidth: 1.5,
+    color: Colors.text,
+    fontSize: 16,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    fontSize: 16,
+  },
+  label: {
     color: Colors.text,
+    fontSize: 14,
+    fontWeight: '600',
   },
-  btn: {
-    marginTop: 8,
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingBottom: 40,
+    paddingHorizontal: 24,
+    paddingTop: 80,
   },
-  switchRow: {
-    alignItems: 'center',
-  },
-  switchText: {
-    fontSize: 15,
+  subtitle: {
     color: Colors.textSecondary,
+    fontSize: 15,
+    lineHeight: 22,
   },
   switchLink: {
     color: Colors.primary,
     fontWeight: '600',
   },
-  divider: {
-    flexDirection: 'row',
+  switchRow: {
     alignItems: 'center',
-    marginTop: 8,
-    marginBottom: 4,
-    gap: 12,
   },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: Colors.border,
-  },
-  dividerText: {
-    fontSize: 13,
-    color: Colors.textLight,
-    fontWeight: '500',
-  },
-  demoBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    backgroundColor: Colors.cardAlt,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
-  demoEmoji: {
-    fontSize: 24,
-  },
-  demoTextGroup: {
-    flex: 1,
-  },
-  demoTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: Colors.text,
-  },
-  demoSubtitle: {
-    fontSize: 13,
+  switchText: {
     color: Colors.textSecondary,
-    marginTop: 2,
+    fontSize: 15,
+  },
+  title: {
+    color: Colors.text,
+    fontSize: 30,
+    fontWeight: '700',
+    letterSpacing: -0.5,
   },
 });

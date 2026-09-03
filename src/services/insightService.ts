@@ -17,31 +17,35 @@ import {
 import { CHALLENGES } from '../constants/challenges';
 
 const ALL_CATEGORIES: Category[] = [
-  'health', 'social', 'mindfulness', 'productivity', 'environment',
+  'health',
+  'social',
+  'mindfulness',
+  'productivity',
+  'environment',
 ];
 
 const CATEGORY_LABELS: Record<Category, string> = {
-  health:       'health',
-  social:       'social',
-  mindfulness:  'mindfulness',
+  health: 'health',
+  social: 'social',
+  mindfulness: 'mindfulness',
   productivity: 'productivity',
-  environment:  'environment',
+  environment: 'environment',
 };
 
 const TIME_LABELS: Record<TimeOfDay, string> = {
-  morning:   'mornings',
-  midday:    'midday',
+  morning: 'mornings',
+  midday: 'midday',
   afternoon: 'afternoons',
-  evening:   'evenings',
-  night:     'late at night',
+  evening: 'evenings',
+  night: 'late at night',
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
 const categoryCounts = (completions: CompletedChallenge[]): Record<Category, number> => {
-  const counts = Object.fromEntries(ALL_CATEGORIES.map(c => [c, 0])) as Record<Category, number>;
+  const counts = Object.fromEntries(ALL_CATEGORIES.map((c) => [c, 0])) as Record<Category, number>;
   for (const c of completions) {
-    const ch = CHALLENGES.find(x => x.id === c.challengeId);
+    const ch = CHALLENGES.find((x) => x.id === c.challengeId);
     if (ch) counts[ch.category]++;
   }
   return counts;
@@ -51,7 +55,7 @@ const recentCompletions = (completions: CompletedChallenge[], days: number) => {
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - days);
   const cutoffStr = cutoff.toISOString().split('T')[0];
-  return completions.filter(c => c.date >= cutoffStr);
+  return completions.filter((c) => c.date >= cutoffStr);
 };
 
 const sorted = (counts: Record<Category, number>): [Category, number][] =>
@@ -61,7 +65,7 @@ const sorted = (counts: Record<Category, number>): [Category, number][] =>
 
 const buildPersonalizationInsights = (
   profile: PersonalizationProfile,
-  total: number
+  total: number,
 ): InsightMessage[] => {
   const insights: InsightMessage[] = [];
 
@@ -94,7 +98,7 @@ const buildPersonalizationInsights = (
   if (profile.preferShortTasks && total >= 5) {
     insights.push({
       id: 'short_tasks',
-      text: 'Short challenges have your best completion rate. Quick wins are your thing — that\'s a real strength.',
+      text: "Short challenges have your best completion rate. Quick wins are your thing — that's a real strength.",
       icon: '⚡',
     });
   }
@@ -127,18 +131,20 @@ const buildPersonalizationInsights = (
 export const generateInsights = (
   completions: CompletedChallenge[],
   streak: StreakRecord | null,
-  personalization?: PersonalizationProfile | null
+  personalization?: PersonalizationProfile | null,
 ): InsightMessage[] => {
   const insights: InsightMessage[] = [];
   const total = completions.length;
 
   // ── Empty state ─────────────────────────────────────────────────────────
   if (total === 0) {
-    return [{
-      id: 'empty',
-      text: 'Your journey starts today. Every big change is just small steps repeated.',
-      icon: '🌱',
-    }];
+    return [
+      {
+        id: 'empty',
+        text: 'Your journey starts today. Every big change is just small steps repeated.',
+        icon: '🌱',
+      },
+    ];
   }
 
   const counts = categoryCounts(completions);
@@ -157,7 +163,7 @@ export const generateInsights = (
   // ── Pattern-based insights (fill remaining slots) ───────────────────────
 
   // Strength — top all-time category
-  if (topCat[1] > 0 && !insights.some(i => i.id === 'short_tasks')) {
+  if (topCat[1] > 0 && !insights.some((i) => i.id === 'short_tasks')) {
     insights.push({
       id: 'strength',
       text: `You're strongest in ${CATEGORY_LABELS[topCat[0]]} — ${topCat[1]} ${topCat[1] === 1 ? 'win' : 'wins'} and counting. Keep that energy going.`,
@@ -203,13 +209,13 @@ export const generateInsights = (
   if ((streak?.current ?? 0) >= 7) {
     insights.push({
       id: 'momentum',
-      text: `${streak!.current} days in a row — you've turned intention into routine. That's the real win.`,
+      text: `${streak?.current ?? 0} days in a row — you've turned intention into routine. That's the real win.`,
       icon: '🔥',
     });
   } else if ((streak?.current ?? 0) >= 3) {
     insights.push({
       id: 'building',
-      text: `A ${streak!.current}-day streak is no accident. You're building something real.`,
+      text: `A ${streak?.current ?? 0}-day streak is no accident. You're building something real.`,
       icon: '🌿',
     });
   }
@@ -227,14 +233,14 @@ export const generateInsights = (
   if (total >= 30 && total < 31) {
     insights.push({
       id: 'thirty',
-      text: '30 challenges done. You\'ve built a real habit. Most people stop before this point.',
+      text: "30 challenges done. You've built a real habit. Most people stop before this point.",
       icon: '🏆',
     });
   }
 
   // Return max 3, deduplicating by id (personalization insights take priority)
   const seen = new Set<string>();
-  const deduped = insights.filter(i => {
+  const deduped = insights.filter((i) => {
     if (seen.has(i.id)) return false;
     seen.add(i.id);
     return true;

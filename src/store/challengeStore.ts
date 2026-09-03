@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/shallow';
 import { useAppStore } from './useAppStore';
 import type { Challenge, CompletedChallenge, PointsAward, StreakRecord } from '../types';
 
@@ -27,29 +28,33 @@ interface ChallengeStoreHook {
   setLastPointsAward: (award: PointsAward | null) => void;
 }
 
+// See [[authStore.ts]] — useShallow prevents the fresh-object-per-call
+// selector from tripping useSyncExternalStore into an infinite re-render.
 export const useChallengeStore = (): ChallengeStoreHook =>
-  useAppStore((s) => ({
-    todayChallenge: s.todayChallenge,
-    todayCompletion: s.todayCompletion,
-    weekCompletions: s.weekCompletions,
-    allCompletions: s.allCompletions,
-    streak: s.streak,
-    lastPointsAward: s.lastPointsAward,
-    isLoading: s.isLoading,
-    swapUsedDate: s.swapUsedDate,
-    aiCoachingMessage: s.aiCoachingMessage,
-    aiCoachingDate: s.aiCoachingDate,
-    weeklyNarrative: s.weeklyNarrative,
-    weeklyNarrativeDate: s.weeklyNarrativeDate,
-    setTodayChallenge: s.setTodayChallenge,
-    setTodayCompletion: s.setTodayCompletion,
-    setWeekCompletions: s.setWeekCompletions,
-    setAllCompletions: s.setAllCompletions,
-    setStreak: s.setStreak,
-    setLoading: s.setLoading,
-    markCompleted: s.markCompleted,
-    markSwapUsed: s.markSwapUsed,
-    setAiCoachingMessage: s.setAiCoachingMessage,
-    setWeeklyNarrative: s.setWeeklyNarrative,
-    setLastPointsAward: s.setLastPointsAward,
-  }));
+  useAppStore(
+    useShallow((s) => ({
+      todayChallenge: s.todayChallenge,
+      todayCompletion: s.todayCompletion,
+      weekCompletions: s.weekCompletions,
+      allCompletions: s.allCompletions,
+      streak: s.streak,
+      lastPointsAward: s.lastPointsAward,
+      isLoading: s.isLoading,
+      swapUsedDate: s.swapUsedDate,
+      aiCoachingMessage: s.aiCoachingMessage,
+      aiCoachingDate: s.aiCoachingDate,
+      weeklyNarrative: s.weeklyNarrative,
+      weeklyNarrativeDate: s.weeklyNarrativeDate,
+      setTodayChallenge: s.setTodayChallenge,
+      setTodayCompletion: s.setTodayCompletion,
+      setWeekCompletions: s.setWeekCompletions,
+      setAllCompletions: s.setAllCompletions,
+      setStreak: s.setStreak,
+      setLoading: s.setLoading,
+      markCompleted: s.markCompleted,
+      markSwapUsed: s.markSwapUsed,
+      setAiCoachingMessage: s.setAiCoachingMessage,
+      setWeeklyNarrative: s.setWeeklyNarrative,
+      setLastPointsAward: s.setLastPointsAward,
+    })),
+  );

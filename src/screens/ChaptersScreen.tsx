@@ -1,12 +1,5 @@
 import React, { useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Alert,
-} from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Colors } from '../constants/colors';
 import { useChapterStore } from '../store/chapterStore';
@@ -47,7 +40,7 @@ export const ChaptersScreen: React.FC = () => {
               navigation.goBack();
             },
           },
-        ]
+        ],
       );
       return;
     }
@@ -62,7 +55,7 @@ export const ChaptersScreen: React.FC = () => {
       [
         { text: 'Keep going', style: 'cancel' },
         { text: 'End chapter', style: 'destructive', onPress: endChapter },
-      ]
+      ],
     );
   };
 
@@ -73,8 +66,8 @@ export const ChaptersScreen: React.FC = () => {
       showsVerticalScrollIndicator={false}
     >
       <Text style={styles.intro}>
-        Chapters are themed journeys. Start one and your daily challenge leans
-        into that theme until you finish.
+        Chapters are themed journeys. Start one and your daily challenge leans into that theme until
+        you finish.
       </Text>
 
       {/* ── Active chapter ───────────────────────────────────────────── */}
@@ -115,7 +108,7 @@ export const ChaptersScreen: React.FC = () => {
         {activeChapter ? t('chapter.switch') : t('chapter.choose')}
       </Text>
 
-      {LIFE_CHAPTERS.map(chapter => {
+      {LIFE_CHAPTERS.map((chapter) => {
         const isActive = activeChapter?.chapterId === chapter.id;
         const isDone = completedChapterIds.includes(chapter.id);
         if (isActive) return null; // shown above
@@ -129,7 +122,11 @@ export const ChaptersScreen: React.FC = () => {
               <View style={styles.cardHeaderText}>
                 <View style={styles.titleRow}>
                   <Text style={styles.cardTitle}>{chapter.title}</Text>
-                  {isDone && <Text style={styles.doneTag}>{chapter.badgeEmoji} {t('common.done')}</Text>}
+                  {isDone && (
+                    <Text style={styles.doneTag}>
+                      {chapter.badgeEmoji} {t('common.done')}
+                    </Text>
+                  )}
                 </View>
                 <Text style={styles.cardSubtitle}>{chapter.subtitle}</Text>
               </View>
@@ -153,13 +150,14 @@ export const ChaptersScreen: React.FC = () => {
   );
 };
 
+/* eslint-disable react-native/sort-styles -- historical grouping preserved for readability */
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  content: { padding: 20, paddingBottom: 48, gap: 16 },
+  container: { backgroundColor: Colors.background, flex: 1 },
+  content: { gap: 16, padding: 20, paddingBottom: 48 },
 
   intro: {
-    fontSize: 14,
     color: Colors.textSecondary,
+    fontSize: 14,
     lineHeight: 21,
   },
 
@@ -167,69 +165,69 @@ const styles = StyleSheet.create({
   activeCard: {
     backgroundColor: Colors.card,
     borderRadius: 20,
-    padding: 20,
-    gap: 14,
     borderWidth: 2,
+    gap: 14,
+    padding: 20,
   },
-  activeTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  activeTop: { alignItems: 'center', flexDirection: 'row', gap: 14 },
   activeEmoji: { fontSize: 40 },
   activeHeaderText: { flex: 1, gap: 2 },
   activeLabel: {
+    color: Colors.textLight,
     fontSize: 10,
     fontWeight: '700',
-    color: Colors.textLight,
     letterSpacing: 0.8,
   },
-  activeTitle: { fontSize: 20, fontWeight: '700', color: Colors.text },
+  activeTitle: { color: Colors.text, fontSize: 20, fontWeight: '700' },
 
   progressTrack: {
-    height: 10,
     backgroundColor: Colors.border,
     borderRadius: 5,
+    height: 10,
     overflow: 'hidden',
   },
-  progressFill: { height: '100%', borderRadius: 5 },
-  progressText: { fontSize: 13, color: Colors.textSecondary, fontWeight: '600' },
+  progressFill: { borderRadius: 5, height: '100%' },
+  progressText: { color: Colors.textSecondary, fontSize: 13, fontWeight: '600' },
   endBtn: { alignSelf: 'flex-start', paddingVertical: 4 },
-  endBtnText: { fontSize: 14, color: Colors.textSecondary, fontWeight: '600' },
+  endBtnText: { color: Colors.textSecondary, fontSize: 14, fontWeight: '600' },
 
   // Catalog
   sectionLabel: {
+    color: Colors.textLight,
     fontSize: 12,
     fontWeight: '700',
-    color: Colors.textLight,
-    textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginTop: 4,
+    textTransform: 'uppercase',
   },
   card: {
     backgroundColor: Colors.card,
-    borderRadius: 20,
-    padding: 18,
-    gap: 12,
-    borderWidth: 1,
     borderColor: Colors.border,
+    borderRadius: 20,
+    borderWidth: 1,
+    gap: 12,
+    padding: 18,
   },
-  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  cardTop: { alignItems: 'center', flexDirection: 'row', gap: 14 },
   iconWrap: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
     alignItems: 'center',
+    borderRadius: 16,
+    height: 52,
     justifyContent: 'center',
+    width: 52,
   },
   cardEmoji: { fontSize: 28 },
   cardHeaderText: { flex: 1, gap: 2 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cardTitle: { fontSize: 17, fontWeight: '700', color: Colors.text },
-  doneTag: { fontSize: 12, fontWeight: '700', color: Colors.success },
-  cardSubtitle: { fontSize: 13, color: Colors.textSecondary, fontWeight: '500' },
-  cardDesc: { fontSize: 14, color: Colors.textSecondary, lineHeight: 21 },
+  titleRow: { alignItems: 'center', flexDirection: 'row', gap: 8 },
+  cardTitle: { color: Colors.text, fontSize: 17, fontWeight: '700' },
+  doneTag: { color: Colors.success, fontSize: 12, fontWeight: '700' },
+  cardSubtitle: { color: Colors.textSecondary, fontSize: 13, fontWeight: '500' },
+  cardDesc: { color: Colors.textSecondary, fontSize: 14, lineHeight: 21 },
 
   startBtn: {
+    alignItems: 'center',
     borderRadius: 14,
     height: 46,
-    alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
   },

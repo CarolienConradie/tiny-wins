@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/shallow';
 import { useAppStore } from './useAppStore';
 
 interface AuthStoreHook {
@@ -15,18 +16,23 @@ interface AuthStoreHook {
   signOut: () => void;
 }
 
+// Wrap the selector in useShallow — without it the fresh object literal on
+// every store update makes useSyncExternalStore's snapshot compare see
+// "changed" every render and re-render forever.
 export const useAuthStore = (): AuthStoreHook =>
-  useAppStore((s) => ({
-    user: s.user,
-    profile: s.profile,
-    isLoading: s.isLoading,
-    isAuthenticated: s.isAuthenticated,
-    hasCompletedOnboarding: s.hasCompletedOnboarding,
-    setUser: s.setUser,
-    setProfile: s.setProfile,
-    setLoading: s.setLoading,
-    updatePreferences: s.updatePreferences,
-    addPoints: s.addPoints,
-    incrementCompleted: s.incrementCompleted,
-    signOut: s.signOut,
-  }));
+  useAppStore(
+    useShallow((s) => ({
+      user: s.user,
+      profile: s.profile,
+      isLoading: s.isLoading,
+      isAuthenticated: s.isAuthenticated,
+      hasCompletedOnboarding: s.hasCompletedOnboarding,
+      setUser: s.setUser,
+      setProfile: s.setProfile,
+      setLoading: s.setLoading,
+      updatePreferences: s.updatePreferences,
+      addPoints: s.addPoints,
+      incrementCompleted: s.incrementCompleted,
+      signOut: s.signOut,
+    })),
+  );

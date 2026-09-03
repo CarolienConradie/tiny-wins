@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
 import { Colors } from '../constants/colors';
 import { getXPProgress } from '../services/xpService';
+import { XP_LEVELS } from '../constants/xp';
 
 interface XPBarProps {
   totalXP: number;
@@ -62,13 +63,11 @@ export const XPBar: React.FC<XPBarProps> = ({ totalXP }) => {
       {/* Next level hint */}
       {!progress.isMaxLevel && (
         <Text style={styles.nextHint}>
-          {progress.rangeXP - progress.levelXP} XP to {
-            (() => {
-              const { XP_LEVELS } = require('../constants/xp');
-              const next = XP_LEVELS[progress.level.level - 1];
-              return next ? `${next.emoji} ${next.title}` : 'next level';
-            })()
-          }
+          {progress.rangeXP - progress.levelXP} XP to{' '}
+          {(() => {
+            const next = XP_LEVELS[progress.level.level - 1];
+            return next ? `${next.emoji} ${next.title}` : 'next level';
+          })()}
         </Text>
       )}
     </View>
@@ -79,66 +78,66 @@ const styles = StyleSheet.create({
   container: {
     gap: 10,
   },
+  fill: {
+    backgroundColor: Colors.primary,
+    borderRadius: 5,
+    height: '100%',
+  },
   labelRow: {
+    alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  levelLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
   },
   levelEmoji: {
     fontSize: 28,
   },
-  levelTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: Colors.text,
-    letterSpacing: -0.2,
-  },
-  levelSub: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    fontWeight: '500',
+  levelLeft: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 10,
   },
   levelRight: {
     alignItems: 'flex-end',
   },
-  xpLabel: {
+  levelSub: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  levelTitle: {
+    color: Colors.text,
+    fontSize: 17,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+  },
+  maxLabel: {
+    color: Colors.streak,
     fontSize: 13,
+    fontWeight: '700',
+  },
+  nextHint: {
+    color: Colors.textLight,
+    fontSize: 12,
+    textAlign: 'right',
+  },
+  track: {
+    backgroundColor: Colors.border,
+    borderRadius: 5,
+    height: 10,
+    overflow: 'hidden',
   },
   xpCurrent: {
-    fontWeight: '700',
     color: Colors.text,
     fontSize: 15,
+    fontWeight: '700',
   },
   xpDivider: {
     color: Colors.textLight,
   },
+  xpLabel: {
+    fontSize: 13,
+  },
   xpNext: {
     color: Colors.textSecondary,
-  },
-  maxLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.streak,
-  },
-  track: {
-    height: 10,
-    backgroundColor: Colors.border,
-    borderRadius: 5,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
-    backgroundColor: Colors.primary,
-    borderRadius: 5,
-  },
-  nextHint: {
-    fontSize: 12,
-    color: Colors.textLight,
-    textAlign: 'right',
   },
 });

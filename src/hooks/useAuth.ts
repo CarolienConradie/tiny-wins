@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { subscribeToAuthState, getUserProfile } from '../services/authService';
 import { isFirebaseConfigured } from '../services/demoMode';
+import { identifyUser } from '../services/errorReporting';
 import { UserProfile } from '../types';
 
 export const useAuthListener = () => {
@@ -24,10 +25,13 @@ export const useAuthListener = () => {
           email: firebaseUser.email ?? '',
           displayName: firebaseUser.displayName ?? '',
         });
+        identifyUser({ uid: firebaseUser.uid, email: firebaseUser.email ?? undefined });
         let profile = await getUserProfile(firebaseUser.uid);
         if (!profile) {
           // Race condition: onAuthStateChanged fires before signUp writes the doc.
-          // Create a minimal profile so onboarding works.
+          // Create a minimal profile so onboarding works. `email` intentionally
+          // stays on the Firebase Auth user only — see
+          // [[tinywins-firestore-rules-findings]].
           profile = {
             uid: firebaseUser.uid,
             email: firebaseUser.email ?? '',
@@ -42,6 +46,7 @@ export const useAuthListener = () => {
       } else {
         setUser(null);
         setProfile(null);
+        identifyUser(null);
       }
       setLoading(false);
     });

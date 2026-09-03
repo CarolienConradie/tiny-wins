@@ -79,49 +79,50 @@ export const Button: React.FC<ButtonProps> = ({
         {loading ? (
           <ActivityIndicator color={variant === 'primary' ? Colors.white : Colors.primary} />
         ) : (
-          <Text style={[styles.text, styles[`${variant}Text`], textStyle]}>
-            {title}
-          </Text>
+          <Text style={[styles.text, styles[`${variant}Text`], textStyle]}>{title}</Text>
         )}
       </Animated.View>
     </Pressable>
   );
 };
 
+/* eslint-disable react-native/no-unused-styles */
+// Variant styles are looked up dynamically via `styles[variant]` and
+// `styles[`${variant}Text`]`, which the linter can't statically detect.
 const styles = StyleSheet.create({
   base: {
-    height: 52,
-    borderRadius: 16,
     alignItems: 'center',
+    borderRadius: 16,
+    height: 52,
     justifyContent: 'center',
     paddingHorizontal: 24,
+  },
+  disabled: {
+    opacity: 0.5,
+  },
+  ghost: {
+    backgroundColor: Colors.transparent,
+  },
+  ghostText: {
+    color: Colors.textSecondary,
   },
   primary: {
     backgroundColor: Colors.primary,
   },
+  primaryText: {
+    color: Colors.white,
+  },
   secondary: {
     backgroundColor: Colors.cardAlt,
-    borderWidth: 1.5,
     borderColor: Colors.border,
+    borderWidth: 1.5,
   },
-  ghost: {
-    backgroundColor: 'transparent',
-  },
-  disabled: {
-    opacity: 0.5,
+  secondaryText: {
+    color: Colors.text,
   },
   text: {
     fontSize: 16,
     fontWeight: '600',
     letterSpacing: 0.2,
-  },
-  primaryText: {
-    color: Colors.white,
-  },
-  secondaryText: {
-    color: Colors.text,
-  },
-  ghostText: {
-    color: Colors.textSecondary,
   },
 });

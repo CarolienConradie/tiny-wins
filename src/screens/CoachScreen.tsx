@@ -38,10 +38,10 @@ const CATEGORY_LABELS: Record<Category, string> = {
 };
 
 const STARTERS = [
-  "I keep losing my streak. Help?",
-  "How do I make this a real habit?",
+  'I keep losing my streak. Help?',
+  'How do I make this a real habit?',
   "I'm not feeling motivated today.",
-  "Help me plan my week.",
+  'Help me plan my week.',
 ];
 
 const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -61,25 +61,32 @@ export const CoachScreen: React.FC = () => {
   // Load conversation from Firestore on mount and merge with local
   useEffect(() => {
     if (!user) return;
-    loadCoachConversation(user.uid).then(remote => {
-      if (remote.length === 0) return;
-      // Only load if local is empty (first launch) to avoid duplicates
-      const local = useAppStore.getState().messages;
-      if (local.length === 0) {
-        remote.forEach(m => addMessage(m));
-      }
-    }).catch(() => {});
+    loadCoachConversation(user.uid)
+      .then((remote) => {
+        if (remote.length === 0) return;
+        // Only load if local is empty (first launch) to avoid duplicates
+        const local = useAppStore.getState().messages;
+        if (local.length === 0) {
+          remote.forEach((m) => addMessage(m));
+        }
+      })
+      .catch(() => {});
   }, [user?.uid]);
 
   const context: CoachContext = useMemo(() => {
-    const profileData = allCompletions.length > 0
-      ? buildPersonalizationProfile(allCompletions)
-      : null;
+    const profileData =
+      allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null;
     let topCategory: string | null = null;
     if (profileData) {
       let best = -1;
-      (Object.entries(profileData.categoryCompletions) as [Category, number][])
-        .forEach(([cat, n]) => { if (n > best) { best = n; topCategory = CATEGORY_LABELS[cat]; } });
+      (Object.entries(profileData.categoryCompletions) as [Category, number][]).forEach(
+        ([cat, n]) => {
+          if (n > best) {
+            best = n;
+            topCategory = CATEGORY_LABELS[cat];
+          }
+        },
+      );
       if (best <= 0) topCategory = null;
     }
     return {
@@ -91,51 +98,59 @@ export const CoachScreen: React.FC = () => {
       recentWeekCount: profileData?.recentWeekCount ?? 0,
       topCategory,
       activeChapterTitle: activeChapter
-        ? CHAPTER_MAP[activeChapter.chapterId]?.title ?? null
+        ? (CHAPTER_MAP[activeChapter.chapterId]?.title ?? null)
         : null,
     };
   }, [profile, user, streak, allCompletions, activeChapter]);
 
-  const send = useCallback(async (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed || sending) return;
-    setInput('');
+  const send = useCallback(
+    async (text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed || sending) return;
+      setInput('');
 
-    const userMsg: CoachMessage = {
-      id: newId(), role: 'user', text: trimmed, createdAt: new Date().toISOString(),
-    };
-    addMessage(userMsg);
-    setSending(true);
-    requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
-
-    let coachMsg: CoachMessage;
-    try {
-      const history = [...useAppStore.getState().messages];
-      const reply = await getCoachReply(history, context);
-      coachMsg = { id: newId(), role: 'coach', text: reply, createdAt: new Date().toISOString() };
-    } catch {
-      coachMsg = {
+      const userMsg: CoachMessage = {
         id: newId(),
-        role: 'coach',
-        text: "Sorry — I couldn't think of a reply just now. Try again in a moment?",
+        role: 'user',
+        text: trimmed,
         createdAt: new Date().toISOString(),
       };
-    } finally {
-      setSending(false);
+      addMessage(userMsg);
+      setSending(true);
       requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
-    }
-    addMessage(coachMsg);
-    if (user) {
-      saveCoachMessage(user.uid, coachMsg).catch(() => {});
-      saveCoachMessage(user.uid, userMsg).catch(() => {});
-    }
-  }, [sending, context, addMessage, user]);
+
+      let coachMsg: CoachMessage;
+      try {
+        const history = [...useAppStore.getState().messages];
+        const reply = await getCoachReply(history, context);
+        coachMsg = { id: newId(), role: 'coach', text: reply, createdAt: new Date().toISOString() };
+      } catch {
+        coachMsg = {
+          id: newId(),
+          role: 'coach',
+          text: "Sorry — I couldn't think of a reply just now. Try again in a moment?",
+          createdAt: new Date().toISOString(),
+        };
+      } finally {
+        setSending(false);
+        requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
+      }
+      addMessage(coachMsg);
+      if (user) {
+        saveCoachMessage(user.uid, coachMsg).catch(() => {});
+        saveCoachMessage(user.uid, userMsg).catch(() => {});
+      }
+    },
+    [sending, context, addMessage, user],
+  );
 
   const confirmClear = () => {
     Alert.alert('Clear conversation?', 'This removes your chat history with the coach.', [
       { text: 'Cancel', style: 'cancel' },
       {
-        text: 'Clear', style: 'destructive', onPress: () => {
+        text: 'Clear',
+        style: 'destructive',
+        onPress: () => {
           clear();
           if (user) clearCoachConversation(user.uid).catch(() => {});
         },
@@ -163,11 +178,11 @@ export const CoachScreen: React.FC = () => {
             <Text style={styles.emptyEmoji}>🧠</Text>
             <Text style={styles.emptyTitle}>Your coach</Text>
             <Text style={styles.emptyText}>
-              A space to think out loud about your habits, plan your week, or get
-              unstuck. Everything you share stays on your device.
+              A space to think out loud about your habits, plan your week, or get unstuck.
+              Everything you share stays on your device.
             </Text>
             <View style={styles.starters}>
-              {STARTERS.map(s => (
+              {STARTERS.map((s) => (
                 <TouchableOpacity
                   key={s}
                   style={styles.starterChip}
@@ -180,17 +195,12 @@ export const CoachScreen: React.FC = () => {
             </View>
           </View>
         ) : (
-          messages.map(m => (
+          messages.map((m) => (
             <View
               key={m.id}
-              style={[
-                styles.bubble,
-                m.role === 'user' ? styles.userBubble : styles.coachBubble,
-              ]}
+              style={[styles.bubble, m.role === 'user' ? styles.userBubble : styles.coachBubble]}
             >
-              <Text style={m.role === 'user' ? styles.userText : styles.coachText}>
-                {m.text}
-              </Text>
+              <Text style={m.role === 'user' ? styles.userText : styles.coachText}>{m.text}</Text>
             </View>
           ))
         )}
@@ -204,7 +214,14 @@ export const CoachScreen: React.FC = () => {
       </ScrollView>
 
       {!isEmpty && (
-        <TouchableOpacity onPress={confirmClear} style={styles.clearBtn} activeOpacity={0.7}>
+        <TouchableOpacity
+          onPress={confirmClear}
+          style={styles.clearBtn}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Clear conversation"
+          accessibilityHint="Removes your entire chat history with the coach"
+        >
           <Text style={styles.clearText}>{t('common.clear')}</Text>
         </TouchableOpacity>
       )}
@@ -231,37 +248,38 @@ export const CoachScreen: React.FC = () => {
   );
 };
 
+/* eslint-disable react-native/sort-styles -- historical grouping preserved for readability */
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
+  container: { backgroundColor: Colors.background, flex: 1 },
   scroll: { flex: 1 },
-  scrollContent: { padding: 16, gap: 10, paddingBottom: 16 },
+  scrollContent: { gap: 10, padding: 16, paddingBottom: 16 },
 
   // Empty state
-  empty: { alignItems: 'center', paddingTop: 40, paddingHorizontal: 12, gap: 10 },
+  empty: { alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingTop: 40 },
   emptyEmoji: { fontSize: 48 },
-  emptyTitle: { fontSize: 22, fontWeight: '800', color: Colors.text },
+  emptyTitle: { color: Colors.text, fontSize: 22, fontWeight: '800' },
   emptyText: {
-    fontSize: 14,
     color: Colors.textSecondary,
-    textAlign: 'center',
+    fontSize: 14,
     lineHeight: 21,
     paddingHorizontal: 8,
+    textAlign: 'center',
   },
-  starters: { gap: 10, width: '100%', marginTop: 12 },
+  starters: { gap: 10, marginTop: 12, width: '100%' },
   starterChip: {
     backgroundColor: Colors.card,
+    borderColor: Colors.border,
     borderRadius: 14,
+    borderWidth: 1,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
   },
-  starterText: { fontSize: 14, color: Colors.text, fontWeight: '500' },
+  starterText: { color: Colors.text, fontSize: 14, fontWeight: '500' },
 
   // Bubbles
   bubble: {
-    maxWidth: '85%',
     borderRadius: 18,
+    maxWidth: '85%',
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
@@ -273,48 +291,48 @@ const styles = StyleSheet.create({
   coachBubble: {
     alignSelf: 'flex-start',
     backgroundColor: Colors.card,
-    borderWidth: 1,
-    borderColor: Colors.border,
     borderBottomLeftRadius: 4,
+    borderColor: Colors.border,
+    borderWidth: 1,
   },
-  userText: { fontSize: 15, color: Colors.white, lineHeight: 21 },
-  coachText: { fontSize: 15, color: Colors.text, lineHeight: 21 },
+  userText: { color: Colors.white, fontSize: 15, lineHeight: 21 },
+  coachText: { color: Colors.text, fontSize: 15, lineHeight: 21 },
 
-  typing: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  typingText: { fontSize: 14, color: Colors.textSecondary, fontStyle: 'italic' },
+  typing: { alignItems: 'center', flexDirection: 'row', gap: 8 },
+  typingText: { color: Colors.textSecondary, fontSize: 14, fontStyle: 'italic' },
 
   clearBtn: { alignItems: 'center', paddingVertical: 8 },
-  clearText: { fontSize: 13, color: Colors.textLight, fontWeight: '500' },
+  clearText: { color: Colors.textLight, fontSize: 13, fontWeight: '500' },
 
   // Input
   inputBar: {
-    flexDirection: 'row',
     alignItems: 'flex-end',
+    backgroundColor: Colors.card,
+    borderTopColor: Colors.border,
+    borderTopWidth: 1,
+    flexDirection: 'row',
     gap: 10,
     padding: 12,
     paddingBottom: Platform.OS === 'ios' ? 12 : 12,
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
-    backgroundColor: Colors.card,
   },
   input: {
-    flex: 1,
     backgroundColor: Colors.cardAlt,
     borderRadius: 20,
+    color: Colors.text,
+    flex: 1,
+    fontSize: 15,
+    maxHeight: 120,
+    paddingBottom: 10,
     paddingHorizontal: 16,
     paddingTop: 10,
-    paddingBottom: 10,
-    fontSize: 15,
-    color: Colors.text,
-    maxHeight: 120,
   },
   sendBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: Colors.primary,
     alignItems: 'center',
+    backgroundColor: Colors.primary,
+    borderRadius: 20,
+    height: 40,
     justifyContent: 'center',
+    width: 40,
   },
   sendBtnDisabled: { opacity: 0.4 },
   sendText: { color: Colors.white, fontSize: 22, fontWeight: '700', lineHeight: 24 },

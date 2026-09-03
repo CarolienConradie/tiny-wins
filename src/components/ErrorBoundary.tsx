@@ -1,9 +1,15 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Colors } from '../constants/colors';
+import { captureError } from '../services/errorReporting';
 
-interface Props { children: React.ReactNode }
-interface State { hasError: boolean; error: Error | null }
+interface Props {
+  children: React.ReactNode;
+}
+interface State {
+  hasError: boolean;
+  error: Error | null;
+}
 
 export class ErrorBoundary extends React.Component<Props, State> {
   state: State = { hasError: false, error: null };
@@ -14,6 +20,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     console.error('ErrorBoundary caught:', error, info.componentStack);
+    captureError(error, { componentStack: info.componentStack });
   }
 
   reset = () => this.setState({ hasError: false, error: null });
@@ -25,9 +32,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
       <View style={styles.container}>
         <Text style={styles.emoji}>🌿</Text>
         <Text style={styles.title}>Something went wrong</Text>
-        <Text style={styles.message}>
-          A small hiccup happened. Your progress is safe.
-        </Text>
+        <Text style={styles.message}>A small hiccup happened. Your progress is safe.</Text>
         <TouchableOpacity style={styles.btn} onPress={this.reset} activeOpacity={0.85}>
           <Text style={styles.btnText}>Try again</Text>
         </TouchableOpacity>
@@ -37,28 +42,28 @@ export class ErrorBoundary extends React.Component<Props, State> {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 32,
-    gap: 16,
-  },
-  emoji: { fontSize: 48 },
-  title: { fontSize: 22, fontWeight: '700', color: Colors.text, letterSpacing: -0.3 },
-  message: {
-    fontSize: 15,
-    color: Colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 22,
-  },
   btn: {
     backgroundColor: Colors.primary,
-    paddingHorizontal: 28,
-    paddingVertical: 14,
     borderRadius: 14,
     marginTop: 8,
+    paddingHorizontal: 28,
+    paddingVertical: 14,
   },
-  btnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  btnText: { color: Colors.white, fontSize: 15, fontWeight: '600' },
+  container: {
+    alignItems: 'center',
+    backgroundColor: Colors.background,
+    flex: 1,
+    gap: 16,
+    justifyContent: 'center',
+    padding: 32,
+  },
+  emoji: { fontSize: 48 },
+  message: {
+    color: Colors.textSecondary,
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
+  title: { color: Colors.text, fontSize: 22, fontWeight: '700', letterSpacing: -0.3 },
 });

@@ -1,12 +1,5 @@
 import React, { useEffect, useCallback, useState, useRef, useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  RefreshControl,
-  Animated,
-} from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, Animated } from 'react-native';
 import { Colors, CategoryColors, CategoryLightColors } from '../constants/colors';
 import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
@@ -30,7 +23,11 @@ import { AchievementCard } from '../components/AchievementCard';
 import { formatDate } from '../utils/date';
 
 const ALL_CATEGORIES: Category[] = [
-  'health', 'social', 'mindfulness', 'productivity', 'environment',
+  'health',
+  'social',
+  'mindfulness',
+  'productivity',
+  'environment',
 ];
 
 const CATEGORY_LABELS: Record<Category, string> = {
@@ -42,9 +39,9 @@ const CATEGORY_LABELS: Record<Category, string> = {
 };
 
 const GRACE_STATUS_CONFIG = {
-  safe:    { color: Colors.success,  bg: Colors.successLight, label: 'Streak safe',    icon: '✅' },
-  at_risk: { color: Colors.streak,   bg: Colors.streakLight,  label: 'Grace day active', icon: '⚠️' },
-  lost:    { color: Colors.textLight, bg: Colors.cardAlt,     label: 'Streak lost',    icon: '💔' },
+  safe: { color: Colors.success, bg: Colors.successLight, label: 'Streak safe', icon: '✅' },
+  at_risk: { color: Colors.streak, bg: Colors.streakLight, label: 'Grace day active', icon: '⚠️' },
+  lost: { color: Colors.textLight, bg: Colors.cardAlt, label: 'Streak lost', icon: '💔' },
 };
 
 const AnimatedCategoryBar: React.FC<{
@@ -93,21 +90,28 @@ const AnimatedCategoryBar: React.FC<{
 };
 
 const catStyles = StyleSheet.create({
+  count: { color: Colors.textSecondary, fontSize: 13, fontWeight: '500' },
+  dot: { borderRadius: 5, flexShrink: 0, height: 10, width: 10 },
+  fill: { borderRadius: 4, height: '100%' },
+  labelRow: { alignItems: 'center', flexDirection: 'row', gap: 8 },
+  name: { color: Colors.text, flex: 1, fontSize: 14, fontWeight: '600' },
   row: { gap: 6 },
-  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dot: { width: 10, height: 10, borderRadius: 5, flexShrink: 0 },
-  name: { flex: 1, fontSize: 14, fontWeight: '600', color: Colors.text },
-  count: { fontSize: 13, color: Colors.textSecondary, fontWeight: '500' },
-  track: { height: 8, backgroundColor: Colors.border, borderRadius: 4, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 4 },
+  track: { backgroundColor: Colors.border, borderRadius: 4, height: 8, overflow: 'hidden' },
 });
 
 export const ProgressScreen: React.FC = () => {
   const { t } = useLanguage();
   const { user, profile } = useAuthStore();
   const {
-    allCompletions, weekCompletions, streak, isLoading, setAllCompletions, setLoading,
-    weeklyNarrative, weeklyNarrativeDate, setWeeklyNarrative,
+    allCompletions,
+    weekCompletions,
+    streak,
+    isLoading,
+    setAllCompletions,
+    setLoading,
+    weeklyNarrative,
+    weeklyNarrativeDate,
+    setWeeklyNarrative,
   } = useChallengeStore();
 
   const [achievementRecord, setAchievementRecord] = useState<AchievementRecord | null>(null);
@@ -117,20 +121,20 @@ export const ProgressScreen: React.FC = () => {
   const graceConfig = GRACE_STATUS_CONFIG[graceDayStatus];
   const xpProgress = getXPProgress(profile?.totalPoints ?? 0);
   const personalizationProfile = useMemo(
-    () => allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null,
-    [allCompletions]
+    () => (allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null),
+    [allCompletions],
   );
   const insights: InsightMessage[] = useMemo(
     () => generateInsights(allCompletions, streak, personalizationProfile),
-    [allCompletions, streak, personalizationProfile]
+    [allCompletions, streak, personalizationProfile],
   );
 
   // Category counts across all completions
   const catCounts: Record<Category, number> = Object.fromEntries(
-    ALL_CATEGORIES.map(c => [c, 0])
+    ALL_CATEGORIES.map((c) => [c, 0]),
   ) as Record<Category, number>;
   for (const c of allCompletions) {
-    const ch = CHALLENGES.find(x => x.id === c.challengeId);
+    const ch = CHALLENGES.find((x) => x.id === c.challengeId);
     if (ch) catCounts[ch.category]++;
   }
   const totalCompleted = profile?.totalCompleted ?? 0;
@@ -165,13 +169,40 @@ export const ProgressScreen: React.FC = () => {
     const weekKey = `${d.getFullYear()}-W${String(Math.ceil((d.getDate() - d.getDay() + 10) / 7)).padStart(2, '0')}`;
     if (weeklyNarrativeDate === weekKey) return;
     getWeeklyNarrative(weekCompletions, streak)
-      .then(narrative => { if (narrative) setWeeklyNarrative(narrative, weekKey); })
+      .then((narrative) => {
+        if (narrative) setWeeklyNarrative(narrative, weekKey);
+      })
       .catch(() => {});
   }, [weekCompletions.length, streak?.current]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  const isNewUser = allCompletions.length === 0;
+
+  if (isNewUser) {
+    // Nothing to summarise yet — everything below the fold would be zeros and
+    // an empty week chart, which reads as "the app is broken". Show a warm
+    // pointer back to the Home tab where they can take their first action.
+    return (
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.emptyContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <Text style={styles.emptyEmoji} accessibilityElementsHidden importantForAccessibility="no">
+          📈
+        </Text>
+        <Text style={styles.emptyTitle} accessibilityRole="header">
+          Nothing to chart yet
+        </Text>
+        <Text style={styles.emptyText}>
+          {`Complete today's challenge and your streak, weekly rhythm, and category breakdown will start showing up here.`}
+        </Text>
+      </ScrollView>
+    );
+  }
 
   return (
     <ScrollView
@@ -192,9 +223,9 @@ export const ProgressScreen: React.FC = () => {
           <Text style={[styles.heroValue, { color: Colors.streak }]}>{streak?.current ?? 0}</Text>
           <Text style={[styles.heroLabel, { color: Colors.streak }]}>streak 🔥</Text>
         </Card>
-        <Card style={[styles.heroCard, { backgroundColor: '#FFF8ED', borderWidth: 0 }]}>
-          <Text style={[styles.heroValue, { color: '#B07D00' }]}>{profile?.totalPoints ?? 0}</Text>
-          <Text style={[styles.heroLabel, { color: '#B07D00' }]}>XP ⭐</Text>
+        <Card style={[styles.heroCard, { backgroundColor: Colors.xpLight, borderWidth: 0 }]}>
+          <Text style={[styles.heroValue, { color: Colors.xp }]}>{profile?.totalPoints ?? 0}</Text>
+          <Text style={[styles.heroLabel, { color: Colors.xp }]}>XP ⭐</Text>
         </Card>
       </View>
 
@@ -205,11 +236,11 @@ export const ProgressScreen: React.FC = () => {
 
       {/* ── This week chart ────────────────────────────────────────── */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>{t('progress.week')}</Text>
-        <WeekBarChart completions={weekCompletions} />
-        <Text style={styles.weekSummary}>
-          {weekCompletions.length} / 7 days completed
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {t('progress.week')}
         </Text>
+        <WeekBarChart completions={weekCompletions} />
+        <Text style={styles.weekSummary}>{weekCompletions.length} / 7 days completed</Text>
       </Card>
 
       {/* ── Weekly AI narrative ───────────────────────────────────── */}
@@ -222,14 +253,18 @@ export const ProgressScreen: React.FC = () => {
 
       {/* ── 14-week history calendar ───────────────────────────────── */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>{t('progress.history')}</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {t('progress.history')}
+        </Text>
         <CompletionCalendar completions={allCompletions} />
       </Card>
 
       {/* ── Streak card ────────────────────────────────────────────── */}
       {streak && (
         <Card style={styles.section}>
-          <Text style={styles.sectionTitle}>{t('progress.streak')}</Text>
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            {t('progress.streak')}
+          </Text>
           <View style={styles.streakRow}>
             <View style={styles.streakStat}>
               <Text style={[styles.streakBig, { color: Colors.streak }]}>{streak.current}</Text>
@@ -257,7 +292,9 @@ export const ProgressScreen: React.FC = () => {
 
       {/* ── Category consistency ───────────────────────────────────── */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>{t('progress.categories')}</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {t('progress.categories')}
+        </Text>
         <View style={styles.catList}>
           {ALL_CATEGORIES.map((cat, i) => (
             <AnimatedCategoryBar
@@ -274,9 +311,11 @@ export const ProgressScreen: React.FC = () => {
       {/* ── Insights ──────────────────────────────────────────────── */}
       {insights.length > 0 && (
         <Card style={styles.section}>
-          <Text style={styles.sectionTitle}>{t('progress.insights')}</Text>
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            {t('progress.insights')}
+          </Text>
           <View style={styles.insightList}>
-            {insights.map(insight => (
+            {insights.map((insight) => (
               <View
                 key={insight.id}
                 style={[
@@ -295,33 +334,38 @@ export const ProgressScreen: React.FC = () => {
       )}
 
       {/* ── Achievements ──────────────────────────────────────────── */}
-      {achievementRecord && Object.entries(ACHIEVEMENT_GROUP_LABELS).map(([group, label]) => {
-        const groupAchievements = ACHIEVEMENTS.filter(a => a.group === group);
-        return (
-          <Card key={group} style={styles.section}>
-            <Text style={styles.sectionTitle}>{label}</Text>
-            <View style={styles.achievementList}>
-              {groupAchievements.map(def => (
-                <AchievementCard
-                  key={def.id}
-                  def={def}
-                  unlockedAt={achievementRecord.unlocked[def.id]}
-                />
-              ))}
-            </View>
-          </Card>
-        );
-      })}
+      {achievementRecord &&
+        Object.entries(ACHIEVEMENT_GROUP_LABELS).map(([group, label]) => {
+          const groupAchievements = ACHIEVEMENTS.filter((a) => a.group === group);
+          return (
+            <Card key={group} style={styles.section}>
+              <Text style={styles.sectionTitle} accessibilityRole="header">
+                {label}
+              </Text>
+              <View style={styles.achievementList}>
+                {groupAchievements.map((def) => (
+                  <AchievementCard
+                    key={def.id}
+                    def={def}
+                    unlockedAt={achievementRecord.unlocked[def.id]}
+                  />
+                ))}
+              </View>
+            </Card>
+          );
+        })}
 
       {/* ── Recent history ─────────────────────────────────────────── */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>{t('progress.recent')}</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {t('progress.recent')}
+        </Text>
         {allCompletions.length === 0 ? (
           <Text style={styles.empty}>{t('common.empty')}</Text>
         ) : (
           <View style={styles.historyList}>
             {allCompletions.slice(0, 10).map((completion, i) => {
-              const challenge = CHALLENGES.find(c => c.id === completion.challengeId);
+              const challenge = CHALLENGES.find((c) => c.id === completion.challengeId);
               if (!challenge) return null;
               const color = CategoryColors[challenge.category];
               const light = CategoryLightColors[challenge.category];
@@ -349,80 +393,103 @@ export const ProgressScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  content: { padding: 20, paddingBottom: 48, gap: 16 },
-
-  heroRow: { flexDirection: 'row', gap: 10 },
-  heroCard: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 20, padding: 12 },
-  heroValue: { fontSize: 28, fontWeight: '800', color: Colors.text, letterSpacing: -0.5 },
-  heroLabel: { fontSize: 12, color: Colors.textSecondary, fontWeight: '500', textAlign: 'center' },
-
-  section: { gap: 14 },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: Colors.text },
-
-  weekSummary: { fontSize: 13, color: Colors.textSecondary, textAlign: 'center' },
-
-  narrativeLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: Colors.primary,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-  },
-  narrativeText: {
-    fontSize: 14,
-    color: Colors.text,
-    lineHeight: 22,
-    fontStyle: 'italic',
-  },
-
-  streakRow: { flexDirection: 'row', alignItems: 'center' },
-  streakStat: { flex: 1, alignItems: 'center', gap: 4 },
-  streakDivider: { width: 1, height: 40, backgroundColor: Colors.border },
-  streakBig: { fontSize: 28, fontWeight: '800', color: Colors.text, letterSpacing: -0.5 },
-  streakStatLabel: { fontSize: 11, color: Colors.textSecondary, fontWeight: '500' },
-  graceChip: {
-    flexDirection: 'row',
+  achievementList: { gap: 10 },
+  catList: { gap: 14 },
+  container: { backgroundColor: Colors.background, flex: 1 },
+  content: { gap: 16, padding: 20, paddingBottom: 48 },
+  empty: { color: Colors.textSecondary, fontSize: 14, paddingVertical: 12, textAlign: 'center' },
+  emptyContent: {
     alignItems: 'center',
-    gap: 8,
+    flexGrow: 1,
+    gap: 10,
+    justifyContent: 'center',
+    padding: 32,
+  },
+
+  emptyEmoji: { fontSize: 56, marginBottom: 4 },
+  emptyText: {
+    color: Colors.textSecondary,
+    fontSize: 15,
+    lineHeight: 22,
+    maxWidth: 320,
+    paddingHorizontal: 8,
+    textAlign: 'center',
+  },
+  emptyTitle: {
+    color: Colors.text,
+    fontSize: 22,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+    textAlign: 'center',
+  },
+  graceChip: {
+    alignItems: 'center',
     borderRadius: 10,
+    flexDirection: 'row',
+    gap: 8,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
+
   graceIcon: { fontSize: 16 },
   graceLabel: { fontSize: 13, fontWeight: '600' },
 
-  catList: { gap: 14 },
+  heroCard: { alignItems: 'center', flex: 1, gap: 6, paddingVertical: 20, padding: 12 },
 
-  insightList: { gap: 10 },
+  heroLabel: { color: Colors.textSecondary, fontSize: 12, fontWeight: '500', textAlign: 'center' },
+  heroRow: { flexDirection: 'row', gap: 10 },
+
+  heroValue: { color: Colors.text, fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
+  historyDate: { color: Colors.textSecondary, fontSize: 12 },
+  historyEmoji: { fontSize: 20 },
+  historyIcon: {
+    alignItems: 'center',
+    borderRadius: 12,
+    flexShrink: 0,
+    height: 40,
+    justifyContent: 'center',
+    width: 40,
+  },
+  historyItem: { alignItems: 'center', flexDirection: 'row', gap: 12 },
+  historyList: { gap: 14 },
+  historyPts: { color: Colors.streak, flexShrink: 0, fontSize: 12, fontWeight: '700' },
+  historyText: { flex: 1, gap: 2 },
+
+  historyTitle: { color: Colors.text, fontSize: 14, fontWeight: '600' },
+
+  insightIcon: { fontSize: 20 },
   insightItem: {
-    flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 10,
     backgroundColor: Colors.cardAlt,
     borderRadius: 12,
+    flexDirection: 'row',
+    gap: 10,
     padding: 12,
   },
-  insightIcon: { fontSize: 20 },
-  insightText: { flex: 1, fontSize: 13, color: Colors.text, lineHeight: 20 },
+  insightList: { gap: 10 },
+  insightText: { color: Colors.text, flex: 1, fontSize: 13, lineHeight: 20 },
 
-  achievementList: { gap: 10 },
-
-  historyList: { gap: 14 },
-  historyItem: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  historyIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
+  narrativeLabel: {
+    color: Colors.primary,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
-  historyEmoji: { fontSize: 20 },
-  historyText: { flex: 1, gap: 2 },
-  historyTitle: { fontSize: 14, fontWeight: '600', color: Colors.text },
-  historyDate: { fontSize: 12, color: Colors.textSecondary },
-  historyPts: { fontSize: 12, color: Colors.streak, fontWeight: '700', flexShrink: 0 },
 
-  empty: { fontSize: 14, color: Colors.textSecondary, textAlign: 'center', paddingVertical: 12 },
+  narrativeText: {
+    color: Colors.text,
+    fontSize: 14,
+    fontStyle: 'italic',
+    lineHeight: 22,
+  },
+  section: { gap: 14 },
+  sectionTitle: { color: Colors.text, fontSize: 16, fontWeight: '700' },
+  streakBig: { color: Colors.text, fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
+  streakDivider: { backgroundColor: Colors.border, height: 40, width: 1 },
+  streakRow: { alignItems: 'center', flexDirection: 'row' },
+  streakStat: { alignItems: 'center', flex: 1, gap: 4 },
+  streakStatLabel: { color: Colors.textSecondary, fontSize: 11, fontWeight: '500' },
+
+  weekSummary: { color: Colors.textSecondary, fontSize: 13, textAlign: 'center' },
 });

@@ -20,9 +20,9 @@ const SkeletonLine: React.FC<SkeletonLineProps> = ({
   useEffect(() => {
     Animated.loop(
       Animated.sequence([
-        Animated.timing(shimmer, { toValue: 1,   duration: 800, useNativeDriver: true }),
+        Animated.timing(shimmer, { toValue: 1, duration: 800, useNativeDriver: true }),
         Animated.timing(shimmer, { toValue: 0.4, duration: 800, useNativeDriver: true }),
-      ])
+      ]),
     ).start();
   }, []);
 
@@ -55,7 +55,7 @@ export const ChallengeSkeleton: React.FC = () => (
     <SkeletonLine width="60%" height={22} borderRadius={11} style={styles.titleSecond} />
     {/* Description */}
     <SkeletonLine width="100%" height={14} style={styles.desc} />
-    <SkeletonLine width="80%"  height={14} borderRadius={7} />
+    <SkeletonLine width="80%" height={14} borderRadius={7} />
     {/* Pills */}
     <View style={styles.pillRow}>
       <SkeletonLine width={80} height={32} borderRadius={10} />
@@ -76,22 +76,22 @@ export const TextSkeleton: React.FC<{ lines?: number }> = ({ lines = 2 }) => (
 );
 
 const styles = StyleSheet.create({
+  btn: { marginTop: 4 },
   card: {
     backgroundColor: Colors.card,
-    borderRadius: 20,
-    padding: 20,
-    borderWidth: 1.5,
     borderColor: Colors.border,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    elevation: 3,
     gap: 12,
+    padding: 20,
     shadowColor: Colors.text,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
-    elevation: 3,
   },
-  emoji: { marginVertical: 4 },
-  titleSecond: { marginTop: -4 },
   desc: { marginTop: 4 },
+  emoji: { marginVertical: 4 },
   pillRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
-  btn: { marginTop: 4 },
+  titleSecond: { marginTop: -4 },
 });

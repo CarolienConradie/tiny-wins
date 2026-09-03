@@ -1,13 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Switch,
-  Alert,
-} from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Colors, CategoryColors } from '../constants/colors';
 import { useAuthStore } from '../store/authStore';
@@ -18,6 +10,7 @@ import { signOut, updateUserPreferences } from '../services/authService';
 import { deleteAllUserData, shareExport } from '../services/dataExportService';
 import { lightImpact, heavyImpact, selectionClick } from '../utils/haptics';
 import { useLanguage, LANGUAGES } from '../hooks/useLanguage';
+import { useTheme } from '../theme/ThemeContext';
 import {
   scheduleDailyReminder,
   cancelNotifications,
@@ -32,7 +25,13 @@ import { Button } from '../components/Button';
 import { COPY } from '../constants/microcopy';
 import { Category } from '../types';
 
-const ALL_CATEGORIES: Category[] = ['health', 'social', 'mindfulness', 'productivity', 'environment'];
+const ALL_CATEGORIES: Category[] = [
+  'health',
+  'social',
+  'mindfulness',
+  'productivity',
+  'environment',
+];
 
 const REMINDER_HOURS = [7, 8, 9, 12, 18, 20];
 
@@ -43,13 +42,13 @@ export const ProfileScreen: React.FC = () => {
   const { activeChapter } = useChapterStore();
   const activeChapterDef = activeChapter ? CHAPTER_MAP[activeChapter.chapterId] : null;
 
-  const [selectedCats,   setSelectedCats]   = useState<Category[]>(profile?.preferredCategories ?? []);
-  const [savingPrefs,    setSavingPrefs]     = useState(false);
-  const [prefsChanged,   setPrefsChanged]    = useState(false);
-  const [notifEnabled,   setNotifEnabled]    = useState(false);
-  const [notifHour,      setNotifHour]       = useState(DEFAULT_REMINDER_HOUR);
-  const [notifLoading,   setNotifLoading]    = useState(false);
-  const [permDenied,     setPermDenied]      = useState(false);
+  const [selectedCats, setSelectedCats] = useState<Category[]>(profile?.preferredCategories ?? []);
+  const [savingPrefs, setSavingPrefs] = useState(false);
+  const [prefsChanged, setPrefsChanged] = useState(false);
+  const [notifEnabled, setNotifEnabled] = useState(false);
+  const [notifHour, setNotifHour] = useState(DEFAULT_REMINDER_HOUR);
+  const [notifLoading, setNotifLoading] = useState(false);
+  const [permDenied, setPermDenied] = useState(false);
 
   // Load current notification state
   useEffect(() => {
@@ -69,7 +68,7 @@ export const ProfileScreen: React.FC = () => {
 
   const toggleCat = (cat: Category) => {
     const next = selectedCats.includes(cat)
-      ? selectedCats.filter(c => c !== cat)
+      ? selectedCats.filter((c) => c !== cat)
       : [...selectedCats, cat];
     setSelectedCats(next);
     setPrefsChanged(true);
@@ -147,37 +146,46 @@ export const ProfileScreen: React.FC = () => {
       'This will permanently delete all your data including challenge history, streaks, achievements, and friends. This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete everything', style: 'destructive', onPress: async () => {
-          try {
-            await deleteAllUserData(user.uid);
-            await signOut();
-            clearAuth();
-          } catch {
-            Alert.alert('Error', 'Could not delete account. Please try again.');
-          }
-        }},
-      ]
+        {
+          text: 'Delete everything',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteAllUserData(user.uid);
+              await signOut();
+              clearAuth();
+            } catch {
+              Alert.alert('Error', 'Could not delete account. Please try again.');
+            }
+          },
+        },
+      ],
     );
   };
 
   // ── Sign out ─────────────────────────────────────────────────────────────
 
   const handleSignOut = () => {
-    Alert.alert(
-      'Sign out',
-      'Are you sure you want to sign out?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Sign out',
-          style: 'destructive',
-          onPress: async () => { await signOut(); clearAuth(); },
+    Alert.alert('Sign out', 'Are you sure you want to sign out?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Sign out',
+        style: 'destructive',
+        onPress: async () => {
+          await signOut();
+          clearAuth();
         },
-      ]
-    );
+      },
+    ]);
   };
 
   const { lang, setLanguage } = useLanguage();
+  const { mode: themeMode, setMode: setThemeMode } = useTheme();
+  const themeOptions: Array<{ code: 'system' | 'light' | 'dark'; label: string; emoji: string }> = [
+    { code: 'system', label: 'System', emoji: '🌗' },
+    { code: 'light', label: 'Light', emoji: '☀️' },
+    { code: 'dark', label: 'Dark', emoji: '🌙' },
+  ];
   const initial = (profile?.displayName || user?.displayName || 'U')[0].toUpperCase();
 
   return (
@@ -219,10 +227,12 @@ export const ProfileScreen: React.FC = () => {
 
       {/* ── Focus areas ─────────────────────────────────────────────── */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>{COPY.profile.focusTitle}</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {COPY.profile.focusTitle}
+        </Text>
         <Text style={styles.sectionDesc}>{COPY.profile.focusDesc}</Text>
         <View style={styles.catGrid}>
-          {ALL_CATEGORIES.map(cat => (
+          {ALL_CATEGORIES.map((cat) => (
             <CategoryPill
               key={cat}
               category={cat}
@@ -231,9 +241,7 @@ export const ProfileScreen: React.FC = () => {
             />
           ))}
         </View>
-        {selectedCats.length === 0 && (
-          <Text style={styles.allHint}>{COPY.profile.allHint}</Text>
-        )}
+        {selectedCats.length === 0 && <Text style={styles.allHint}>{COPY.profile.allHint}</Text>}
         {prefsChanged && (
           <Button
             title={COPY.profile.saveCta}
@@ -249,7 +257,9 @@ export const ProfileScreen: React.FC = () => {
         <Card style={styles.chapterRow}>
           <Text style={styles.chapterRowEmoji}>👥</Text>
           <View style={styles.chapterRowText}>
-            <Text style={styles.sectionTitle}>Friends</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              Friends
+            </Text>
             <Text style={styles.sectionDesc}>Share streaks and cheer each other on</Text>
           </View>
           <Text style={styles.chapterRowChevron}>›</Text>
@@ -261,7 +271,9 @@ export const ProfileScreen: React.FC = () => {
         <Card style={styles.chapterRow}>
           <Text style={styles.chapterRowEmoji}>🧠</Text>
           <View style={styles.chapterRowText}>
-            <Text style={styles.sectionTitle}>Coach</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              Coach
+            </Text>
             <Text style={styles.sectionDesc}>Talk through habits, plans, and motivation</Text>
           </View>
           <Text style={styles.chapterRowChevron}>›</Text>
@@ -273,7 +285,9 @@ export const ProfileScreen: React.FC = () => {
         <Card style={styles.chapterRow}>
           <Text style={styles.chapterRowEmoji}>{activeChapterDef?.emoji ?? '🧭'}</Text>
           <View style={styles.chapterRowText}>
-            <Text style={styles.sectionTitle}>Life Chapters</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              Life Chapters
+            </Text>
             <Text style={styles.sectionDesc}>
               {activeChapterDef
                 ? `In progress · ${activeChapterDef.title}`
@@ -288,7 +302,9 @@ export const ProfileScreen: React.FC = () => {
       <Card style={styles.section}>
         <View style={styles.notifHeader}>
           <View style={styles.notifHeaderText}>
-            <Text style={styles.sectionTitle}>{COPY.profile.notificationsTitle}</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              {COPY.profile.notificationsTitle}
+            </Text>
             <Text style={styles.sectionDesc}>{COPY.profile.notificationsDesc}</Text>
           </View>
           <Switch
@@ -302,7 +318,7 @@ export const ProfileScreen: React.FC = () => {
 
         {notifEnabled && !permDenied && (
           <View style={styles.timeGrid}>
-            {REMINDER_HOURS.map(hour => {
+            {REMINDER_HOURS.map((hour) => {
               const selected = notifHour === hour;
               return (
                 <TouchableOpacity
@@ -329,14 +345,48 @@ export const ProfileScreen: React.FC = () => {
         )}
       </Card>
 
+      {/* ── Appearance ───────────────────────────────────────────────── */}
+      <Card style={styles.section}>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          Appearance
+        </Text>
+        <View style={styles.langGrid}>
+          {themeOptions.map((opt) => (
+            <TouchableOpacity
+              key={opt.code}
+              onPress={() => {
+                selectionClick();
+                setThemeMode(opt.code);
+              }}
+              style={[styles.langPill, themeMode === opt.code && styles.langPillActive]}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={`${opt.label} theme`}
+              accessibilityState={{ selected: themeMode === opt.code }}
+            >
+              <Text
+                style={[styles.langPillText, themeMode === opt.code && styles.langPillTextActive]}
+              >
+                {opt.emoji} {opt.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </Card>
+
       {/* ── Language ─────────────────────────────────────────────────── */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>Language</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          Language
+        </Text>
         <View style={styles.langGrid}>
-          {LANGUAGES.map(l => (
+          {LANGUAGES.map((l) => (
             <TouchableOpacity
               key={l.code}
-              onPress={() => { selectionClick(); setLanguage(l.code); }}
+              onPress={() => {
+                selectionClick();
+                setLanguage(l.code);
+              }}
               style={[styles.langPill, lang === l.code && styles.langPillActive]}
               activeOpacity={0.75}
               accessibilityRole="button"
@@ -353,7 +403,9 @@ export const ProfileScreen: React.FC = () => {
 
       {/* ── Data ─────────────────────────────────────────────────────── */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>Data</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          Data
+        </Text>
         <TouchableOpacity
           onPress={handleExportData}
           style={styles.dataRow}
@@ -387,7 +439,9 @@ export const ProfileScreen: React.FC = () => {
 
       {/* ── About ────────────────────────────────────────────────────── */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>{COPY.profile.aboutTitle}</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {COPY.profile.aboutTitle}
+        </Text>
         <Text style={styles.aboutText}>{COPY.profile.aboutText}</Text>
         <View style={styles.aboutRow}>
           <Text style={styles.version}>{COPY.profile.version}</Text>
@@ -397,7 +451,10 @@ export const ProfileScreen: React.FC = () => {
 
       {/* ── Sign out ─────────────────────────────────────────────────── */}
       <TouchableOpacity
-        onPress={() => { lightImpact(); handleSignOut(); }}
+        onPress={() => {
+          lightImpact();
+          handleSignOut();
+        }}
         style={styles.signOutBtn}
         accessibilityRole="button"
         accessibilityLabel="Sign out"
@@ -408,79 +465,80 @@ export const ProfileScreen: React.FC = () => {
   );
 };
 
+/* eslint-disable react-native/sort-styles -- historical grouping preserved for readability */
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  content: { padding: 20, paddingBottom: 48, gap: 16 },
+  container: { backgroundColor: Colors.background, flex: 1 },
+  content: { gap: 16, padding: 20, paddingBottom: 48 },
 
   profileCard: { gap: 20 },
-  avatarRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  avatarRow: { alignItems: 'center', flexDirection: 'row', gap: 16 },
   avatar: {
-    width: 60,
-    height: 60,
-    borderRadius: 20,
-    backgroundColor: Colors.primary,
     alignItems: 'center',
+    backgroundColor: Colors.primary,
+    borderRadius: 20,
+    height: 60,
     justifyContent: 'center',
+    width: 60,
   },
   avatarText: { color: Colors.white, fontSize: 24, fontWeight: '700' },
   profileInfo: { flex: 1, gap: 4 },
-  displayName: { fontSize: 20, fontWeight: '700', color: Colors.text },
-  email: { fontSize: 14, color: Colors.textSecondary },
+  displayName: { color: Colors.text, fontSize: 20, fontWeight: '700' },
+  email: { color: Colors.textSecondary, fontSize: 14 },
 
   statsRow: {
-    flexDirection: 'row',
     backgroundColor: Colors.cardAlt,
     borderRadius: 14,
+    flexDirection: 'row',
     padding: 16,
   },
-  stat: { flex: 1, alignItems: 'center', gap: 4 },
-  statDivider: { width: 1, backgroundColor: Colors.border, marginHorizontal: 8 },
-  statValue: { fontSize: 22, fontWeight: '700', color: Colors.text },
+  stat: { alignItems: 'center', flex: 1, gap: 4 },
+  statDivider: { backgroundColor: Colors.border, marginHorizontal: 8, width: 1 },
+  statValue: { color: Colors.text, fontSize: 22, fontWeight: '700' },
   statLabel: {
-    fontSize: 11,
     color: Colors.textSecondary,
+    fontSize: 11,
     fontWeight: '500',
-    textTransform: 'uppercase',
     letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
 
   section: { gap: 12 },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: Colors.text },
-  divider: { height: 1, backgroundColor: Colors.border, marginLeft: 0 },
-  chevron: { fontSize: 20, color: Colors.textLight, fontWeight: '300' },
+  sectionTitle: { color: Colors.text, fontSize: 16, fontWeight: '700' },
+  divider: { backgroundColor: Colors.border, height: 1, marginLeft: 0 },
+  chevron: { color: Colors.textLight, fontSize: 20, fontWeight: '300' },
 
-  chapterRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  chapterRow: { alignItems: 'center', flexDirection: 'row', gap: 14 },
   chapterRowEmoji: { fontSize: 28 },
   chapterRowText: { flex: 1, gap: 3 },
-  chapterRowChevron: { fontSize: 24, color: Colors.textLight, fontWeight: '300' },
-  sectionDesc: { fontSize: 14, color: Colors.textSecondary, lineHeight: 20 },
+  chapterRowChevron: { color: Colors.textLight, fontSize: 24, fontWeight: '300' },
+  sectionDesc: { color: Colors.textSecondary, fontSize: 14, lineHeight: 20 },
   catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  allHint: { fontSize: 13, color: Colors.textLight, fontStyle: 'italic' },
+  allHint: { color: Colors.textLight, fontSize: 13, fontStyle: 'italic' },
 
   // Notification section
   notifHeader: {
-    flexDirection: 'row',
     alignItems: 'flex-start',
-    justifyContent: 'space-between',
+    flexDirection: 'row',
     gap: 12,
+    justifyContent: 'space-between',
   },
   notifHeaderText: { flex: 1, gap: 4 },
   timeGrid: { gap: 8 },
   timePill: {
     backgroundColor: Colors.cardAlt,
+    borderColor: Colors.border,
     borderRadius: 10,
+    borderWidth: 1.5,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
   },
   timePillSelected: {
     backgroundColor: Colors.primary,
     borderColor: Colors.primary,
   },
   timePillText: {
-    fontSize: 14,
     color: Colors.textSecondary,
+    fontSize: 14,
     fontWeight: '500',
   },
   timePillTextSelected: {
@@ -488,50 +546,53 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   notifStatus: {
-    fontSize: 13,
     color: Colors.success,
+    fontSize: 13,
     fontWeight: '600',
   },
   permDeniedText: {
-    fontSize: 13,
     color: Colors.textLight,
-    lineHeight: 20,
+    fontSize: 13,
     fontStyle: 'italic',
+    lineHeight: 20,
   },
 
-  aboutText: { fontSize: 14, color: Colors.textSecondary, lineHeight: 22 },
-  aboutRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  version: { fontSize: 13, color: Colors.textLight },
-  heart: { fontSize: 13, color: Colors.textSecondary },
+  aboutText: { color: Colors.textSecondary, fontSize: 14, lineHeight: 22 },
+  aboutRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+  version: { color: Colors.textLight, fontSize: 13 },
+  heart: { color: Colors.textSecondary, fontSize: 13 },
 
-  signOutBtn: { alignItems: 'center', paddingVertical: 16, marginTop: 4 },
-  signOutText: { fontSize: 15, color: Colors.textSecondary, fontWeight: '600' },
+  signOutBtn: { alignItems: 'center', marginTop: 4, paddingVertical: 16 },
+  signOutText: { color: Colors.textSecondary, fontSize: 15, fontWeight: '600' },
 
   dataRow: {
-    flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 12,
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+    paddingVertical: 12,
   },
   dataRowEmoji: { fontSize: 22 },
   dataRowText: { flex: 1, gap: 2 },
-  dataRowLabel: { fontSize: 15, fontWeight: '600', color: Colors.text },
-  dataRowDesc: { fontSize: 13, color: Colors.textSecondary },
+  dataRowLabel: { color: Colors.text, fontSize: 15, fontWeight: '600' },
+  dataRowDesc: { color: Colors.textSecondary, fontSize: 13 },
 
   langGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   langPill: {
     backgroundColor: Colors.cardAlt,
+    borderColor: Colors.border,
     borderRadius: 100,
+    borderWidth: 1.5,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
   },
   langPillActive: {
     backgroundColor: Colors.primary,
     borderColor: Colors.primary,
   },
   langPillText: {
+    color: Colors.textSecondary,
     fontSize: 14,
     fontWeight: '600',
-    color: Colors.textSecondary,
   },
   langPillTextActive: {
     color: Colors.white,

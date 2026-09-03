@@ -36,9 +36,7 @@ const SettingRow: React.FC<SettingRowProps> = ({ icon, label, description, onPre
       {description && <Text style={styles.settingDesc}>{description}</Text>}
     </View>
     {right && <View style={styles.settingRight}>{right}</View>}
-    {onPress && !right && (
-      <Text style={styles.chevron}>›</Text>
-    )}
+    {onPress && !right && <Text style={styles.chevron}>›</Text>}
   </TouchableOpacity>
 );
 
@@ -48,8 +46,8 @@ export const SettingsScreen: React.FC = () => {
   const [morningReminder, setMorningReminder] = useState(false);
   const [gentleMode, setGentleMode] = useState(true);
 
-  const toggle = (setter: React.Dispatch<React.SetStateAction<boolean>>, label: string) =>
-    (val: boolean) => {
+  const toggle =
+    (setter: React.Dispatch<React.SetStateAction<boolean>>, label: string) => (val: boolean) => {
       setter(val);
     };
 
@@ -61,7 +59,9 @@ export const SettingsScreen: React.FC = () => {
     >
       {/* Notifications */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>Notifications</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          Notifications
+        </Text>
         <SettingRow
           icon="🔔"
           label="Daily reminder"
@@ -93,7 +93,9 @@ export const SettingsScreen: React.FC = () => {
 
       {/* Experience */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>Experience</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          Experience
+        </Text>
         <SettingRow
           icon="🌿"
           label="Gentle mode"
@@ -108,16 +110,14 @@ export const SettingsScreen: React.FC = () => {
           }
         />
         <View style={styles.divider} />
-        <SettingRow
-          icon="🎨"
-          label="Theme"
-          description="Warm neutral (default)"
-        />
+        <SettingRow icon="🎨" label="Theme" description="Warm neutral (default)" />
       </Card>
 
       {/* Support */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>Support</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          Support
+        </Text>
         <SettingRow
           icon="📧"
           label="Send feedback"
@@ -139,12 +139,16 @@ export const SettingsScreen: React.FC = () => {
 
       {/* Data */}
       <Card style={styles.section}>
-        <Text style={styles.sectionTitle}>Data</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          Data
+        </Text>
         <SettingRow
           icon="📦"
           label="Export my data"
           description="Get a copy of all your challenge history."
-          onPress={() => Alert.alert('Coming soon', 'Data export will be available in a future update.')}
+          onPress={() =>
+            Alert.alert('Coming soon', 'Data export will be available in a future update.')
+          }
         />
         <View style={styles.divider} />
         <SettingRow
@@ -158,7 +162,7 @@ export const SettingsScreen: React.FC = () => {
               [
                 { text: 'Cancel', style: 'cancel' },
                 { text: 'Delete', style: 'destructive', onPress: () => {} },
-              ]
+              ],
             )
           }
         />
@@ -170,50 +174,50 @@ export const SettingsScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  content: { padding: 20, paddingBottom: 48, gap: 16 },
+  chevron: { color: Colors.textLight, fontSize: 20, fontWeight: '300' },
+  container: { backgroundColor: Colors.background, flex: 1 },
 
-  section: { gap: 4, padding: 16 },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.textSecondary,
-    textTransform: 'uppercase',
-    letterSpacing: 0.7,
-    marginBottom: 8,
-  },
-
-  settingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-    gap: 12,
-  },
-  settingIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: Colors.cardAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  settingIconText: { fontSize: 18 },
-  settingContent: { flex: 1, gap: 2 },
-  settingLabel: { fontSize: 15, fontWeight: '600', color: Colors.text },
-  settingDesc: { fontSize: 13, color: Colors.textSecondary, lineHeight: 18 },
-  settingRight: { marginLeft: 8 },
-  chevron: { fontSize: 20, color: Colors.textLight, fontWeight: '300' },
-
+  content: { gap: 16, padding: 20, paddingBottom: 48 },
   divider: {
-    height: 1,
     backgroundColor: Colors.border,
+    height: 1,
     marginLeft: 48,
   },
 
   footer: {
-    textAlign: 'center',
-    fontSize: 13,
     color: Colors.textLight,
+    fontSize: 13,
     paddingVertical: 8,
+    textAlign: 'center',
+  },
+  section: { gap: 4, padding: 16 },
+  sectionTitle: {
+    color: Colors.textSecondary,
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 0.7,
+    marginBottom: 8,
+    textTransform: 'uppercase',
+  },
+  settingContent: { flex: 1, gap: 2 },
+  settingDesc: { color: Colors.textSecondary, fontSize: 13, lineHeight: 18 },
+  settingIcon: {
+    alignItems: 'center',
+    backgroundColor: Colors.cardAlt,
+    borderRadius: 10,
+    height: 36,
+    justifyContent: 'center',
+    width: 36,
+  },
+  settingIconText: { fontSize: 18 },
+  settingLabel: { color: Colors.text, fontSize: 15, fontWeight: '600' },
+
+  settingRight: { marginLeft: 8 },
+
+  settingRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+    paddingVertical: 10,
   },
 });

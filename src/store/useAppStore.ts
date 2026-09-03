@@ -3,8 +3,14 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { shallow } from 'zustand/shallow';
 import {
-  Challenge, CompletedChallenge, PointsAward, StreakRecord,
-  UserProfile, Category, ActiveChapter, CoachMessage,
+  Challenge,
+  CompletedChallenge,
+  PointsAward,
+  StreakRecord,
+  UserProfile,
+  Category,
+  ActiveChapter,
+  CoachMessage,
 } from '../types';
 
 // ─── Auth Slice ────────────────────────────────────────────────────────────
@@ -74,41 +80,66 @@ interface CoachSlice {
 
 // ─── Combined Store ────────────────────────────────────────────────────────
 
-export type AppStore = AuthSlice & ChallengeSlice & ChapterSlice & CoachSlice & {
-  _hasHydrated: boolean;
-  setHydrated: () => void;
-};
+export type AppStore = AuthSlice &
+  ChallengeSlice &
+  ChapterSlice &
+  CoachSlice & {
+    _hasHydrated: boolean;
+    setHydrated: () => void;
+  };
 
 const initialAuth: AuthSlice = {
-  user: null, profile: null, isLoading: false,
-  isAuthenticated: false, hasCompletedOnboarding: false,
-  setUser: () => {}, setProfile: () => {}, setLoading: () => {},
-  updatePreferences: () => {}, addPoints: () => {},
-  incrementCompleted: () => {}, signOut: () => {}, completeOnboarding: () => {},
+  user: null,
+  profile: null,
+  isLoading: false,
+  isAuthenticated: false,
+  hasCompletedOnboarding: false,
+  setUser: () => {},
+  setProfile: () => {},
+  setLoading: () => {},
+  updatePreferences: () => {},
+  addPoints: () => {},
+  incrementCompleted: () => {},
+  signOut: () => {},
+  completeOnboarding: () => {},
 };
 
 const initialChallenge: ChallengeSlice = {
-  todayChallenge: null, todayCompletion: null,
-  weekCompletions: [], allCompletions: [],
-  streak: null, lastPointsAward: null,
+  todayChallenge: null,
+  todayCompletion: null,
+  weekCompletions: [],
+  allCompletions: [],
+  streak: null,
+  lastPointsAward: null,
   swapUsedDate: null,
-  aiCoachingMessage: null, aiCoachingDate: null,
-  weeklyNarrative: null, weeklyNarrativeDate: null,
-  setTodayChallenge: () => {}, setTodayCompletion: () => {},
-  setWeekCompletions: () => {}, setAllCompletions: () => {},
-  setStreak: () => {}, markCompleted: () => {},
-  markSwapUsed: () => {}, setAiCoachingMessage: () => {},
-  setWeeklyNarrative: () => {}, setLastPointsAward: () => {},
+  aiCoachingMessage: null,
+  aiCoachingDate: null,
+  weeklyNarrative: null,
+  weeklyNarrativeDate: null,
+  setTodayChallenge: () => {},
+  setTodayCompletion: () => {},
+  setWeekCompletions: () => {},
+  setAllCompletions: () => {},
+  setStreak: () => {},
+  markCompleted: () => {},
+  markSwapUsed: () => {},
+  setAiCoachingMessage: () => {},
+  setWeeklyNarrative: () => {},
+  setLastPointsAward: () => {},
 };
 
 const initialChapter: ChapterSlice = {
-  activeChapter: null, completedChapterIds: [],
-  startChapter: () => {}, endChapter: () => {}, completeChapter: () => {},
+  activeChapter: null,
+  completedChapterIds: [],
+  startChapter: () => {},
+  endChapter: () => {},
+  completeChapter: () => {},
 };
 
 const initialCoach: CoachSlice = {
   messages: [],
-  addMessage: () => {}, clearMessages: () => {},
+  addMessage: () => {},
+  clearMessages: () => {},
 };
 
 export const useAppStore = create<AppStore>()(
@@ -126,8 +157,8 @@ export const useAppStore = create<AppStore>()(
       setProfile: (profile) =>
         set((state) => ({
           profile,
-          hasCompletedOnboarding: state.hasCompletedOnboarding
-            || (!!profile && profile.preferredCategories.length > 0),
+          hasCompletedOnboarding:
+            state.hasCompletedOnboarding || (!!profile && profile.preferredCategories.length > 0),
         })),
       setLoading: (isLoading) => set({ isLoading }),
       updatePreferences: (preferredCategories) =>
@@ -146,7 +177,31 @@ export const useAppStore = create<AppStore>()(
             ? { ...s.profile, totalCompleted: (s.profile.totalCompleted ?? 0) + 1 }
             : s.profile,
         })),
-      signOut: () => set({ user: null, profile: null, isAuthenticated: false }),
+      // Sign-out clears every user-scoped slice, not just auth. Otherwise a
+      // demo user who signs out and then signs in again (or the next real
+      // account on the same device) inherits the previous user's streak,
+      // completions, chapter progress and coach messages from persisted state.
+      signOut: () =>
+        set({
+          user: null,
+          profile: null,
+          isAuthenticated: false,
+          hasCompletedOnboarding: false,
+          todayChallenge: null,
+          todayCompletion: null,
+          weekCompletions: [],
+          allCompletions: [],
+          streak: null,
+          lastPointsAward: null,
+          swapUsedDate: null,
+          aiCoachingMessage: null,
+          aiCoachingDate: null,
+          weeklyNarrative: null,
+          weeklyNarrativeDate: null,
+          activeChapter: null,
+          completedChapterIds: [],
+          messages: [],
+        }),
       completeOnboarding: () => set({ hasCompletedOnboarding: true }),
 
       // Challenge actions
@@ -165,16 +220,18 @@ export const useAppStore = create<AppStore>()(
                 current: award.newStreak,
                 longest: Math.max(state.streak.longest, award.newStreak),
                 lastCompletedDate: completion.date,
-                totalDays: state.streak.totalDays + (state.streak.lastCompletedDate === completion.date ? 0 : 1),
+                totalDays:
+                  state.streak.totalDays +
+                  (state.streak.lastCompletedDate === completion.date ? 0 : 1),
               }
             : null,
           weekCompletions: [
             completion,
-            ...state.weekCompletions.filter(c => c.date !== completion.date),
+            ...state.weekCompletions.filter((c) => c.date !== completion.date),
           ],
           allCompletions: [
             completion,
-            ...state.allCompletions.filter(c => c.date !== completion.date),
+            ...state.allCompletions.filter((c) => c.date !== completion.date),
           ],
         })),
       markSwapUsed: (swapUsedDate) => set({ swapUsedDate }),
@@ -185,8 +242,7 @@ export const useAppStore = create<AppStore>()(
       setLastPointsAward: (lastPointsAward) => set({ lastPointsAward }),
 
       // Chapter actions
-      startChapter: (chapterId, startDate) =>
-        set({ activeChapter: { chapterId, startDate } }),
+      startChapter: (chapterId, startDate) => set({ activeChapter: { chapterId, startDate } }),
       endChapter: () => set({ activeChapter: null }),
       completeChapter: (chapterId) =>
         set((s) => ({
@@ -196,8 +252,7 @@ export const useAppStore = create<AppStore>()(
         })),
 
       // Coach actions
-      addMessage: (msg) =>
-        set((s) => ({ messages: [...s.messages, msg] })),
+      addMessage: (msg) => set((s) => ({ messages: [...s.messages, msg] })),
       clearMessages: () => set({ messages: [] }),
     }),
     {
@@ -229,8 +284,8 @@ export const useAppStore = create<AppStore>()(
           state.setHydrated();
         }
       },
-    }
-  )
+    },
+  ),
 );
 
 // Re-export shallow for selective subscriptions
