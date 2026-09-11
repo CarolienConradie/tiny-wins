@@ -4,10 +4,10 @@
 
 **A production-grade daily challenge app** built with React Native + Expo that helps users build better habits through one small, consistent action per day. Features a weighted-pool challenge engine, adaptive difficulty, streak tracking with grace days, XP progression, AI coaching, and social features — all running on Firebase.
 
-[![CI](https://github.com/your-username/tiny-wins/actions/workflows/ci.yml/badge.svg)](https://github.com/your-username/tiny-wins/actions/workflows/ci.yml)
-[![Test Coverage](https://img.shields.io/badge/coverage-73%25-brightgreen)](#)
-[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/your-username/tiny-wins/pulls)
+[![CI](https://github.com/CarolienConradie/tiny-wins/actions/workflows/ci.yml/badge.svg)](https://github.com/CarolienConradie/tiny-wins/actions/workflows/ci.yml)
+[![Test Coverage](https://img.shields.io/badge/coverage-71%25-brightgreen)](#)
+[![License](https://img.shields.io/badge/license-All_rights_reserved-orange)](LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/CarolienConradie/tiny-wins/pulls)
 [![Expo](https://img.shields.io/badge/Expo-54-blueviolet)](https://expo.dev)
 
 ---
@@ -163,8 +163,8 @@ docs/adr/             # Architecture Decision Records
 
 ## Testing Strategy
 
-- **97 unit tests** across 12 test suites
-- **73% line coverage** on critical services
+- **120 unit tests** across 15 test suites
+- **71% line coverage** on critical services
 - **Key test areas:** challenge engine (weighted pool, anti-repeat, deterministic seed), streak service (grace days, milestones), achievement service (condition checking), auth flows, friend operations, demo mode data generation
 - **E2E:** Playwright on web build (configured in `.github/workflows/e2e.yml`)
 - **Pre-commit:** eslint --fix + prettier --write + tsc --noEmit
@@ -193,6 +193,6 @@ This project demonstrates:
 
 - **Full-stack mobile development** — React Native + Firebase + Cloud Functions
 - **System design thinking** — weighted pool algorithm, adaptive difficulty, repository pattern
-- **Production engineering** — CI/CD, code quality tooling, 73% test coverage, error handling
+- **Production engineering** — CI/CD, code quality tooling, 71% test coverage, error handling
 - **UX craftsmanship** — haptic feedback, sequenced animations, dark mode, accessibility
 - **Security awareness** — BFF pattern for API keys, Firestore security rules, input sanitization
