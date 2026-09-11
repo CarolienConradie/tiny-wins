@@ -40,6 +40,9 @@ yarn-error.*
 # firebase hosting cache
 .firebase/
 
+# test output
+coverage/
+
 # typescript
 *.tsbuildinfo
 
