@@ -116,9 +116,15 @@ Scan the QR code with Expo Go, then sign in with `demo@example.com` / `password`
 
 ```bash
 cp .env.example .env
-# Fill in your Firebase project values
+# Fill in your Firebase project values (and, for real AI coaching, EXPO_PUBLIC_ANTHROPIC_API_KEY)
 npx expo start --clear
 ```
+
+> ⚠️ `EXPO_PUBLIC_ANTHROPIC_API_KEY` is bundled into the client app, so it is
+> visible to anyone who inspects the build. Without it, all AI features fall
+> back to a built-in fake provider with curated responses. Before any public
+> release, move AI calls behind the Cloud Functions BFF (`functions/`) and keep
+> the key server-side.
 
 ---
 
