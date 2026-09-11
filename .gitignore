@@ -34,7 +34,9 @@ yarn-error.*
 .env
 .env*.local
 
-# local dev tooling
+# IDE / AI tooling
+.vscode/
+.idea/
 .claude/
 
 # firebase hosting cache
