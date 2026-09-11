@@ -189,7 +189,7 @@ docs/adr/             # Architecture Decision Records
 
 ## License
 
-All rights reserved. See [LICENSE](LICENSE) for details.
+All rights reserved (viewing only). See [LICENSE](LICENSE) for details.
 
 ---
 
