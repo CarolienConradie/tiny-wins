@@ -1,4 +1,4 @@
-# TinyWins 🌱
+# TinyWins
 
 > _Small steps, big life._
 
