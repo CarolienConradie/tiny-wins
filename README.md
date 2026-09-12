@@ -7,7 +7,6 @@
 [![CI](https://github.com/CarolienConradie/tiny-wins/actions/workflows/ci.yml/badge.svg)](https://github.com/CarolienConradie/tiny-wins/actions/workflows/ci.yml)
 [![Test Coverage](https://img.shields.io/badge/coverage-71%25-brightgreen)](https://github.com/CarolienConradie/tiny-wins/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-All_rights_reserved-orange.svg)](LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/CarolienConradie/tiny-wins/pulls)
 [![Expo](https://img.shields.io/badge/Expo-54-blueviolet)](https://expo.dev)
 
 ---
