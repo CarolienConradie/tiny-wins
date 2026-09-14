@@ -92,7 +92,7 @@ _(Demo mode loads 55 days of seeded challenge history, a 12-day streak, and an a
 | **Navigation**   | React Navigation v7               | Industry standard for RN. Native stack + bottom tabs + modal presentations          |
 | **Backend**      | Firebase Auth + Firestore         | Zero-ops backend. Firestore real-time sync + security rules = instant API           |
 | **AI**           | Anthropic Claude                  | Best-in-class for thoughtful, unhurried conversation. Fits the app's tone perfectly |
-| **Testing**      | Jest + ts-jest + Playwright       | Unit tests for critical paths, E2E for user flows                                   |
+| **Testing**      | Jest + ts-jest                    | Unit tests for the critical paths; no end-to-end suite yet                          |
 | **CI/CD**        | GitHub Actions + Firebase Hosting | Auto-deploy web to Firebase on main merge. TypeScript + lint + test gate every PR   |
 | **Code Quality** | ESLint + Prettier + Husky         | Enforced on every commit. `eslint --fix` + `prettier --write` in pre-commit hook    |
 
@@ -103,7 +103,7 @@ _(Demo mode loads 55 days of seeded challenge history, a 12-day streak, and an a
 ### Quick Start (Demo Mode)
 
 ```bash
-git clone https://github.com/your-username/tiny-wins.git
+git clone https://github.com/CarolienConradie/tiny-wins.git
 cd tiny-wins
 npm install --legacy-peer-deps
 npx expo start --clear
@@ -146,7 +146,7 @@ src/
 functions/            # Firebase Cloud Functions (BFF for AI proxy + push notifications)
 docs/adr/             # Architecture Decision Records
 
-.github/workflows/    # CI, deploy, and E2E workflows
+.github/workflows/    # CI and deploy workflows
 ```
 
 ---
@@ -171,7 +171,7 @@ docs/adr/             # Architecture Decision Records
 - **120 unit tests** across 15 test suites
 - **71% line coverage** on critical services
 - **Key test areas:** challenge engine (weighted pool, anti-repeat, deterministic seed), streak service (grace days, milestones), achievement service (condition checking), auth flows, friend operations, demo mode data generation
-- **E2E:** Playwright on web build (configured in `.github/workflows/e2e.yml`)
+- **E2E:** none yet — `playwright` is installed, but there are no specs, so no workflow runs it
 - **Pre-commit:** eslint --fix + prettier --write + tsc --noEmit
 
 ---
