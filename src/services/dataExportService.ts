@@ -1,4 +1,4 @@
-import { doc, getDoc, collection, getDocs, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, getDocs, deleteDoc, query, where } from 'firebase/firestore';
 import { db } from './firebase';
 import { isDemoUid, isFirebaseConfigured } from './demoMode';
 
@@ -30,17 +30,21 @@ export const exportUserData = async (uid: string): Promise<ExportData> => {
     getDoc(doc(db, 'preferences', uid)),
   ]);
 
-  const historySnap = await getDocs(collection(db, 'challengeHistory'));
+  const historySnap = await getDocs(
+    query(collection(db, 'challengeHistory'), where('uid', '==', uid)),
+  );
   const completions = historySnap.docs
-    .filter(d => (d.data() as any).uid === uid)
-    .map(d => ({ id: d.id, ...d.data() }));
+    .filter((d) => (d.data() as any).uid === uid)
+    .map((d) => ({ id: d.id, ...d.data() }));
 
   return {
     exportedAt: new Date().toISOString(),
     profile: profileSnap.exists() ? { id: profileSnap.id, ...profileSnap.data() } : null,
     completions,
     streak: streakSnap.exists() ? { id: streakSnap.id, ...streakSnap.data() } : null,
-    achievements: achievementSnap.exists() ? { id: achievementSnap.id, ...achievementSnap.data() } : null,
+    achievements: achievementSnap.exists()
+      ? { id: achievementSnap.id, ...achievementSnap.data() }
+      : null,
     preferences: prefsSnap.exists() ? { id: prefsSnap.id, ...prefsSnap.data() } : null,
   };
 };
@@ -48,18 +52,18 @@ export const exportUserData = async (uid: string): Promise<ExportData> => {
 export const deleteAllUserData = async (uid: string): Promise<void> => {
   if (isDemoUid(uid) || !isFirebaseConfigured()) return;
 
-  const collections = [
-    'challengeHistory',
-  ];
+  const collections = ['challengeHistory'];
 
   for (const col of collections) {
-    const snap = await getDocs(collection(db, col));
-    const toDelete = snap.docs.filter(d => (d.data() as any).uid === uid);
-    await Promise.all(toDelete.map(d => deleteDoc(d.ref)));
+    // Must scope the query to the owner or the read is rejected outright —
+    // challengeHistory reads are `uid == request.auth.uid` in the rules.
+    const snap = await getDocs(query(collection(db, col), where('uid', '==', uid)));
+    const toDelete = snap.docs.filter((d) => (d.data() as any).uid === uid);
+    await Promise.all(toDelete.map((d) => deleteDoc(d.ref)));
   }
 
   const friendSnap = await getDocs(collection(db, 'users', uid, 'friends'));
-  await Promise.all(friendSnap.docs.map(d => deleteDoc(d.ref)));
+  await Promise.all(friendSnap.docs.map((d) => deleteDoc(d.ref)));
 
   await Promise.all([
     deleteDoc(doc(db, 'users', uid)),

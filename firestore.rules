@@ -38,8 +38,15 @@ service cloud.firestore {
       // intentionally does not use. Accept the trade-off — this app has no
       // leaderboards and the display is purely personal-motivation, so
       // inflated scores hurt only the person who cheats themselves.
+      // NOTE: the field whitelist is checked on `diff().affectedKeys()`
+      // (the keys the update actually changes), not `keys()` (all keys in
+      // the merged doc). A `keys().hasOnly([...])` check is subtly broken
+      // as soon as the stored doc carries the `uid` key — which this create
+      // rule requires — so every update would evaluate to false. The diff
+      // form is the canonical pattern and keeps `uid`/`email` immutable.
       allow update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['displayName', 'preferredCategories', 'totalCompleted', 'totalPoints', 'friendCode', 'pushToken', 'notificationsEnabled']);
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'preferredCategories', 'totalCompleted', 'totalPoints', 'friendCode', 'pushToken', 'notificationsEnabled']);
       allow delete: if isOwner(uid);
 
       match /friends/{friendUid} {
@@ -86,13 +93,14 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasAll(['uid', 'date', 'challengeId', 'completedAt']);
-      allow update: if false;
-      // History is append-only. The previous rule referenced `uid` which
-      // wasn't a match-path variable in this scope — it evaluated to null
-      // and denied everything anyway. Explicitly deny to make that intent
-      // obvious. If a user wants their data gone, use the account-delete
-      // flow which clears their entire subtree via an admin path.
-      allow delete: if false;
+      // History is append-only for other people, but the owner may erase
+      // their own rows via the account-delete flow. The previous remark
+      // claimed that flow runs through an "admin path" — there is no such
+      // path on the free tier (that would need a Cloud Function on the
+      // Blaze plan), so client-side account deletion always threw
+      // PERMISSION_DENIED. Owner-scoped delete fixes real account erasure
+      // while keeping everyone else's history read-only.
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
     // ── Preferences ───────────────────────────────────────────────────
