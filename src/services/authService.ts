@@ -18,6 +18,7 @@ import {
   DEMO_PROFILE,
 } from './demoMode';
 import { useAppStore } from '../store/useAppStore';
+import { captureError } from './errorReporting';
 
 export const signUp = async (
   email: string,
@@ -45,7 +46,17 @@ export const signUp = async (
     totalPoints: 0,
   };
 
-  await setDoc(doc(db, 'users', credential.user.uid), profile);
+  // The account now exists in Firebase Auth, so this write must not be able to
+  // fail the sign-up: throwing here surfaced "Sign up failed" for an account
+  // that had in fact been created, and every retry then hit
+  // "email-already-in-use" with no way forward. The auth listener backfills a
+  // minimal profile when the doc is missing, so a failed write degrades to a
+  // blank profile rather than a dead end.
+  try {
+    await setDoc(doc(db, 'users', credential.user.uid), profile);
+  } catch (e) {
+    captureError(e, { stage: 'signUp:writeProfile', uid: credential.user.uid });
+  }
   return credential.user;
 };
 

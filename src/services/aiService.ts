@@ -1,9 +1,11 @@
-// Runtime dep is dynamic-imported below — @anthropic-ai/sdk is ~200 kB
-// gzipped and only needed on Home (for the daily coaching message) and Coach
-// (for chat replies), never on Login / Signup / cold-boot. Keeping the type
-// import here means the compiler still checks call sites without pulling
-// the SDK into the initial JS bundle.
-import type Anthropic from '@anthropic-ai/sdk';
+// Talks to the Messages API over plain fetch rather than @anthropic-ai/sdk.
+//
+// The SDK is a Node library: its credential chain imports `node:fs`, which
+// Metro cannot resolve for a native target, so the whole iOS/Android bundle
+// failed with "Unable to resolve module node:fs". A dynamic `import()` did not
+// help — Metro has no code splitting, so it pulls a dynamic import into the
+// same bundle eagerly. One POST to one endpoint needs no SDK, and fetch is
+// identical on web and native.
 import {
   Challenge,
   CoachContext,
@@ -53,48 +55,87 @@ function pick(arr: string[]): string {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
-// ── Client factory ────────────────────────────────────────────────────────
+// ── Messages API over fetch ───────────────────────────────────────────────
 
-let clientPromise: Promise<Anthropic> | null = null;
+const API_URL = 'https://api.anthropic.com/v1/messages';
+const MODEL = 'claude-opus-5-5';
+const ANTHROPIC_VERSION = '2023-06-01';
 
-function createClient(): Promise<Anthropic> | null {
-  if (!apiKey) return null;
-  if (clientPromise) return clientPromise;
-  clientPromise = import('@anthropic-ai/sdk').then(
-    (mod) =>
-      new mod.default({
-        apiKey,
-        dangerouslyAllowBrowser: true,
-      }),
-  );
-  return clientPromise;
+// A phone drops off wifi mid-request all the time; without a deadline the
+// promise just never settles and the caller's spinner spins forever.
+const REQUEST_TIMEOUT_MS = 30_000;
+
+/** The slice of the Messages API response this module reads. */
+interface MessagesResponse {
+  content?: Array<{ type: string; text?: string }>;
+  stop_reason?: string;
 }
 
-/** Concatenate all text blocks from a response, ignoring non-text (e.g. thinking) blocks. */
-function extractText(response: Anthropic.Message): string | null {
-  const text = response.content
-    .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-    .map((b) => b.text)
+interface ClaudeRequest {
+  prompt?: string;
+  system?: string;
+  messages?: Array<{ role: 'user' | 'assistant'; content: string }>;
+  maxTokens: number;
+}
+
+/** Concatenate all text blocks, ignoring non-text (e.g. thinking) blocks. */
+function extractText(response: MessagesResponse): string | null {
+  const text = (response.content ?? [])
+    .filter((b) => b.type === 'text')
+    .map((b) => b.text ?? '')
     .join('')
     .trim();
   return text.length > 0 ? text : null;
 }
 
-async function callClaude(prompt: string, maxTokens: number): Promise<string | null> {
-  const clientP = createClient();
-  if (!clientP) return null;
+async function callClaude(req: ClaudeRequest): Promise<string | null> {
+  if (!apiKey) return null;
+
+  const messages = req.messages ?? [{ role: 'user' as const, content: req.prompt ?? '' }];
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
-    const client = await clientP;
-    const response = await client.messages.create({
-      model: 'claude-opus-4-8',
-      max_tokens: maxTokens,
-      messages: [{ role: 'user', content: prompt }],
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': ANTHROPIC_VERSION,
+        // Required when the caller is a browser origin, which the web build is.
+        // Ignored on native, where there is no CORS preflight.
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: req.maxTokens,
+        // Thinking is always on for this model and its tokens count against
+        // max_tokens, so these ceilings are far above the few dozen tokens of
+        // prose we actually want back — too low and the budget is spent before
+        // the first text block, which reads as an empty response. Low effort
+        // keeps the reasoning (and the latency) short for what are one- or
+        // two-sentence writing tasks.
+        output_config: { effort: 'low' },
+        ...(req.system ? { system: req.system } : {}),
+        messages,
+      }),
     });
-    return extractText(response);
+
+    if (!res.ok) {
+      console.warn('[aiService] Claude API error:', res.status, await res.text());
+      return null;
+    }
+
+    const body = (await res.json()) as MessagesResponse;
+    // A safety decline returns HTTP 200 with no text, so check before reading.
+    if (body.stop_reason === 'refusal') return null;
+    return extractText(body);
   } catch (err) {
     console.warn('[aiService] Claude API error:', err);
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -113,14 +154,14 @@ export async function getDailyCoachingMessage(
     streak?.current && streak.current > 1 ? ` They're on a ${streak.current}-day streak.` : '';
   const hardLine = challenge.difficulty === 'hard' ? ' This is a harder challenge for them.' : '';
 
-  const result = await callClaude(
-    `Write a brief, warm 1-2 sentence motivational message for someone about to do their daily micro-habit challenge.
+  const result = await callClaude({
+    prompt: `Write a brief, warm 1-2 sentence motivational message for someone about to do their daily micro-habit challenge.
 
 Challenge: "${challenge.title}" — ${challenge.description} (${challenge.category}, ${challenge.duration ?? 'a few minutes'})${hardLine}${streakLine}
 
 Rules: Write ONLY the message — no intro, no quotes, no labels. Be specific to the challenge. Avoid opening with "You've got this" or "Today is the day". Sound like a thoughtful friend, not an app notification.`,
-    120,
-  );
+    maxTokens: 4000,
+  });
 
   return result ?? pick(FAKE_COACHING);
 }
@@ -134,14 +175,14 @@ export async function getReflectionQuestion(
 ): Promise<string> {
   const noteCtx = note ? `\nThey noted while completing it: "${note}"` : '';
 
-  const result = await callClaude(
-    `Write ONE short reflection question for someone who just completed this micro-habit challenge.
+  const result = await callClaude({
+    prompt: `Write ONE short reflection question for someone who just completed this micro-habit challenge.
 
 Challenge: "${challenge.title}" — ${challenge.description} (${challenge.category})${noteCtx}
 
 Rules: Write ONLY the question — one sentence, genuinely curious, specific to this challenge. Not generic ("How did that feel?"). Not a yes/no question.`,
-    80,
-  );
+    maxTokens: 4000,
+  });
 
   return result ?? pick(FAKE_QUESTIONS);
 }
@@ -154,16 +195,16 @@ export async function getAIReflectionResponse(
   question: string,
   userAnswer: string,
 ): Promise<string> {
-  const result = await callClaude(
-    `A person just completed a daily micro-habit challenge and answered a reflection question. Write a brief, warm 1-2 sentence response.
+  const result = await callClaude({
+    prompt: `A person just completed a daily micro-habit challenge and answered a reflection question. Write a brief, warm 1-2 sentence response.
 
 Challenge: "${challenge.title}"
 Question asked: "${question}"
 Their answer: "${userAnswer}"
 
 Rules: Write ONLY the response. Acknowledge something specific from their answer. Be warm but not sycophantic. Sound like a thoughtful coach, not a chatbot.`,
-    120,
-  );
+    maxTokens: 4000,
+  });
 
   return result ?? pick(FAKE_RESPONSES);
 }
@@ -181,14 +222,14 @@ export async function getWeeklyNarrative(
   const days = weekCompletions.length;
   const streakLine = streak?.current ? ` Current streak: ${streak.current} days.` : '';
 
-  const result = await callClaude(
-    `Write a 2-3 sentence weekly narrative for someone reviewing their micro-habit progress.
+  const result = await callClaude({
+    prompt: `Write a 2-3 sentence weekly narrative for someone reviewing their micro-habit progress.
 
 They completed ${days}/7 days this week.${streakLine}
 
 Rules: Write ONLY the narrative. Be warm but honest — if they only completed 1-2 days, acknowledge that without fake praise. If they completed 5+, celebrate it. Sound like a supportive coach. No bullet points, no headers.`,
-    150,
-  );
+    maxTokens: 4000,
+  });
 
   return result ?? pick(FAKE_NARRATIVES);
 }
@@ -201,8 +242,7 @@ export async function getCoachReply(
   history: CoachMessage[],
   context: CoachContext,
 ): Promise<string> {
-  const clientP = createClient();
-  if (!clientP) return pick(FAKE_COACH_REPLIES);
+  if (!apiKey) return pick(FAKE_COACH_REPLIES);
 
   const system = `You are a warm, grounded habit coach inside "TinyWins", an app for small daily challenges across health, social, mindfulness, productivity, and environment.
 
@@ -226,17 +266,8 @@ How to coach:
     content: m.text,
   }));
 
-  try {
-    const client = await clientP;
-    const response = await client.messages.create({
-      model: 'claude-opus-4-8',
-      max_tokens: 400,
-      system,
-      messages,
-    });
-    return extractText(response) ?? pick(FAKE_COACH_REPLIES);
-  } catch (err) {
-    console.warn('[aiService] Coach reply error:', err);
-    return pick(FAKE_COACH_REPLIES);
-  }
+  // callClaude already swallows network, HTTP and refusal failures into null,
+  // so there is nothing left to catch here.
+  const reply = await callClaude({ system, messages, maxTokens: 8000 });
+  return reply ?? pick(FAKE_COACH_REPLIES);
 }

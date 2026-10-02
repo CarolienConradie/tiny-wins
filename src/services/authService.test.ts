@@ -28,6 +28,18 @@ jest.mock('./preferencesService', () => ({
   savePreferences: jest.fn(() => Promise.resolve()),
 }));
 
+// errorReporting only exists as platform variants (.web.ts / .native.ts), so
+// Jest can't resolve the bare specifier. Same virtual stub useAuth.test.ts uses.
+jest.mock(
+  './errorReporting',
+  () => ({
+    initErrorReporting: () => undefined,
+    captureError: () => undefined,
+    identifyUser: () => undefined,
+  }),
+  { virtual: true },
+);
+
 jest.mock('../store/useAppStore', () => {
   const fn: any = (sel?: any) => {
     const state = {

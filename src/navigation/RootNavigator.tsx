@@ -2,6 +2,7 @@ import React from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { useAuthStore } from '../store/authStore';
+import { useAppStore } from '../store/useAppStore';
 import { AuthNavigator } from './AuthNavigator';
 import { AppNavigator } from './AppNavigator';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
@@ -13,8 +14,14 @@ const AppContent: React.FC = () => {
   useAuthListener();
 
   const { isAuthenticated, isLoading, hasCompletedOnboarding } = useAuthStore();
+  // AsyncStorage rehydration is async on native, so on the first render
+  // `isAuthenticated` is still the initial `false` even for a signed-in user.
+  // Rendering the gate before that resolves flashes the Login screen at
+  // someone who is already logged in — hold the spinner until the persisted
+  // state has landed.
+  const hasHydrated = useAppStore((s) => s._hasHydrated);
 
-  if (isLoading) {
+  if (!hasHydrated || isLoading) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator size="large" color={Colors.primary} />
