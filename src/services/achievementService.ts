@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc, increment } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { AchievementRecord, Category, CompletedChallenge, StreakRecord } from '../types';
 import { ACHIEVEMENTS, ACHIEVEMENT_MAP } from '../constants/achievements';
@@ -115,14 +115,6 @@ export const checkAndUnlockAchievements = async (
 
   if (result.newlyUnlocked.length > 0) {
     await saveAchievementRecord(result.record);
-
-    if (result.bonusXP > 0) {
-      await setDoc(
-        doc(db, 'users', uid),
-        { totalPoints: increment(result.bonusXP) },
-        { merge: true },
-      );
-    }
   }
 
   return result;

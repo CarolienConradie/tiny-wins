@@ -1,4 +1,4 @@
-import { doc, getDoc, collection, getDocs, deleteDoc, query, where } from 'firebase/firestore';
+import { doc, getDoc, collection, getDocs, writeBatch, query, where } from 'firebase/firestore';
 import { db } from './firebase';
 import { isDemoUid, isFirebaseConfigured } from './demoMode';
 
@@ -52,25 +52,22 @@ export const exportUserData = async (uid: string): Promise<ExportData> => {
 export const deleteAllUserData = async (uid: string): Promise<void> => {
   if (isDemoUid(uid) || !isFirebaseConfigured()) return;
 
-  const collections = ['challengeHistory'];
+  const batch = writeBatch(db);
 
-  for (const col of collections) {
-    // Must scope the query to the owner or the read is rejected outright —
-    // challengeHistory reads are `uid == request.auth.uid` in the rules.
-    const snap = await getDocs(query(collection(db, col), where('uid', '==', uid)));
-    const toDelete = snap.docs.filter((d) => (d.data() as any).uid === uid);
-    await Promise.all(toDelete.map((d) => deleteDoc(d.ref)));
-  }
+  const historySnap = await getDocs(
+    query(collection(db, 'challengeHistory'), where('uid', '==', uid)),
+  );
+  historySnap.docs.filter((d) => (d.data() as any).uid === uid).forEach((d) => batch.delete(d.ref));
 
   const friendSnap = await getDocs(collection(db, 'users', uid, 'friends'));
-  await Promise.all(friendSnap.docs.map((d) => deleteDoc(d.ref)));
+  friendSnap.docs.forEach((d) => batch.delete(d.ref));
 
-  await Promise.all([
-    deleteDoc(doc(db, 'users', uid)),
-    deleteDoc(doc(db, 'streaks', uid)),
-    deleteDoc(doc(db, 'achievements', uid)),
-    deleteDoc(doc(db, 'preferences', uid)),
-  ]);
+  batch.delete(doc(db, 'users', uid));
+  batch.delete(doc(db, 'streaks', uid));
+  batch.delete(doc(db, 'achievements', uid));
+  batch.delete(doc(db, 'preferences', uid));
+
+  await batch.commit();
 };
 
 export const shareExport = async (uid: string): Promise<string> => {

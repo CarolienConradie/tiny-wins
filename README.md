@@ -81,17 +81,17 @@ _(Demo mode loads 55 days of seeded challenge history, a 12-day streak, and an a
 
 ## Tech Stack & Rationale
 
-| Layer            | Choice                            | Why                                                                                     |
-| ---------------- | --------------------------------- | --------------------------------------------------------------------------------------- |
-| **Framework**    | React Native + Expo SDK 54        | Cross-platform from one codebase. Expo's managed workflow removes native build pain     |
-| **Language**     | TypeScript (strict)               | Catches null/undefined bugs at compile time. Non-negotiable for production              |
-| **State**        | Zustand v5                        | Minimal boilerplate, built-in persist, selective subscriptions via `shallow`            |
-| **Navigation**   | React Navigation v7               | Industry standard for RN. Native stack + bottom tabs + modal presentations              |
-| **Backend**      | Firebase Auth + Firestore         | Zero-ops backend. Firestore real-time sync + security rules = instant API               |
-| **AI**           | Curated local replies             | Free, private and deterministic; live model access needs a no-card server proxy         |
-| **Testing**      | Jest + Playwright                 | Unit tests for critical paths plus axe and demo-journey E2E checks in Chromium          |
-| **CI/CD**        | GitHub Actions + Firebase Hosting | Auto-deploy web to Firebase on every push to main. Typecheck + unit tests gate every PR |
-| **Code Quality** | ESLint + Prettier + Husky         | Enforced on every commit. `eslint --fix` + `prettier --write` in pre-commit hook        |
+| Layer            | Choice                            | Why                                                                                 |
+| ---------------- | --------------------------------- | ----------------------------------------------------------------------------------- |
+| **Framework**    | React Native + Expo SDK 54        | Cross-platform from one codebase. Expo's managed workflow removes native build pain |
+| **Language**     | TypeScript (strict)               | Catches null/undefined bugs at compile time. Non-negotiable for production          |
+| **State**        | Zustand v5                        | Minimal boilerplate, built-in persist, selective subscriptions via `useShallow`     |
+| **Navigation**   | React Navigation v7               | Industry standard for RN. Native stack + bottom tabs + modal presentations          |
+| **Backend**      | Firebase Auth + Firestore         | Zero-ops backend. Firestore real-time sync + security rules = instant API           |
+| **AI**           | Curated local replies             | Free, private and deterministic; live model access needs a no-card server proxy     |
+| **Testing**      | Jest + ts-jest + Playwright       | Unit, Firestore rules emulator, axe and demo-journey E2E checks                     |
+| **CI/CD**        | GitHub Actions + Firebase Hosting | Auto-deploy web on green main; typecheck, unit, rules and E2E gate every PR         |
+| **Code Quality** | ESLint + Prettier + Husky         | Enforced on every commit. `eslint --fix` + `prettier --write` in pre-commit hook    |
 
 ---
 
@@ -134,7 +134,7 @@ src/
 ├── hooks/            # useAuth, useLanguage, useReflectionFlow, useTomorrowPreview
 ├── navigation/       # Root → Auth → App (tabs + stack)
 ├── screens/          # 15 screens (Home, Progress, Profile, Coach, Friends, etc.)
-├── services/         # 19 services (engine, auth, streak, AI, friends, etc.)
+├── services/         # 20 services (engine, auth, streak, AI, friends, progress, etc.)
 ├── store/            # One persisted Zustand store + 4 domain hooks (auth, challenge, chapter, coach)
 ├── repositories/     # Repository pattern interfaces + Firestore/Demo implementations
 ├── theme/            # Dark mode context provider
@@ -146,6 +146,17 @@ docs/adr/             # Architecture Decision Records
 
 .github/workflows/    # CI and deploy workflows
 ```
+
+---
+
+## Progress integrity
+
+- Completion facts live in append-only-by-convention `challengeHistory` docs keyed `{uid}_{YYYY-MM-DD}`; the client cannot edit them afterwards.
+- Security rules validate owner, date, id, field shape and point caps, and reject client writes to `users.totalCompleted` and `users.totalPoints`.
+- Personal win and XP totals are derived from history with `summarizeCompletions`; friend summaries still read profile documents and are therefore legacy/approximate.
+- Account deletion works as one batch that removes the user document together with history; history deletion alone is denied.
+- This is casual-cheat resistance, not server-side anti-cheat: a trusted scoring backend would require a paid or permission-gated deployment.
+- The rules tests run in both CI and the Firestore-rules deploy job before `firebase deploy` can execute.
 
 ---
 
@@ -169,12 +180,13 @@ docs/adr/             # Architecture Decision Records
 
 ## Testing Strategy
 
-- **192 unit tests** across 25 suites, plus **12 Firestore rules tests** run separately via `npm run test:rules`
-- **Coverage (all-files scope): 28.7% statements, 16.93% branches, 20.7% functions, 27.55% lines**
-- **Key test areas:** challenge engine (weighted pool, anti-repeat, deterministic seed, difficulty tiers), streak service (grace days, milestones, timezone-safe local dates), achievement service (condition checking), transactional challenge completion, auth flows, security guards, friend operations, demo mode data generation, onboarding completion and local demo achievement unlocks
+- **194 unit tests** across 26 suites, plus **14 Firestore rules tests** run separately via `npm run test:rules`
+- **Coverage (all-files scope): 28.88% statements, 17.66% branches, 21.25% functions, 27.7% lines**
+- **Key test areas:** challenge engine (weighted pool, anti-repeat, deterministic seed, difficulty tiers), streak service (grace days, milestones, timezone-safe local dates), achievement service (condition checking), transactional challenge completion, derived progress totals, auth flows, security guards, friend operations, demo mode data generation, onboarding completion and local demo achievement unlocks
 - **E2E:** 3 Playwright tests on Chromium — axe checks across Login, Home, Daily Challenge, Completed Challenge, Profile and Coach; a seeded demo journey from onboarding through streak and achievement unlocks; and a PWA manifest/service-worker smoke check. Full offline boot is not exercised because the service worker intentionally skips localhost; run the hosted build with network off for that check. Run `npm run test:e2e` (CI installs Chromium automatically)
 - **CI cost controls:** npm and Playwright browser caches, Chromium-only E2E, 7-day failure artifacts and `cancel-in-progress` on repeated pushes
 - **Pre-commit:** lint-staged runs eslint --fix + prettier --write; `tsc --noEmit` runs in CI
+- **Rules gate:** CI and the rules deploy job both run `npm run test:rules` before any rules deployment
 
 ---
 

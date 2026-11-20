@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc, increment } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { UserProfile } from '../types';
 import { IUserRepository } from './interfaces';
@@ -13,22 +13,6 @@ export class FirestoreUserRepository implements IUserRepository {
   async updateProfile(uid: string, data: Partial<UserProfile>): Promise<void> {
     await setDoc(doc(db, 'users', uid), data, { merge: true });
   }
-
-  async incrementPoints(uid: string, points: number): Promise<void> {
-    await setDoc(
-      doc(db, 'users', uid),
-      { totalPoints: increment(points) },
-      { merge: true }
-    );
-  }
-
-  async incrementCompleted(uid: string): Promise<void> {
-    await setDoc(
-      doc(db, 'users', uid),
-      { totalCompleted: increment(1) },
-      { merge: true }
-    );
-  }
 }
 
 export class DemoUserRepository implements IUserRepository {
@@ -36,6 +20,4 @@ export class DemoUserRepository implements IUserRepository {
     return DEMO_PROFILE;
   }
   async updateProfile(): Promise<void> {}
-  async incrementPoints(): Promise<void> {}
-  async incrementCompleted(): Promise<void> {}
 }

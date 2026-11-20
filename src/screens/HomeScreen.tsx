@@ -23,6 +23,7 @@ import {
 import { getPreferences } from '../services/preferencesService';
 import { getStreakRecord, getGraceDayStatus } from '../services/streakService';
 import { buildPersonalizationProfile } from '../services/personalizationService';
+import { summarizeCompletions } from '../services/progressService';
 import { generateInsights } from '../services/insightService';
 import { Button } from '../components/Button';
 import { StreakBadge } from '../components/StreakBadge';
@@ -38,7 +39,7 @@ import { isDemoUid } from '../services/demoMode';
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
-  const { user, profile, addPoints } = useAuthStore();
+  const { user, profile } = useAuthStore();
   const {
     todayChallenge,
     todayCompletion,
@@ -57,6 +58,8 @@ export const HomeScreen: React.FC = () => {
     setAiCoachingMessage,
   } = useChallengeStore();
   const { activeChapter, completeChapter } = useChapterStore();
+
+  const totals = useMemo(() => summarizeCompletions(allCompletions), [allCompletions]);
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
@@ -189,9 +192,7 @@ export const HomeScreen: React.FC = () => {
   // Mark a chapter complete once its goal is reached, award XP + badge
   useEffect(() => {
     if (activeChapter && chapterProgress?.isComplete) {
-      const chapter = CHAPTER_MAP[activeChapter.chapterId];
       completeChapter(activeChapter.chapterId);
-      if (chapter) addPoints(chapter.xpReward);
     }
   }, [activeChapter?.chapterId, chapterProgress?.isComplete]);
 
@@ -394,10 +395,10 @@ export const HomeScreen: React.FC = () => {
 
       {/* ── Quick stats — hidden until the user has at least one win,
               so a fresh account isn't confronted with a wall of zeros. ── */}
-      {(profile?.totalCompleted ?? 0) > 0 ? (
+      {totals.totalCompleted > 0 ? (
         <View style={styles.statsRow}>
           <View style={styles.statBox}>
-            <Text style={styles.statValue}>{profile?.totalCompleted ?? 0}</Text>
+            <Text style={styles.statValue}>{totals.totalCompleted}</Text>
             <Text style={styles.statLabel}>wins</Text>
           </View>
           <View style={styles.statDivider} />
@@ -407,9 +408,7 @@ export const HomeScreen: React.FC = () => {
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: Colors.xp }]}>
-              {profile?.totalPoints ?? 0}
-            </Text>
+            <Text style={[styles.statValue, { color: Colors.xp }]}>{totals.totalPoints}</Text>
             <Text style={styles.statLabel}>points ⭐</Text>
           </View>
         </View>

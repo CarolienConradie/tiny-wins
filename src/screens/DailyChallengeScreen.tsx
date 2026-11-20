@@ -19,6 +19,7 @@ import { completeChallenge } from '../services/challengeService';
 import { swapDailyChallenge } from '../services/challengeEngine';
 import { isDemoUid } from '../services/demoMode';
 import { getEarnedIds } from '../services/achievementService';
+import { summarizeCompletions } from '../services/progressService';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { CategoryPill } from '../components/CategoryPill';
@@ -33,7 +34,7 @@ import { CHAPTER_MAP } from '../constants/chapters';
 
 export const DailyChallengeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
-  const { user, profile, addPoints, incrementCompleted } = useAuthStore();
+  const { user } = useAuthStore();
   const {
     todayChallenge,
     todayCompletion,
@@ -143,13 +144,13 @@ export const DailyChallengeScreen: React.FC = () => {
       uid: user.uid,
       allCompletions,
       streak: priorStreak,
-      totalPoints: profile?.totalPoints ?? 0,
+      totalPoints: summarizeCompletions(allCompletions).totalPoints,
     });
     const nextEarned = getEarnedIds({
       uid: user.uid,
       allCompletions: nextCompletions,
       streak: nextStreak,
-      totalPoints: (profile?.totalPoints ?? 0) + total,
+      totalPoints: summarizeCompletions(nextCompletions).totalPoints,
     });
     const newlyUnlockedAchievements = isDemoUid(user.uid)
       ? [...nextEarned].filter((id) => !priorEarned.has(id))
@@ -166,8 +167,6 @@ export const DailyChallengeScreen: React.FC = () => {
     };
 
     // ── Update local store + navigate — instant, no Firestore wait ────────
-    addPoints(total);
-    incrementCompleted();
     markCompleted(completion, optimisticAward);
     setLoading(false);
     navigation.navigate('CompletedChallenge');

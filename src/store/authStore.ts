@@ -11,8 +11,6 @@ interface AuthStoreHook {
   setProfile: (profile: import('../types').UserProfile | null) => void;
   setLoading: (loading: boolean) => void;
   updatePreferences: (categories: import('../types').Category[]) => void;
-  addPoints: (points: number) => void;
-  incrementCompleted: () => void;
   completeOnboarding: () => void;
   signOut: () => void;
 }
@@ -32,8 +30,6 @@ export const useAuthStore = (): AuthStoreHook =>
       setProfile: s.setProfile,
       setLoading: s.setLoading,
       updatePreferences: s.updatePreferences,
-      addPoints: s.addPoints,
-      incrementCompleted: s.incrementCompleted,
       completeOnboarding: s.completeOnboarding,
       signOut: s.signOut,
     })),

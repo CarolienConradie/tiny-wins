@@ -26,8 +26,6 @@ interface AuthSlice {
   setProfile: (profile: UserProfile | null) => void;
   setLoading: (loading: boolean) => void;
   updatePreferences: (categories: Category[]) => void;
-  addPoints: (points: number) => void;
-  incrementCompleted: () => void;
   signOut: () => void;
   completeOnboarding: () => void;
 }
@@ -98,8 +96,6 @@ const initialAuth: AuthSlice = {
   setProfile: () => {},
   setLoading: () => {},
   updatePreferences: () => {},
-  addPoints: () => {},
-  incrementCompleted: () => {},
   signOut: () => {},
   completeOnboarding: () => {},
 };
@@ -164,18 +160,6 @@ export const useAppStore = create<AppStore>()(
       updatePreferences: (preferredCategories) =>
         set((s) => ({
           profile: s.profile ? { ...s.profile, preferredCategories } : s.profile,
-        })),
-      addPoints: (points) =>
-        set((s) => ({
-          profile: s.profile
-            ? { ...s.profile, totalPoints: (s.profile.totalPoints ?? 0) + points }
-            : s.profile,
-        })),
-      incrementCompleted: () =>
-        set((s) => ({
-          profile: s.profile
-            ? { ...s.profile, totalCompleted: (s.profile.totalCompleted ?? 0) + 1 }
-            : s.profile,
         })),
       // Sign-out clears every user-scoped slice, not just auth. Otherwise a
       // demo user who signs out and then signs in again (or the next real

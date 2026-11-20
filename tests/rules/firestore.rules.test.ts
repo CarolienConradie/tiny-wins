@@ -78,7 +78,7 @@ describe('user profile authorization', () => {
     await expectDenied(() => attacker.doc(`users/${VICTIM}`).get());
   });
 
-  it('allows a normal displayName update but rejects a forged score jump', async () => {
+  it('allows profile edits but rejects client-written score totals', async () => {
     await seed((db) =>
       db.doc(`users/${VICTIM}`).set({
         uid: VICTIM,
@@ -89,12 +89,11 @@ describe('user profile authorization', () => {
     );
 
     const victim = env.authenticatedContext(VICTIM).firestore() as firebase.firestore.Firestore;
-    await expectAllowed(() => victim.doc(`users/${VICTIM}`).set({ displayName: 'Renamed' }, { merge: true }));
     await expectAllowed(() =>
-      victim.doc(`users/${VICTIM}`).set({ totalCompleted: 4, totalPoints: 65 }, { merge: true }),
+      victim.doc(`users/${VICTIM}`).set({ displayName: 'Renamed' }, { merge: true }),
     );
     await expectDenied(() =>
-      victim.doc(`users/${VICTIM}`).set({ totalCompleted: 9999, totalPoints: 999999 }, { merge: true }),
+      victim.doc(`users/${VICTIM}`).set({ totalCompleted: 4, totalPoints: 65 }, { merge: true }),
     );
   });
 
@@ -219,34 +218,67 @@ describe('daily challenge authorization', () => {
 
     const victim = env.authenticatedContext(VICTIM).firestore() as firebase.firestore.Firestore;
     await expectAllowed(() =>
-      victim.doc(`dailyChallenges/${VICTIM}_2026-11-20`).set({ challengeId: 'c2' }, { merge: true }),
+      victim
+        .doc(`dailyChallenges/${VICTIM}_2026-11-20`)
+        .set({ challengeId: 'c2' }, { merge: true }),
     );
   });
 });
 
-describe('history and AI support collections', () => {
-  it('lets the owner delete history but not another user', async () => {
-    await seed((db) =>
-      db.doc('challengeHistory/h1').set({
-        uid: VICTIM,
-        date: '2026-11-20',
-        challengeId: 'c1',
-        completedAt: 'x',
-      }),
-    );
-    const victim = env.authenticatedContext(VICTIM).firestore() as firebase.firestore.Firestore;
-    await expectAllowed(() => victim.doc('challengeHistory/h1').delete());
+describe('history integrity and AI support collections', () => {
+  const validEvent = {
+    uid: VICTIM,
+    date: '2026-11-20',
+    challengeId: 'c1',
+    completedAt: '2026-11-20T10:00:00.000Z',
+    pointsEarned: 15,
+    bonusPoints: 0,
+    streakAtCompletion: 3,
+  };
 
-    await seed((db) =>
-      db.doc('challengeHistory/h2').set({
-        uid: VICTIM,
-        date: '2026-11-20',
-        challengeId: 'c1',
-        completedAt: 'x',
+  it('accepts a well-formed completion event', async () => {
+    const victim = env.authenticatedContext(VICTIM).firestore() as firebase.firestore.Firestore;
+    await expectAllowed(() => victim.doc(`challengeHistory/${VICTIM}_2026-11-20`).set(validEvent));
+  });
+
+  it('rejects forged points, wrong owner and mismatched document ids', async () => {
+    const victim = env.authenticatedContext(VICTIM).firestore() as firebase.firestore.Firestore;
+    await expectDenied(() =>
+      victim.doc(`challengeHistory/${VICTIM}_2026-11-20`).set({
+        ...validEvent,
+        pointsEarned: 9999,
       }),
     );
+    await expectDenied(() =>
+      victim.doc(`challengeHistory/${VICTIM}_2026-11-20`).set({
+        ...validEvent,
+        uid: ATTACKER,
+      }),
+    );
+    await expectDenied(() => victim.doc(`challengeHistory/${VICTIM}_2026-11-21`).set(validEvent));
+  });
+
+  it('makes history immutable outside full account deletion', async () => {
+    await seed(async (db) => {
+      await db.doc(`challengeHistory/${VICTIM}_2026-11-20`).set(validEvent);
+      await db.doc(`users/${VICTIM}`).set({ uid: VICTIM, displayName: 'Victim' });
+    });
+
+    const victim = env.authenticatedContext(VICTIM).firestore() as firebase.firestore.Firestore;
+    await expectDenied(() => victim.doc(`challengeHistory/${VICTIM}_2026-11-20`).delete());
+    await expectDenied(() =>
+      victim
+        .doc(`challengeHistory/${VICTIM}_2026-11-20`)
+        .set({ pointsEarned: 9999 }, { merge: true }),
+    );
+
+    const batch = victim.batch();
+    batch.delete(victim.doc(`challengeHistory/${VICTIM}_2026-11-20`));
+    batch.delete(victim.doc(`users/${VICTIM}`));
+    await expectAllowed(() => batch.commit());
+
     const attacker = env.authenticatedContext(ATTACKER).firestore() as firebase.firestore.Firestore;
-    await expectDenied(() => attacker.doc('challengeHistory/h2').delete());
+    await expectDenied(() => attacker.doc(`challengeHistory/${VICTIM}_2026-11-20`).delete());
   });
 
   it('lets the owner write coach conversations but no client can write rate-limit counters', async () => {

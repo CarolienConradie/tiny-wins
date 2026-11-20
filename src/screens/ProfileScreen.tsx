@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Colors, CategoryColors } from '../constants/colors';
@@ -23,6 +23,7 @@ import { Card } from '../components/Card';
 import { CategoryPill } from '../components/CategoryPill';
 import { Button } from '../components/Button';
 import { COPY } from '../constants/microcopy';
+import { summarizeCompletions } from '../services/progressService';
 import { Category } from '../types';
 
 const ALL_CATEGORIES: Category[] = [
@@ -41,6 +42,7 @@ export const ProfileScreen: React.FC = () => {
   const { allCompletions, streak } = useChallengeStore();
   const { activeChapter } = useChapterStore();
   const activeChapterDef = activeChapter ? CHAPTER_MAP[activeChapter.chapterId] : null;
+  const totals = useMemo(() => summarizeCompletions(allCompletions), [allCompletions]);
 
   const [selectedCats, setSelectedCats] = useState<Category[]>(profile?.preferredCategories ?? []);
   const [savingPrefs, setSavingPrefs] = useState(false);
@@ -237,7 +239,7 @@ export const ProfileScreen: React.FC = () => {
         </View>
         <View style={styles.statsRow}>
           <View style={styles.stat}>
-            <Text style={styles.statValue}>{profile?.totalCompleted ?? 0}</Text>
+            <Text style={styles.statValue}>{totals.totalCompleted}</Text>
             <Text style={styles.statLabel}>wins</Text>
           </View>
           <View style={styles.statDivider} />
@@ -247,7 +249,7 @@ export const ProfileScreen: React.FC = () => {
           </View>
           <View style={styles.statDivider} />
           <View style={styles.stat}>
-            <Text style={styles.statValue}>{profile?.totalPoints ?? 0}</Text>
+            <Text style={styles.statValue}>{totals.totalPoints}</Text>
             <Text style={styles.statLabel}>points</Text>
           </View>
         </View>
