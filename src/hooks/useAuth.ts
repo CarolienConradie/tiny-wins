@@ -95,5 +95,5 @@ export const useAuthListener = () => {
     });
 
     return () => unsubscribe();
-  }, [hasHydrated, uid]);
+  }, [hasHydrated, uid, setUser, setProfile, setLoading]);
 };

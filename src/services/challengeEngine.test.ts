@@ -1,8 +1,41 @@
-import { previewTomorrowChallenge } from './challengeEngine';
+const mockGetDoc = jest.fn();
+const mockSetDoc = jest.fn();
+
+jest.mock('./demoMode', () => ({
+  isDemoUid: jest.fn(() => false),
+  isFirebaseConfigured: jest.fn(() => true),
+  DEMO_UID: 'demo-user',
+}));
+
+jest.mock('./firebase', () => ({ db: {} }));
+
+jest.mock('firebase/firestore', () => ({
+  doc: jest.fn((_db: unknown, ...parts: string[]) => parts.join('/')),
+  getDoc: (...args: unknown[]) => mockGetDoc(...args),
+  setDoc: (...args: unknown[]) => mockSetDoc(...args),
+}));
+
+import {
+  getOrAssignDailyChallenge,
+  previewTomorrowChallenge,
+  swapDailyChallenge,
+} from './challengeEngine';
 import { CHALLENGES } from '../constants/challenges';
 
 const TEST_UID = 'test-user-123';
+const TODAY = '2026-07-13';
 const TOMORROW = '2026-07-14';
+
+const snap = (data?: unknown) => ({
+  exists: (): boolean => data !== undefined,
+  data: () => data,
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockGetDoc.mockResolvedValue(snap());
+  mockSetDoc.mockResolvedValue(undefined);
+});
 
 const makePreferences = (categories: string[]) => ({
   uid: TEST_UID,
@@ -197,5 +230,52 @@ describe('previewTomorrowChallenge', () => {
     );
     expect(result).toBeDefined();
     // Should be weighted toward ≤5 min challenges but not guaranteed every time
+  });
+});
+
+describe('daily challenge assignment', () => {
+  it('returns an existing persisted assignment without rewriting it', async () => {
+    const existing = CHALLENGES[0];
+    mockGetDoc.mockImplementation((ref: string) =>
+      Promise.resolve(
+        ref === `dailyChallenges/${TEST_UID}_${TODAY}`
+          ? snap({ challengeId: existing.id })
+          : snap(),
+      ),
+    );
+
+    const result = await getOrAssignDailyChallenge(TEST_UID, TODAY, makePreferences([]), null, []);
+
+    expect(result.id).toBe(existing.id);
+    expect(mockSetDoc).not.toHaveBeenCalled();
+  });
+
+  it('assigns and persists a challenge when one does not exist', async () => {
+    const result = await getOrAssignDailyChallenge(TEST_UID, TODAY, makePreferences([]), null, []);
+
+    expect(result).toBeDefined();
+    expect(mockSetDoc).toHaveBeenCalledWith(
+      `dailyChallenges/${TEST_UID}_${TODAY}`,
+      expect.objectContaining({ challengeId: result.id, completed: false }),
+    );
+  });
+
+  it('swap excludes the current challenge and persists the new one', async () => {
+    const current = CHALLENGES[0];
+
+    const result = await swapDailyChallenge(
+      TEST_UID,
+      TODAY,
+      makePreferences([]),
+      null,
+      current.id,
+      [],
+    );
+
+    expect(result.id).not.toBe(current.id);
+    expect(mockSetDoc).toHaveBeenCalledWith(
+      `dailyChallenges/${TEST_UID}_${TODAY}`,
+      expect.objectContaining({ challengeId: result.id, completed: false }),
+    );
   });
 });
