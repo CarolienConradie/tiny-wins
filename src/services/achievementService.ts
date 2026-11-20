@@ -79,40 +79,51 @@ export interface AchievementCheckResult {
  * Check all achievement conditions, persist any newly earned ones, and
  * award bonus XP on the user document. Returns the full record + new unlocks.
  */
-export const checkAndUnlockAchievements = async (
+export const calculateAchievementUnlock = (
+  record: AchievementRecord,
   input: CheckInput,
-): Promise<AchievementCheckResult> => {
-  const { uid } = input;
-  const record = await getAchievementRecord(uid);
-  const now = new Date().toISOString();
-
-  const earned = getEarnedIds(input);
+  now: string,
+): AchievementCheckResult => {
+  const unlocked = { ...record.unlocked };
   const newlyUnlocked: string[] = [];
   let bonusXP = 0;
 
-  for (const id of earned) {
-    if (!record.unlocked[id]) {
-      record.unlocked[id] = now;
+  for (const id of getEarnedIds(input)) {
+    if (!unlocked[id]) {
+      unlocked[id] = now;
       newlyUnlocked.push(id);
       const def = ACHIEVEMENT_MAP[id];
       if (def) bonusXP += def.xpBonus;
     }
   }
 
-  if (newlyUnlocked.length > 0) {
-    record.updatedAt = now;
-    await saveAchievementRecord(record);
+  const updated: AchievementRecord = {
+    ...record,
+    unlocked,
+    updatedAt: newlyUnlocked.length > 0 ? now : record.updatedAt,
+  };
 
-    // Credit bonus XP to the user doc.
-    // Trust-boundary caveat: this write is client-driven, so a malicious
-    // client could inflate totalPoints. The proper fix is a Cloud Function
-    // (see [[tinywins-firestore-rules-findings]]) but CFs require the Blaze
-    // billing plan, which this project deliberately does not use. Accept the
-    // trade-off until the project is willing to upgrade.
-    if (bonusXP > 0) {
-      await setDoc(doc(db, 'users', uid), { totalPoints: increment(bonusXP) }, { merge: true });
+  return { record: updated, newlyUnlocked, bonusXP };
+};
+
+export const checkAndUnlockAchievements = async (
+  input: CheckInput,
+): Promise<AchievementCheckResult> => {
+  const { uid } = input;
+  const record = await getAchievementRecord(uid);
+  const result = calculateAchievementUnlock(record, input, new Date().toISOString());
+
+  if (result.newlyUnlocked.length > 0) {
+    await saveAchievementRecord(result.record);
+
+    if (result.bonusXP > 0) {
+      await setDoc(
+        doc(db, 'users', uid),
+        { totalPoints: increment(result.bonusXP) },
+        { merge: true },
+      );
     }
   }
 
-  return { record, newlyUnlocked, bonusXP };
+  return result;
 };

@@ -1,5 +1,5 @@
 import { completeChallenge, getTodayCompletion } from './challengeService';
-import { getChallengeById, STREAK_MILESTONES } from '../constants/challenges';
+import { getChallengeById } from '../constants/challenges';
 import { isDemoUid, isFirebaseConfigured } from './demoMode';
 
 jest.mock('./demoMode', () => ({
@@ -8,31 +8,36 @@ jest.mock('./demoMode', () => ({
   DEMO_UID: 'demo-user',
 }));
 
-jest.mock('./firebase', () => ({
-  db: {},
-}));
+jest.mock('./firebase', () => ({ db: {} }));
 
 const mockGetDoc = jest.fn();
-const mockSetDoc = jest.fn();
 const mockGetDocs = jest.fn();
+const mockRunTransaction = jest.fn();
+const mockTxGet = jest.fn();
+const mockTxSet = jest.fn();
+const mockCalculateStreakUpdate = jest.fn();
+const mockCalculateAchievementUnlock = jest.fn();
 
 jest.mock('firebase/firestore', () => ({
-  doc: jest.fn(() => 'mock-doc'),
-  setDoc: (...args: any[]) => mockSetDoc(...args),
-  getDoc: (...args: any[]) => mockGetDoc(...args),
+  doc: jest.fn((_db: unknown, ...parts: string[]) => parts.join('/')),
   collection: jest.fn(() => 'mock-collection'),
   query: jest.fn(() => 'mock-query'),
   where: jest.fn(() => 'mock-where'),
-  getDocs: (...args: any[]) => mockGetDocs(...args),
+  getDoc: (...args: unknown[]) => mockGetDoc(...args),
+  getDocs: (...args: unknown[]) => mockGetDocs(...args),
+  setDoc: jest.fn(),
   increment: jest.fn((n: number) => n),
+  runTransaction: (...args: unknown[]) => mockRunTransaction(...args),
 }));
 
 jest.mock('./streakService', () => ({
   updateStreak: jest.fn(),
+  calculateStreakUpdate: (...args: unknown[]) => mockCalculateStreakUpdate(...args),
 }));
 
 jest.mock('./achievementService', () => ({
   checkAndUnlockAchievements: jest.fn(),
+  calculateAchievementUnlock: (...args: unknown[]) => mockCalculateAchievementUnlock(...args),
 }));
 
 jest.mock('./challengeEngine', () => ({
@@ -41,56 +46,76 @@ jest.mock('./challengeEngine', () => ({
 
 jest.mock('../constants/challenges', () => {
   const actual = jest.requireActual('../constants/challenges');
-  return {
-    ...actual,
-    getChallengeById: jest.fn(),
-  };
+  return { ...actual, getChallengeById: jest.fn() };
 });
 
-import { updateStreak } from './streakService';
-import { checkAndUnlockAchievements } from './achievementService';
-
 const TEST_UID = 'test-uid';
+const DAY = '2026-07-13';
+
+const streakRecord = {
+  uid: TEST_UID,
+  current: 5,
+  longest: 7,
+  lastCompletedDate: '2026-07-12',
+  totalDays: 20,
+  graceDayActive: false,
+  updatedAt: '2026-07-13T00:00:00.000Z',
+};
+
+const snap = (data: unknown) => ({ exists: () => true, data: () => data });
+const missing = () => ({ exists: () => false, data: () => undefined });
+
+const setTransactionData = (historyExists = false) => {
+  mockTxGet.mockImplementation((ref: string) => {
+    if (ref === `challengeHistory/${TEST_UID}_${DAY}`) {
+      return historyExists
+        ? snap({ challengeId: 'h1', pointsEarned: 15, bonusPoints: 0 })
+        : missing();
+    }
+    if (ref === `streaks/${TEST_UID}`) return snap(streakRecord);
+    if (ref === `users/${TEST_UID}`) return snap({ totalPoints: 500 });
+    if (ref === `achievements/${TEST_UID}`) {
+      return snap({ uid: TEST_UID, unlocked: {}, updatedAt: DAY });
+    }
+    return { docs: [] };
+  });
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.useFakeTimers({ now: new Date('2026-07-13T12:00:00.000Z') });
+  (isDemoUid as jest.Mock).mockReturnValue(false);
+  (isFirebaseConfigured as jest.Mock).mockReturnValue(true);
+  (getChallengeById as jest.Mock).mockReturnValue({
+    id: 'h1',
+    title: 'Take a 10-minute walk',
+    points: 15,
+    category: 'health',
+    difficulty: 'easy',
+    duration: 10,
+  });
+  mockRunTransaction.mockImplementation(async (_db: unknown, cb: (tx: unknown) => unknown) =>
+    cb({ get: mockTxGet, set: mockTxSet, update: jest.fn(), delete: jest.fn() }),
+  );
+  mockTxSet.mockResolvedValue(undefined);
+  mockCalculateStreakUpdate.mockImplementation(() => ({
+    record: streakRecord,
+    milestoneBonus: 0,
+    wasReset: false,
+    alreadyCounted: false,
+  }));
+  mockCalculateAchievementUnlock.mockReturnValue({
+    record: { uid: TEST_UID, unlocked: {}, updatedAt: DAY },
+    newlyUnlocked: [],
+    bonusXP: 0,
+  });
+  mockGetDocs.mockResolvedValue({ docs: [], empty: true });
+  setTransactionData();
+});
+
+afterEach(() => jest.useRealTimers());
 
 describe('completeChallenge', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    (isDemoUid as jest.Mock).mockReturnValue(false);
-    (isFirebaseConfigured as jest.Mock).mockReturnValue(true);
-    (getChallengeById as jest.Mock).mockReturnValue({
-      id: 'h1',
-      title: 'Take a 10-minute walk',
-      points: 15,
-      category: 'health',
-    });
-    (updateStreak as jest.Mock).mockResolvedValue({
-      record: {
-        uid: TEST_UID,
-        current: 5,
-        longest: 7,
-        lastCompletedDate: '2026-07-12',
-        totalDays: 20,
-        graceDayActive: false,
-        updatedAt: '2026-07-13T00:00:00.000Z',
-      },
-      milestoneBonus: 0,
-      milestone: undefined,
-      wasReset: false,
-      alreadyCounted: false,
-    });
-    (checkAndUnlockAchievements as jest.Mock).mockResolvedValue({
-      record: { uid: TEST_UID, unlocked: {}, updatedAt: '2026-07-13T00:00:00.000Z' },
-      newlyUnlocked: [],
-      bonusXP: 0,
-    });
-    mockGetDoc.mockResolvedValue({
-      exists: () => true,
-      data: () => ({ totalPoints: 500 }),
-    });
-    mockGetDocs.mockResolvedValue({ docs: [], empty: true });
-    mockSetDoc.mockResolvedValue(undefined);
-  });
-
   it('returns points award for a completed challenge', async () => {
     const result = await completeChallenge(TEST_UID, 'h1');
 
@@ -101,21 +126,13 @@ describe('completeChallenge', () => {
   });
 
   it('includes milestone bonus when streak milestone is hit', async () => {
-    (updateStreak as jest.Mock).mockResolvedValue({
-      record: {
-        uid: TEST_UID,
-        current: 7,
-        longest: 7,
-        lastCompletedDate: '2026-07-12',
-        totalDays: 22,
-        graceDayActive: false,
-        updatedAt: '2026-07-13T00:00:00.000Z',
-      },
+    mockCalculateStreakUpdate.mockImplementation(() => ({
+      record: { ...streakRecord, current: 7, longest: 7 },
       milestoneBonus: 50,
       milestone: 7,
       wasReset: false,
       alreadyCounted: false,
-    });
+    }));
 
     const result = await completeChallenge(TEST_UID, 'h1');
 
@@ -125,36 +142,17 @@ describe('completeChallenge', () => {
   });
 
   it('handles already-counted (idempotent) completion', async () => {
-    (updateStreak as jest.Mock).mockResolvedValue({
-      record: {
-        uid: TEST_UID,
-        current: 3,
-        longest: 5,
-        lastCompletedDate: '2026-07-13',
-        totalDays: 15,
-        graceDayActive: false,
-        updatedAt: '2026-07-13T00:00:00.000Z',
-      },
-      milestoneBonus: 0,
-      milestone: undefined,
-      wasReset: false,
-      alreadyCounted: true,
-    });
+    setTransactionData(true);
 
     const result = await completeChallenge(TEST_UID, 'h1');
 
-    expect(result.base).toBe(15);
     expect(result.total).toBe(15);
-    expect(mockSetDoc).not.toHaveBeenCalled();
+    expect(mockTxSet).not.toHaveBeenCalled();
   });
 
   it('returns newly unlocked achievements', async () => {
-    (checkAndUnlockAchievements as jest.Mock).mockResolvedValue({
-      record: {
-        uid: TEST_UID,
-        unlocked: { first_win: '2026-07-13T00:00:00.000Z' },
-        updatedAt: '2026-07-13T00:00:00.000Z',
-      },
+    mockCalculateAchievementUnlock.mockReturnValue({
+      record: { uid: TEST_UID, unlocked: { first_win: DAY }, updatedAt: DAY },
       newlyUnlocked: ['first_win'],
       bonusXP: 25,
     });
@@ -164,24 +162,10 @@ describe('completeChallenge', () => {
     expect(result.newlyUnlockedAchievements).toContain('first_win');
   });
 
-  it('runs achievement check and returns results', async () => {
+  it('writes history, streak, daily flag and user totals in the transaction', async () => {
     await completeChallenge(TEST_UID, 'h1');
 
-    expect(checkAndUnlockAchievements).toHaveBeenCalled();
-  });
-
-  it('writes history entry and user increments on completion', async () => {
-    await completeChallenge(TEST_UID, 'h1');
-
-    expect(mockSetDoc).toHaveBeenCalled();
-  });
-
-  it('returns empty newlyUnlocked when achievement check fails', async () => {
-    (checkAndUnlockAchievements as jest.Mock).mockRejectedValue(new Error('Firestore error'));
-
-    const result = await completeChallenge(TEST_UID, 'h1');
-
-    expect(result.newlyUnlockedAchievements).toEqual([]);
+    expect(mockTxSet).toHaveBeenCalledTimes(4);
   });
 
   it('throws for unknown challenge id', async () => {
@@ -198,7 +182,7 @@ describe('completeChallenge', () => {
     expect(result.base).toBe(15);
     expect(result.total).toBe(15);
     expect(result.newlyUnlockedAchievements).toEqual([]);
-    expect(mockSetDoc).not.toHaveBeenCalled();
+    expect(mockTxSet).not.toHaveBeenCalled();
   });
 });
 
@@ -210,12 +194,9 @@ describe('getTodayCompletion', () => {
   });
 
   it('returns null when no completion exists', async () => {
-    mockGetDoc.mockResolvedValue({
-      exists: () => false,
-    });
+    mockGetDoc.mockResolvedValue({ exists: () => false });
 
-    const result = await getTodayCompletion(TEST_UID);
-    expect(result).toBeNull();
+    expect(await getTodayCompletion(TEST_UID)).toBeNull();
   });
 
   it('returns completion data when exists', async () => {
@@ -232,7 +213,6 @@ describe('getTodayCompletion', () => {
     });
 
     const result = await getTodayCompletion(TEST_UID);
-    expect(result).not.toBeNull();
     expect(result?.challengeId).toBe('h1');
     expect(result?.note).toBe('Walked in the park');
     expect(result?.pointsEarned).toBe(15);

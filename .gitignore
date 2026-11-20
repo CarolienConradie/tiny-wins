@@ -27,6 +27,8 @@ yarn-debug.*
 yarn-error.*
 firebase-debug.log*
 firebase-debug-*.log
+firestore-debug.log*
+firestore-debug-*.log
 
 # macOS
 .DS_Store
