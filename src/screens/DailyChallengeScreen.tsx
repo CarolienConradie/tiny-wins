@@ -17,6 +17,8 @@ import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
 import { completeChallenge } from '../services/challengeService';
 import { swapDailyChallenge } from '../services/challengeEngine';
+import { isDemoUid } from '../services/demoMode';
+import { getEarnedIds } from '../services/achievementService';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { CategoryPill } from '../components/CategoryPill';
@@ -31,7 +33,7 @@ import { CHAPTER_MAP } from '../constants/chapters';
 
 export const DailyChallengeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
-  const { user, addPoints, incrementCompleted } = useAuthStore();
+  const { user, profile, addPoints, incrementCompleted } = useAuthStore();
   const {
     todayChallenge,
     todayCompletion,
@@ -109,16 +111,6 @@ export const DailyChallengeScreen: React.FC = () => {
     const completedAt = new Date().toISOString();
     const date = todayStr();
 
-    const optimisticAward: PointsAward = {
-      base,
-      bonus,
-      total,
-      streakMilestone: STREAK_MILESTONES[newStreak] ? newStreak : undefined,
-      isStreakRestored: false,
-      newStreak,
-      newlyUnlockedAchievements: [],
-    };
-
     const completion = {
       challengeId: challenge.id,
       completedAt,
@@ -126,6 +118,51 @@ export const DailyChallengeScreen: React.FC = () => {
       note: note.trim() || undefined,
       pointsEarned: base,
       bonusPoints: bonus,
+    };
+
+    const nextCompletions = [completion, ...allCompletions.filter((c) => c.date !== date)];
+    const nextStreak = {
+      uid: user.uid,
+      current: newStreak,
+      longest: Math.max(streak?.longest ?? 0, newStreak),
+      lastCompletedDate: date,
+      totalDays: (streak?.totalDays ?? 0) + (streak?.lastCompletedDate === date ? 0 : 1),
+      graceDayActive: false,
+      updatedAt: completedAt,
+    };
+    const priorStreak = streak ?? {
+      uid: user.uid,
+      current: 0,
+      longest: 0,
+      lastCompletedDate: '',
+      totalDays: 0,
+      graceDayActive: false,
+      updatedAt: completedAt,
+    };
+    const priorEarned = getEarnedIds({
+      uid: user.uid,
+      allCompletions,
+      streak: priorStreak,
+      totalPoints: profile?.totalPoints ?? 0,
+    });
+    const nextEarned = getEarnedIds({
+      uid: user.uid,
+      allCompletions: nextCompletions,
+      streak: nextStreak,
+      totalPoints: (profile?.totalPoints ?? 0) + total,
+    });
+    const newlyUnlockedAchievements = isDemoUid(user.uid)
+      ? [...nextEarned].filter((id) => !priorEarned.has(id))
+      : [];
+
+    const optimisticAward: PointsAward = {
+      base,
+      bonus,
+      total,
+      streakMilestone: STREAK_MILESTONES[newStreak] ? newStreak : undefined,
+      isStreakRestored: false,
+      newStreak,
+      newlyUnlockedAchievements,
     };
 
     // ── Update local store + navigate — instant, no Firestore wait ────────
