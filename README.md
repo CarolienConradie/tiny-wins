@@ -21,21 +21,21 @@ _(Demo mode loads 55 days of seeded challenge history, a 12-day streak, and an a
 
 ## Features
 
-| Feature                       | Description                                                                                                                                          |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **🧠 Smart Challenge Engine** | Weighted-pool algorithm with category preferences, anti-repeat (7 days), adaptive difficulty, and Life Chapter focus                                 |
-| **📈 XP & 10 Levels**         | Sprout → Eternal. Bonus XP for streak milestones and achievements                                                                                    |
-| **🔥 Streaks with Grace Day** | Miss one day? No problem. Two+ days missed resets. Milestone bonuses from 3 days up to a year                                                        |
-| **🏆 15 Achievements**        | Milestone, streak, category, and XP badges with bonus XP on unlock                                                                                   |
-| **🤖 AI Coach**               | Claude-powered daily coaching, post-completion reflection, weekly narratives, and multi-turn chat — curated fallback replies until an API key is set |
-| **📊 Progress Analytics**     | XP bar, weekly bar chart, 14-week heatmap calendar, category breakdown, smart insights                                                               |
-| **👥 Social/Friends**         | Shareable 6-char friend codes, mirrored friendships, live streak leaderboard                                                                         |
-| **🧭 Life Chapters**          | Themed multi-day journeys (Mindful Reset, Move More, Social Spark, etc.) that bias the challenge engine                                              |
-| **🌓 Dark Mode**              | Dark palette and theme provider in place; only the Profile screen follows it so far                                                                  |
-| **📱 Cross-Platform**         | iOS, Android, and Web (PWA) from a single codebase                                                                                                   |
-| **🎯 Adaptive Difficulty**    | Struggling → only easy challenges. Experienced → hard challenges unlocked                                                                            |
-| **🔔 Reminders**              | On-device daily reminder + Wednesday mid-week nudge (iOS and Android)                                                                                |
-| **💾 Offline-First**          | Zustand persists to AsyncStorage. Demo mode works without any backend                                                                                |
+| Feature                       | Description                                                                                                                                                                      |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **🧠 Smart Challenge Engine** | Weighted-pool algorithm with category preferences, anti-repeat (7 days), adaptive difficulty, and Life Chapter focus                                                             |
+| **📈 XP & 10 Levels**         | Sprout → Eternal. Bonus XP for streak milestones and achievements                                                                                                                |
+| **🔥 Streaks with Grace Day** | Miss one day? No problem. Two+ days missed resets. Milestone bonuses from 3 days up to a year                                                                                    |
+| **🏆 15 Achievements**        | Milestone, streak, category, and XP badges with bonus XP on unlock                                                                                                               |
+| **🤖 AI Coach**               | Curated local coaching, post-completion reflection, weekly narratives, and multi-turn chat — no AI key in the app; live model access would need a no-card server proxy (ADR 004) |
+| **📊 Progress Analytics**     | XP bar, weekly bar chart, 14-week heatmap calendar, category breakdown, smart insights                                                                                           |
+| **👥 Social/Friends**         | Shareable 6-char friend codes, mirrored friendships, live streak leaderboard                                                                                                     |
+| **🧭 Life Chapters**          | Themed multi-day journeys (Mindful Reset, Move More, Social Spark, etc.) that bias the challenge engine                                                                          |
+| **🌓 Dark Mode**              | Dark palette and theme provider in place; only the Profile screen follows it so far                                                                                              |
+| **📱 Cross-Platform**         | iOS, Android, and Web (PWA) from a single codebase                                                                                                                               |
+| **🎯 Adaptive Difficulty**    | Struggling → only easy challenges. Experienced → hard challenges unlocked                                                                                                        |
+| **🔔 Reminders**              | On-device daily reminder + Wednesday mid-week nudge (iOS and Android)                                                                                                            |
+| **💾 Offline-First**          | Zustand persists to AsyncStorage. Demo mode works without any backend                                                                                                            |
 
 ---
 
@@ -46,7 +46,7 @@ _(Demo mode loads 55 days of seeded challenge history, a 12-day streak, and an a
 │                    React Native (Expo SDK 54)               │
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌────────────┐ │
 │  │ Screens  │  │Components│  │  Hooks   │  │  Zustand   │ │
-│  │ (15)     │  │ (16)     │  │ (4)      │  │ Store (1)  │ │
+│  │ (15)     │  │ (15)     │  │ (4)      │  │ Store (1)  │ │
 │  └────┬─────┘  └──────────┘  └──────────┘  └─────┬──────┘ │
 │       │                                            │       │
 │  ┌────▼────────────────────────────────────────────▼──────┐ │
@@ -65,8 +65,8 @@ _(Demo mode loads 55 days of seeded challenge history, a 12-day streak, and an a
 └────────┬────────┘                    └──────────────────────┘
          │
     ┌────▼────┐
-    │  BFF    │  ← Firebase Cloud Functions (written, not deployed)
-    │(AI Proxy)│
+     │  BFF    │  ← free Cloudflare Worker (ADR 004, designed not deployed)
+     │(AI Proxy)│    Cloud Functions BFF code exists but needs Blaze
     └─────────┘
 ```
 
@@ -116,7 +116,7 @@ cp .env.example .env
 npx expo start --clear
 ```
 
-Real accounts also need **Email/Password** enabled under Firebase console → Authentication.
+Real accounts also need **Email/Password** enabled under Firebase console → Authentication. Real-device sign-up and live Firebase Email/Password have not been verified end to end — only demo mode is confirmed working.
 
 > ℹ️ AI features use curated local replies and need no key. A live model requires
 > the free, no-card server proxy in
@@ -129,7 +129,7 @@ Real accounts also need **Email/Password** enabled under Firebase console → Au
 
 ```
 src/
-├── components/       # 16 reusable UI components (Button, Card, XPBar, etc.)
+├── components/       # 15 reusable UI components (Button, Card, XPBar, etc.)
 ├── constants/        # Colors, 125 challenges, XP levels, 15 achievements, microcopy
 ├── hooks/            # useAuth, useLanguage, useReflectionFlow, useTomorrowPreview
 ├── navigation/       # Root → Auth → App (tabs + stack)
@@ -141,7 +141,7 @@ src/
 ├── types/            # Shared TypeScript types
 └── utils/            # Date helpers, retry wrapper, haptics
 
-functions/            # Firebase Cloud Functions — AI proxy + scheduled push reminders (written, not deployed)
+functions/            # Firebase Cloud Functions — AI proxy + reminders (written, not deployed; Blaze required; ADR 004 documents a free Worker path instead)
 docs/adr/             # Architecture Decision Records
 
 .github/workflows/    # CI and deploy workflows
@@ -151,25 +151,27 @@ docs/adr/             # Architecture Decision Records
 
 ## Scripts
 
-| Command                 | Description                    |
-| ----------------------- | ------------------------------ |
-| `npm start`             | Start Expo dev server          |
-| `npm test`              | Run unit tests (Jest)          |
-| `npm run test:coverage` | Run tests with coverage report |
-| `npm run lint`          | ESLint check                   |
-| `npm run typecheck`     | `tsc --noEmit`                 |
-| `npm run format`        | Prettier format all files      |
-| `npm run build:web`     | Export web build for hosting   |
-| `npm run prepare`       | Install Husky git hooks        |
+| Command                 | Description                               |
+| ----------------------- | ----------------------------------------- |
+| `npm start`             | Start Expo dev server                     |
+| `npm test`              | Run unit tests (Jest)                     |
+| `npm run test:coverage` | Run tests with coverage report            |
+| `npm run test:rules`    | Run Firestore rules tests in the emulator |
+| `npm run test:tz`       | Run local-date tests                      |
+| `npm run lint`          | ESLint check                              |
+| `npm run typecheck`     | `tsc --noEmit`                            |
+| `npm run format`        | Prettier format all files                 |
+| `npm run build:web`     | Export web build for hosting              |
+| `npm run prepare`       | Install Husky git hooks                   |
 
 ---
 
 ## Testing Strategy
 
-- **120 unit tests** across 15 test suites
-- **71% line coverage** on critical services
-- **Key test areas:** challenge engine (weighted pool, anti-repeat, deterministic seed), streak service (grace days, milestones), achievement service (condition checking), auth flows, friend operations, demo mode data generation
-- **E2E:** none yet — `playwright` is installed, but there are no specs, so no workflow runs it
+- **192 unit tests** across 25 suites, plus **12 Firestore rules tests** run separately via `npm run test:rules`
+- **Coverage (all-files scope): 28.81% statements, 17.18% branches, 20.77% functions, 27.67% lines**
+- **Key test areas:** challenge engine (weighted pool, anti-repeat, deterministic seed, difficulty tiers), streak service (grace days, milestones, timezone-safe local dates), achievement service (condition checking), transactional challenge completion, auth flows, security guards, friend operations, demo mode data generation
+- **E2E:** none yet — `playwright` is installed, but there are no specs or installed browser binaries, so no axe/e2e suite runs
 - **Pre-commit:** lint-staged runs eslint --fix + prettier --write; `tsc --noEmit` runs in CI
 
 ---
@@ -178,6 +180,7 @@ docs/adr/             # Architecture Decision Records
 
 - Zustand selective subscriptions (`useShallow`) prevent unnecessary re-renders
 - Deterministic challenge selection requires zero API calls for assignment
+- Shared splash timing constants keep the startup animation at ~900ms instead of 2.5s
 
 ---
 
