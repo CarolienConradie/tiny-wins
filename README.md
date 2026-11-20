@@ -75,7 +75,7 @@ _(Demo mode loads 55 days of seeded challenge history, a 12-day streak, and an a
 - **[Why Zustand over Redux](docs/adr/001-why-zustand-over-redux.md):** 2KB vs 12KB, built-in persist middleware, seamless TypeScript inference
 - **[Weighted Pool Algorithm](docs/adr/002-weighted-pool-challenge-selection.md):** Deterministic seed + preference weighting + anti-repeat window
 - **[Grace Day Streak System](docs/adr/003-grace-day-streak-system.md):** One missed day preserved; two resets
-- **[BFF Pattern for AI](docs/adr/004-bff-pattern-for-ai.md):** API key security + rate limiting + response caching — decided, not yet wired: the app still calls Claude client-side
+- **[No Client-Side AI Secret](docs/adr/004-bff-pattern-for-ai.md):** the app ships curated local replies only; the no-card free server proxy path is documented but not deployed
 
 ---
 
@@ -88,7 +88,7 @@ _(Demo mode loads 55 days of seeded challenge history, a 12-day streak, and an a
 | **State**        | Zustand v5                        | Minimal boilerplate, built-in persist, selective subscriptions via `shallow`            |
 | **Navigation**   | React Navigation v7               | Industry standard for RN. Native stack + bottom tabs + modal presentations              |
 | **Backend**      | Firebase Auth + Firestore         | Zero-ops backend. Firestore real-time sync + security rules = instant API               |
-| **AI**           | Anthropic Claude                  | Best-in-class for thoughtful, unhurried conversation. Fits the app's tone perfectly     |
+| **AI**           | Curated local replies             | Free, private and deterministic; live model access needs a no-card server proxy         |
 | **Testing**      | Jest + ts-jest                    | Unit tests for the critical paths; no end-to-end suite yet                              |
 | **CI/CD**        | GitHub Actions + Firebase Hosting | Auto-deploy web to Firebase on every push to main. Typecheck + unit tests gate every PR |
 | **Code Quality** | ESLint + Prettier + Husky         | Enforced on every commit. `eslint --fix` + `prettier --write` in pre-commit hook        |
@@ -112,17 +112,16 @@ Scan the QR code with Expo Go, then sign in with `demo@example.com` / `password`
 
 ```bash
 cp .env.example .env
-# Fill in your Firebase project values (and, for real AI coaching, EXPO_PUBLIC_ANTHROPIC_API_KEY)
+# Fill in your Firebase project values. No AI key belongs in this file.
 npx expo start --clear
 ```
 
 Real accounts also need **Email/Password** enabled under Firebase console → Authentication.
 
-> ⚠️ `EXPO_PUBLIC_ANTHROPIC_API_KEY` is bundled into the client app, so it is
-> visible to anyone who inspects the build. Without it, all AI features fall
-> back to a built-in fake provider with curated responses. Before any public
-> release, move AI calls behind the Cloud Functions BFF (`functions/`) and keep
-> the key server-side.
+> ℹ️ AI features use curated local replies and need no key. A live model requires
+> the free, no-card server proxy in
+> [ADR 004](docs/adr/004-bff-pattern-for-ai.md); never add a model key as an
+> `EXPO_PUBLIC_*` variable.
 
 ---
 
