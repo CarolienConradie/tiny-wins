@@ -61,6 +61,7 @@
     "test:watch": "TZ=UTC jest --watch",
     "test:coverage": "TZ=UTC jest --coverage",
     "test:rules": "firebase emulators:exec --only firestore --project demo-tinywins-rules \"jest --config jest.rules.config.js --runInBand\"",
+    "test:tz": "jest src/utils/date.timezone.test.ts --runInBand",
     "lint": "eslint src/ --ext .ts,.tsx",
     "lint:fix": "eslint src/ --ext .ts,.tsx --fix",
     "format": "prettier --write 'src/**/*.{ts,tsx}'",

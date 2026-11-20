@@ -1,26 +1,40 @@
-export const todayStr = (): string =>
-  new Date().toISOString().split('T')[0];
-
-export const formatDate = (dateStr: string): string => {
-  const date = new Date(dateStr + 'T00:00:00');
-  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+export const toDateKey = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 };
+
+export const todayStr = (): string => toDateKey(new Date());
+
+export const offsetDateKey = (dateStr: string, days: number): string => {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  date.setDate(date.getDate() + days);
+  return toDateKey(date);
+};
+
+export const previousDateKeys = (dateStr: string, count: number): string[] =>
+  Array.from({ length: count }, (_, index) => offsetDateKey(dateStr, index - count));
 
 export const getWeekDates = (): string[] => {
   const dates: string[] = [];
   for (let i = 6; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
-    dates.push(d.toISOString().split('T')[0]);
+    dates.push(toDateKey(d));
   }
   return dates;
 };
 
+export const formatDate = (dateStr: string): string => {
+  const date = new Date(dateStr + 'T00:00:00');
+  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+};
+
 export const getDayLabel = (dateStr: string): string => {
   const today = todayStr();
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  const yesterdayStr = yesterday.toISOString().split('T')[0];
+  const yesterdayStr = offsetDateKey(today, -1);
 
   if (dateStr === today) return 'Today';
   if (dateStr === yesterdayStr) return 'Yesterday';

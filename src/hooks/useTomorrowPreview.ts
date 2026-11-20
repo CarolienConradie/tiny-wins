@@ -4,11 +4,12 @@ import { previewTomorrowChallenge } from '../services/challengeEngine';
 import { buildPersonalizationProfile } from '../services/personalizationService';
 import { getPreferences } from '../services/preferencesService';
 import { CHAPTER_MAP } from '../constants/chapters';
+import { toDateKey } from '../utils/date';
 
 const tomorrowDate = (): string => {
   const d = new Date();
   d.setDate(d.getDate() + 1);
-  return d.toISOString().split('T')[0];
+  return toDateKey(d);
 };
 
 const RECENT_WINDOW_DAYS = 7;
@@ -29,26 +30,30 @@ export const useTomorrowPreview = (
     if (!uid) return;
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - RECENT_WINDOW_DAYS);
-    const cutoffStr = cutoff.toISOString().split('T')[0];
+    const cutoffStr = toDateKey(cutoff);
 
-    const recentIds = allCompletions
-      .filter(c => c.date >= cutoffStr)
-      .map(c => c.challengeId);
+    const recentIds = allCompletions.filter((c) => c.date >= cutoffStr).map((c) => c.challengeId);
 
-    const personalization = allCompletions.length > 0
-      ? buildPersonalizationProfile(allCompletions)
-      : null;
+    const personalization =
+      allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null;
 
     const chapterFocus = activeChapter
-      ? CHAPTER_MAP[activeChapter.chapterId]?.focusCategories ?? []
+      ? (CHAPTER_MAP[activeChapter.chapterId]?.focusCategories ?? [])
       : [];
 
     getPreferences(uid)
       .catch(() => null)
-      .then(prefs => {
-        setPreview(previewTomorrowChallenge(
-          uid, tomorrowDate(), recentIds, prefs, personalization, chapterFocus,
-        ));
+      .then((prefs) => {
+        setPreview(
+          previewTomorrowChallenge(
+            uid,
+            tomorrowDate(),
+            recentIds,
+            prefs,
+            personalization,
+            chapterFocus,
+          ),
+        );
       });
   }, [uid, allCompletions, activeChapter?.chapterId]);
 

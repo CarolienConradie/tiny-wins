@@ -26,6 +26,22 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm test
 
+  timezone-tests:
+    name: Date tests (${{ matrix.tz }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        tz: [UTC, America/Los_Angeles, Pacific/Kiritimati]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: TZ=${{ matrix.tz }} npm run test:tz
+
   test:
     name: Unit Tests
     runs-on: ubuntu-latest

@@ -15,6 +15,7 @@ import {
   TimeOfDay,
 } from '../types';
 import { CHALLENGES } from '../constants/challenges';
+import { toDateKey } from '../utils/date';
 
 const ALL_CATEGORIES: Category[] = [
   'health',
@@ -54,7 +55,7 @@ const categoryCounts = (completions: CompletedChallenge[]): Record<Category, num
 const recentCompletions = (completions: CompletedChallenge[], days: number) => {
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - days);
-  const cutoffStr = cutoff.toISOString().split('T')[0];
+  const cutoffStr = toDateKey(cutoff);
   return completions.filter((c) => c.date >= cutoffStr);
 };
 

@@ -16,8 +16,7 @@ import { updateStreak } from './streakService';
 import { checkAndUnlockAchievements, AchievementCheckResult } from './achievementService';
 import { buildPersonalizationProfile, getXpMultiplier } from './personalizationService';
 import { isDemoUid, isFirebaseConfigured } from './demoMode';
-
-const todayStr = () => new Date().toISOString().split('T')[0];
+import { offsetDateKey, todayStr } from '../utils/date';
 
 // ─── Complete a challenge ─────────────────────────────────────────────────
 
@@ -147,11 +146,7 @@ export const getTodayCompletion = async (uid: string): Promise<CompletedChalleng
 
 export const getWeekCompletions = async (uid: string): Promise<CompletedChallenge[]> => {
   if (isDemoUid(uid) || !isFirebaseConfigured()) return [];
-  const fromDate = (() => {
-    const d = new Date();
-    d.setDate(d.getDate() - 7);
-    return d.toISOString().split('T')[0];
-  })();
+  const fromDate = offsetDateKey(todayStr(), -7);
 
   // No orderBy — avoids needing a composite Firestore index. Sort client-side.
   const q = query(

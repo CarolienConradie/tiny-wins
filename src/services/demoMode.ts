@@ -2,6 +2,7 @@ import { UserProfile, CompletedChallenge, StreakRecord } from '../types';
 import { CHALLENGES } from '../constants/challenges';
 import { LIFE_CHAPTERS } from '../constants/chapters';
 import { useAppStore } from '../store/useAppStore';
+import { offsetDateKey, todayStr } from '../utils/date';
 
 export const DEMO_EMAIL = 'demo@example.com';
 export const DEMO_PASSWORD = 'password';
@@ -23,11 +24,7 @@ export const isDemoUid = (uid: string | null | undefined): boolean => uid === DE
 
 // ─── Demo user profile ────────────────────────────────────────────────────
 
-const daysAgo = (n: number): string => {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return d.toISOString().split('T')[0];
-};
+const daysAgo = (n: number): string => offsetDateKey(todayStr(), -n);
 
 const isoAt = (dayOffset: number, hour: number, minute = 0): string => {
   const d = new Date();
@@ -46,12 +43,20 @@ const DEMO_NOTES: Record<string, string> = {
   e1: 'Refilled the bottle instead of a new one.',
 };
 
-const CATEGORY_ROTATION = ['health', 'mindfulness', 'productivity', 'social', 'health', 'environment', 'mindfulness'] as const;
+const CATEGORY_ROTATION = [
+  'health',
+  'mindfulness',
+  'productivity',
+  'social',
+  'health',
+  'environment',
+  'mindfulness',
+] as const;
 
 /** Pseudo-random but stable pick from the challenge catalog for a given date. */
 const pickChallenge = (dayOffset: number): (typeof CHALLENGES)[number] => {
   const cat = CATEGORY_ROTATION[dayOffset % CATEGORY_ROTATION.length];
-  const inCat = CHALLENGES.filter(c => c.category === cat && c.difficulty !== 'hard');
+  const inCat = CHALLENGES.filter((c) => c.category === cat && c.difficulty !== 'hard');
   return inCat[dayOffset % inCat.length];
 };
 
@@ -133,14 +138,15 @@ export const signInAsDemo = (): void => {
   };
 
   const weekCutoff = daysAgo(7);
-  const week = completions.filter(c => c.date >= weekCutoff);
+  const week = completions.filter((c) => c.date >= weekCutoff);
 
   store.setAllCompletions(completions);
   store.setWeekCompletions(week);
   store.setStreak(streak);
   store.setTodayCompletion(null);
-  const todaysPick = CHALLENGES.find(c => c.category === 'mindfulness' && c.difficulty === 'easy')
-    ?? CHALLENGES[0];
+  const todaysPick =
+    CHALLENGES.find((c) => c.category === 'mindfulness' && c.difficulty === 'easy') ??
+    CHALLENGES[0];
   store.setTodayChallenge(todaysPick);
 
   const chapter = LIFE_CHAPTERS[0];
