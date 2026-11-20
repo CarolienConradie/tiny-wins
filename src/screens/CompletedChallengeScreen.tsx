@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
-  longestText: { color: Colors.textLight, fontSize: 12, marginTop: 2 },
+  longestText: { color: Colors.textSecondary, fontSize: 12, marginTop: 2 },
 
   // Stats strip
   statsRow: {
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   tomorrowLabel: {
-    color: Colors.textLight,
+    color: Colors.textSecondary,
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 0.8,

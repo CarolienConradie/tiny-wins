@@ -39,7 +39,7 @@ const MainTabs: React.FC = () => (
       tabBarShowLabel: true,
       tabBarLabelStyle: styles.tabLabel,
       tabBarActiveTintColor: Colors.primary,
-      tabBarInactiveTintColor: Colors.textLight,
+      tabBarInactiveTintColor: Colors.textSecondary,
       tabBarIcon: ({ focused }) => {
         const icons: Record<string, string> = {
           Home: focused ? '🏠' : '🏡',
@@ -91,7 +91,7 @@ export const AppNavigator: React.FC = () => (
       name="CompletedChallenge"
       component={CompletedChallengeScreen}
       options={{
-        title: '',
+        title: 'Tiny Win',
         presentation: 'modal',
         animation: 'slide_from_bottom',
         headerShown: false,

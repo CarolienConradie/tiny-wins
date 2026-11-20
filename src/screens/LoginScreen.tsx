@@ -75,7 +75,7 @@ export const LoginScreen: React.FC = () => {
           style={styles.demoHero}
           activeOpacity={0.85}
           accessibilityRole="button"
-          accessibilityLabel="Try the demo"
+          accessibilityLabel="Try the demo → See the full app in one tap"
           accessibilityHint="Signs you in as a fully loaded demo account with a 12-day streak"
         >
           <Text
@@ -121,7 +121,7 @@ export const LoginScreen: React.FC = () => {
               placeholder="••••••••"
               placeholderTextColor={Colors.textLight}
               secureTextEntry
-              autoComplete="password"
+              autoComplete="current-password"
               accessibilityLabel="Password"
               accessibilityLabelledBy="password-label"
             />
@@ -134,7 +134,7 @@ export const LoginScreen: React.FC = () => {
           onPress={() => navigation.navigate('Signup')}
           style={styles.switchRow}
           accessibilityRole="link"
-          accessibilityLabel="Create an account"
+          accessibilityLabel="New here? Create an account"
         >
           <Text style={styles.switchText}>
             New here? <Text style={styles.switchLink}>Create an account</Text>

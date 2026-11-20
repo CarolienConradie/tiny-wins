@@ -285,7 +285,7 @@ export const ProfileScreen: React.FC = () => {
         activeOpacity={0.85}
         onPress={() => navigation.navigate('Friends')}
         accessibilityRole="button"
-        accessibilityLabel="Open friends"
+        accessibilityLabel="👥FriendsShare streaks and cheer each other on› — opens friends"
       >
         <Card style={styles.chapterRow}>
           <Text style={styles.chapterRowEmoji}>👥</Text>
@@ -304,7 +304,7 @@ export const ProfileScreen: React.FC = () => {
         activeOpacity={0.85}
         onPress={() => navigation.navigate('Coach')}
         accessibilityRole="button"
-        accessibilityLabel="Open coach"
+        accessibilityLabel="🧠CoachTalk through habits, plans, and motivation› — opens the coach"
       >
         <Card style={styles.chapterRow}>
           <Text style={styles.chapterRowEmoji}>🧠</Text>
@@ -323,7 +323,11 @@ export const ProfileScreen: React.FC = () => {
         activeOpacity={0.85}
         onPress={() => navigation.navigate('Chapters')}
         accessibilityRole="button"
-        accessibilityLabel="Open chapters"
+        accessibilityLabel={`${activeChapterDef?.emoji ?? '🧘'}Life Chapters${
+          activeChapterDef
+            ? `In progress · ${activeChapterDef.title}`
+            : 'Start a themed multi-day journey'
+        }› — opens Life Chapters`}
       >
         <Card style={styles.chapterRow}>
           <Text style={styles.chapterRowEmoji}>{activeChapterDef?.emoji ?? '🧭'}</Text>
@@ -353,6 +357,7 @@ export const ProfileScreen: React.FC = () => {
           <Switch
             value={notifEnabled}
             onValueChange={toggleNotifications}
+            accessibilityLabel={COPY.profile.notificationsTitle}
             disabled={notifLoading || permDenied}
             trackColor={{ false: Colors.border, true: Colors.primary }}
             thumbColor={Colors.white}

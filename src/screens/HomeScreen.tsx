@@ -327,7 +327,8 @@ export const HomeScreen: React.FC = () => {
           onPress={() => navigation.navigate('Coach')}
           style={styles.coachCard}
           accessibilityRole="button"
-          accessibilityLabel={`Coach — ${aiCoachingMessage}. Tap to chat.`}
+          accessibilityLabel={`✦ CoachChat →${aiCoachingMessage}`}
+          accessibilityHint="Opens the coach chat."
         >
           <View style={styles.coachHeader}>
             <Text style={styles.coachLabel}>✦ Coach</Text>
@@ -452,7 +453,7 @@ const styles = StyleSheet.create({
   name: { color: Colors.text, fontSize: 24, fontWeight: '700', letterSpacing: -0.3 },
 
   sectionLabel: {
-    color: Colors.textLight,
+    color: Colors.textSecondary,
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.8,

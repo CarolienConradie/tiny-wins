@@ -158,6 +158,7 @@ docs/adr/             # Architecture Decision Records
 | `npm run test:coverage` | Run tests with coverage report            |
 | `npm run test:rules`    | Run Firestore rules tests in the emulator |
 | `npm run test:tz`       | Run local-date tests                      |
+| `npm run test:e2e`      | Run Playwright + axe smoke tests          |
 | `npm run lint`          | ESLint check                              |
 | `npm run typecheck`     | `tsc --noEmit`                            |
 | `npm run format`        | Prettier format all files                 |
@@ -169,9 +170,9 @@ docs/adr/             # Architecture Decision Records
 ## Testing Strategy
 
 - **192 unit tests** across 25 suites, plus **12 Firestore rules tests** run separately via `npm run test:rules`
-- **Coverage (all-files scope): 28.81% statements, 17.18% branches, 20.77% functions, 27.67% lines**
+- **Coverage (all-files scope): 28.81% statements, 17.13% branches, 20.77% functions, 27.67% lines**
 - **Key test areas:** challenge engine (weighted pool, anti-repeat, deterministic seed, difficulty tiers), streak service (grace days, milestones, timezone-safe local dates), achievement service (condition checking), transactional challenge completion, auth flows, security guards, friend operations, demo mode data generation
-- **E2E:** none yet — `playwright` is installed, but there are no specs or installed browser binaries, so no axe/e2e suite runs
+- **E2E:** Playwright + axe smoke suite covers Login, Home, Daily Challenge, Completed Challenge, Profile, and Coach on Chromium; run `npm run test:e2e` (CI installs Chromium automatically)
 - **Pre-commit:** lint-staged runs eslint --fix + prettier --write; `tsc --noEmit` runs in CI
 
 ---
