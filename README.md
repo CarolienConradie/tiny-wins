@@ -89,7 +89,7 @@ _(Demo mode loads 55 days of seeded challenge history, a 12-day streak, and an a
 | **Navigation**   | React Navigation v7               | Industry standard for RN. Native stack + bottom tabs + modal presentations              |
 | **Backend**      | Firebase Auth + Firestore         | Zero-ops backend. Firestore real-time sync + security rules = instant API               |
 | **AI**           | Curated local replies             | Free, private and deterministic; live model access needs a no-card server proxy         |
-| **Testing**      | Jest + ts-jest                    | Unit tests for the critical paths; no end-to-end suite yet                              |
+| **Testing**      | Jest + Playwright                 | Unit tests for critical paths plus axe and demo-journey E2E checks in Chromium          |
 | **CI/CD**        | GitHub Actions + Firebase Hosting | Auto-deploy web to Firebase on every push to main. Typecheck + unit tests gate every PR |
 | **Code Quality** | ESLint + Prettier + Husky         | Enforced on every commit. `eslint --fix` + `prettier --write` in pre-commit hook        |
 
@@ -158,7 +158,7 @@ docs/adr/             # Architecture Decision Records
 | `npm run test:coverage` | Run tests with coverage report            |
 | `npm run test:rules`    | Run Firestore rules tests in the emulator |
 | `npm run test:tz`       | Run local-date tests                      |
-| `npm run test:e2e`      | Run Playwright + axe smoke tests          |
+| `npm run test:e2e`      | Run Playwright axe, journey and PWA tests |
 | `npm run lint`          | ESLint check                              |
 | `npm run typecheck`     | `tsc --noEmit`                            |
 | `npm run format`        | Prettier format all files                 |
@@ -170,9 +170,10 @@ docs/adr/             # Architecture Decision Records
 ## Testing Strategy
 
 - **192 unit tests** across 25 suites, plus **12 Firestore rules tests** run separately via `npm run test:rules`
-- **Coverage (all-files scope): 28.81% statements, 17.13% branches, 20.77% functions, 27.67% lines**
-- **Key test areas:** challenge engine (weighted pool, anti-repeat, deterministic seed, difficulty tiers), streak service (grace days, milestones, timezone-safe local dates), achievement service (condition checking), transactional challenge completion, auth flows, security guards, friend operations, demo mode data generation
-- **E2E:** Playwright + axe smoke suite covers Login, Home, Daily Challenge, Completed Challenge, Profile, and Coach on Chromium; run `npm run test:e2e` (CI installs Chromium automatically)
+- **Coverage (all-files scope): 28.7% statements, 16.93% branches, 20.7% functions, 27.55% lines**
+- **Key test areas:** challenge engine (weighted pool, anti-repeat, deterministic seed, difficulty tiers), streak service (grace days, milestones, timezone-safe local dates), achievement service (condition checking), transactional challenge completion, auth flows, security guards, friend operations, demo mode data generation, onboarding completion and local demo achievement unlocks
+- **E2E:** 3 Playwright tests on Chromium — axe checks across Login, Home, Daily Challenge, Completed Challenge, Profile and Coach; a seeded demo journey from onboarding through streak and achievement unlocks; and a PWA manifest/service-worker smoke check. Full offline boot is not exercised because the service worker intentionally skips localhost; run the hosted build with network off for that check. Run `npm run test:e2e` (CI installs Chromium automatically)
+- **CI cost controls:** npm and Playwright browser caches, Chromium-only E2E, 7-day failure artifacts and `cancel-in-progress` on repeated pushes
 - **Pre-commit:** lint-staged runs eslint --fix + prettier --write; `tsc --noEmit` runs in CI
 
 ---

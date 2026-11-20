@@ -13,6 +13,7 @@ interface AuthStoreHook {
   updatePreferences: (categories: import('../types').Category[]) => void;
   addPoints: (points: number) => void;
   incrementCompleted: () => void;
+  completeOnboarding: () => void;
   signOut: () => void;
 }
 
@@ -33,6 +34,7 @@ export const useAuthStore = (): AuthStoreHook =>
       updatePreferences: s.updatePreferences,
       addPoints: s.addPoints,
       incrementCompleted: s.incrementCompleted,
+      completeOnboarding: s.completeOnboarding,
       signOut: s.signOut,
     })),
   );

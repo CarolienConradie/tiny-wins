@@ -59,9 +59,10 @@ jobs:
         with:
           name: coverage
           path: coverage/
+          retention-days: 7
 
   e2e-a11y:
-    name: Axe E2E (Chromium)
+    name: Web E2E (Chromium)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -71,6 +72,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --legacy-peer-deps
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
@@ -78,3 +83,4 @@ jobs:
         with:
           name: playwright-report
           path: playwright-report/
+          retention-days: 7
