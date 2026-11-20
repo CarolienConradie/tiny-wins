@@ -1,13 +1,4 @@
-import {
-  doc,
-  getDoc,
-  collection,
-  query,
-  where,
-  getDocs,
-  increment,
-  runTransaction,
-} from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, getDocs, runTransaction } from 'firebase/firestore';
 import { db } from './firebase';
 import {
   AchievementRecord,
@@ -20,6 +11,7 @@ import { getChallengeById } from '../constants/challenges';
 import { calculateStreakUpdate } from './streakService';
 import { calculateAchievementUnlock } from './achievementService';
 import { buildPersonalizationProfile, getXpMultiplier } from './personalizationService';
+import { summarizeCompletions } from './progressService';
 import { isDemoUid, isFirebaseConfigured } from './demoMode';
 import { offsetDateKey, todayStr } from '../utils/date';
 
@@ -61,10 +53,9 @@ export const completeChallenge = async (
   const priorCompletions = await getAllCompletions(uid);
 
   return runTransaction(db, async (tx) => {
-    const [historySnap, streakSnap, userSnap, achievementSnap] = await Promise.all([
+    const [historySnap, streakSnap, achievementSnap] = await Promise.all([
       tx.get(doc(db, 'challengeHistory', historyId)),
       tx.get(doc(db, 'streaks', uid)),
-      tx.get(doc(db, 'users', uid)),
       tx.get(doc(db, 'achievements', uid)),
     ]);
 
@@ -83,9 +74,7 @@ export const completeChallenge = async (
       };
     }
 
-    const cumulativePoints = userSnap.exists()
-      ? ((userSnap.data()?.totalPoints as number) ?? 0)
-      : 0;
+    const cumulativePoints = summarizeCompletions(priorCompletions).totalPoints;
 
     const streakResult = calculateStreakUpdate(uid, streakRecord, date, now);
     const personalization =
@@ -124,14 +113,6 @@ export const completeChallenge = async (
     tx.set(
       doc(db, 'dailyChallenges', `${uid}_${date}`),
       { completed: true, completedAt: now },
-      { merge: true },
-    );
-    tx.set(
-      doc(db, 'users', uid),
-      {
-        totalCompleted: increment(1),
-        totalPoints: increment(totalPoints + achievementResult.bonusXP),
-      },
       { merge: true },
     );
     if (achievementResult.newlyUnlocked.length > 0) {

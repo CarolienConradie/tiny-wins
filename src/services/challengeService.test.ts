@@ -73,7 +73,6 @@ const setTransactionData = (historyExists = false) => {
         : missing();
     }
     if (ref === `streaks/${TEST_UID}`) return snap(streakRecord);
-    if (ref === `users/${TEST_UID}`) return snap({ totalPoints: 500 });
     if (ref === `achievements/${TEST_UID}`) {
       return snap({ uid: TEST_UID, unlocked: {}, updatedAt: DAY });
     }
@@ -162,10 +161,12 @@ describe('completeChallenge', () => {
     expect(result.newlyUnlockedAchievements).toContain('first_win');
   });
 
-  it('writes history, streak, daily flag and user totals in the transaction', async () => {
+  it('writes history, streak and daily flag without client-owned totals', async () => {
     await completeChallenge(TEST_UID, 'h1');
 
-    expect(mockTxSet).toHaveBeenCalledTimes(4);
+    expect(mockTxSet).toHaveBeenCalledTimes(3);
+    expect(mockTxSet.mock.calls.map(([ref]) => ref)).not.toContain(`users/${TEST_UID}`);
+    expect(mockTxGet.mock.calls.map(([ref]) => ref)).not.toContain(`users/${TEST_UID}`);
   });
 
   it('throws for unknown challenge id', async () => {

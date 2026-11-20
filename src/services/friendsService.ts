@@ -8,12 +8,17 @@
  *   friendCodes/{CODE} → { uid }      — reverse lookup, code → uid
  *   users/{uid}/friends/{friendUid}   — friendship edge (mirrored to both users)
  *
- * Friend stats are read live from users/{uid} + streaks/{uid} so they stay
- * current without duplicating data.
+ * Friend stats are read live from users/{uid} + streaks/{uid}. Profile totals
+ * are legacy and approximate now that own stats come from locked history.
  */
 
 import {
-  doc, getDoc, setDoc, deleteDoc, collection, getDocs,
+  doc,
+  getDoc,
+  setDoc,
+  deleteDoc,
+  collection,
+  getDocs,
   runTransaction,
 } from 'firebase/firestore';
 import { db } from './firebase';
@@ -72,7 +77,7 @@ export class FriendError extends Error {}
 export const addFriendByCode = async (
   myUid: string,
   myDisplayName: string,
-  rawCode: string
+  rawCode: string,
 ): Promise<Friend> => {
   const code = rawCode.trim().toUpperCase();
   if (code.length !== CODE_LENGTH) {
@@ -130,7 +135,7 @@ export const removeFriend = async (myUid: string, friendUid: string): Promise<vo
 
 export const getFriends = async (uid: string): Promise<Friend[]> => {
   const snap = await getDocs(collection(db, 'users', uid, 'friends'));
-  return snap.docs.map(d => d.data() as Friend);
+  return snap.docs.map((d) => d.data() as Friend);
 };
 
 /** Assemble a friend's live stats from their profile + streak docs. */

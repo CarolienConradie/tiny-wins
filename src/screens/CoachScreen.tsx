@@ -20,6 +20,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { useCoachStore } from '../store/coachStore';
 import { useAppStore } from '../store/useAppStore';
 import { buildPersonalizationProfile } from '../services/personalizationService';
+import { summarizeCompletions } from '../services/progressService';
 import { getCoachReply } from '../services/aiService';
 import {
   saveCoachMessage,
@@ -74,6 +75,7 @@ export const CoachScreen: React.FC = () => {
   }, [user?.uid]);
 
   const context: CoachContext = useMemo(() => {
+    const totals = summarizeCompletions(allCompletions);
     const profileData =
       allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null;
     let topCategory: string | null = null;
@@ -93,8 +95,8 @@ export const CoachScreen: React.FC = () => {
       displayName: profile?.displayName || user?.displayName || 'friend',
       currentStreak: streak?.current ?? 0,
       longestStreak: streak?.longest ?? 0,
-      totalCompleted: profile?.totalCompleted ?? 0,
-      totalPoints: profile?.totalPoints ?? 0,
+      totalCompleted: totals.totalCompleted,
+      totalPoints: totals.totalPoints,
       recentWeekCount: profileData?.recentWeekCount ?? 0,
       topCategory,
       activeChapterTitle: activeChapter

@@ -10,6 +10,7 @@ import { getGraceDayStatus } from '../services/streakService';
 import { getXPProgress } from '../services/xpService';
 import { generateInsights } from '../services/insightService';
 import { buildPersonalizationProfile } from '../services/personalizationService';
+import { summarizeCompletions } from '../services/progressService';
 import { CHALLENGES } from '../constants/challenges';
 import { ACHIEVEMENTS, ACHIEVEMENT_GROUP_LABELS } from '../constants/achievements';
 import { Category, AchievementRecord, InsightMessage } from '../types';
@@ -101,7 +102,7 @@ const catStyles = StyleSheet.create({
 
 export const ProgressScreen: React.FC = () => {
   const { t } = useLanguage();
-  const { user, profile } = useAuthStore();
+  const { user } = useAuthStore();
   const {
     allCompletions,
     weekCompletions,
@@ -119,7 +120,8 @@ export const ProgressScreen: React.FC = () => {
   const today = new Date().toISOString().split('T')[0];
   const graceDayStatus = getGraceDayStatus(streak, today);
   const graceConfig = GRACE_STATUS_CONFIG[graceDayStatus];
-  const xpProgress = getXPProgress(profile?.totalPoints ?? 0);
+  const totals = useMemo(() => summarizeCompletions(allCompletions), [allCompletions]);
+  const xpProgress = getXPProgress(totals.totalPoints);
   const personalizationProfile = useMemo(
     () => (allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null),
     [allCompletions],
@@ -137,7 +139,7 @@ export const ProgressScreen: React.FC = () => {
     const ch = CHALLENGES.find((x) => x.id === c.challengeId);
     if (ch) catCounts[ch.category]++;
   }
-  const totalCompleted = profile?.totalCompleted ?? 0;
+  const totalCompleted = totals.totalCompleted;
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -224,14 +226,14 @@ export const ProgressScreen: React.FC = () => {
           <Text style={[styles.heroLabel, { color: Colors.streak }]}>streak 🔥</Text>
         </Card>
         <Card style={[styles.heroCard, { backgroundColor: Colors.xpLight, borderWidth: 0 }]}>
-          <Text style={[styles.heroValue, { color: Colors.xp }]}>{profile?.totalPoints ?? 0}</Text>
+          <Text style={[styles.heroValue, { color: Colors.xp }]}>{totals.totalPoints}</Text>
           <Text style={[styles.heroLabel, { color: Colors.xp }]}>XP ⭐</Text>
         </Card>
       </View>
 
       {/* ── XP progress bar ────────────────────────────────────────── */}
       <Card style={styles.section}>
-        <XPBar totalXP={profile?.totalPoints ?? 0} />
+        <XPBar totalXP={totals.totalPoints} />
       </Card>
 
       {/* ── This week chart ────────────────────────────────────────── */}

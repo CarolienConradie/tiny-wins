@@ -31,7 +31,7 @@ import { CHAPTER_MAP } from '../constants/chapters';
 
 export const DailyChallengeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
-  const { user, addPoints, incrementCompleted } = useAuthStore();
+  const { user } = useAuthStore();
   const {
     todayChallenge,
     todayCompletion,
@@ -129,8 +129,6 @@ export const DailyChallengeScreen: React.FC = () => {
     };
 
     // ── Update local store + navigate — instant, no Firestore wait ────────
-    addPoints(total);
-    incrementCompleted();
     markCompleted(completion, optimisticAward);
     setLoading(false);
     navigation.navigate('CompletedChallenge');

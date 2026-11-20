@@ -24,16 +24,18 @@ import { COPY } from '../constants/microcopy';
 import { useChapterStore } from '../store/chapterStore';
 import { useReflectionFlow } from '../hooks/useReflectionFlow';
 import { useTomorrowPreview } from '../hooks/useTomorrowPreview';
+import { summarizeCompletions } from '../services/progressService';
 
 // ── Main screen ───────────────────────────────────────────────────────────
 
 export const CompletedChallengeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
-  const { user, profile } = useAuthStore();
+  const { user } = useAuthStore();
   const { lastPointsAward, streak, allCompletions, todayChallenge, todayCompletion } =
     useChallengeStore();
   const { activeChapter } = useChapterStore();
 
+  const totals = useMemo(() => summarizeCompletions(allCompletions), [allCompletions]);
   const tomorrowChallenge = useTomorrowPreview(user?.uid, allCompletions, activeChapter);
   const reflection = useReflectionFlow(todayChallenge, todayCompletion?.note);
 
@@ -186,7 +188,7 @@ export const CompletedChallengeScreen: React.FC = () => {
           {/* Stats strip */}
           <Animated.View style={[styles.statsRow, { opacity: statsOpacity }]}>
             <View style={styles.stat}>
-              <Text style={styles.statValue}>{profile?.totalCompleted ?? 1}</Text>
+              <Text style={styles.statValue}>{totals.totalCompleted}</Text>
               <Text style={styles.statLabel}>wins</Text>
             </View>
             <View style={styles.statDivider} />
@@ -196,7 +198,7 @@ export const CompletedChallengeScreen: React.FC = () => {
             </View>
             <View style={styles.statDivider} />
             <View style={styles.stat}>
-              <Text style={styles.statValue}>{profile?.totalPoints ?? award?.total ?? 0}</Text>
+              <Text style={styles.statValue}>{totals.totalPoints}</Text>
               <Text style={styles.statLabel}>points</Text>
             </View>
           </Animated.View>

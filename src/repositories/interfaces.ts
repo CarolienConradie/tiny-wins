@@ -32,8 +32,6 @@ export interface IStreakRepository {
 export interface IUserRepository {
   getProfile(uid: string): Promise<UserProfile | null>;
   updateProfile(uid: string, data: Partial<UserProfile>): Promise<void>;
-  incrementPoints(uid: string, points: number): Promise<void>;
-  incrementCompleted(uid: string): Promise<void>;
 }
 
 export interface IAchievementRepository {
