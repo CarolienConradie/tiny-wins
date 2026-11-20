@@ -24,39 +24,39 @@ export const Colors = {
   cardAlt: v('card-alt', '#F4F0EB'),
   border: v('border', '#E8E2D9'),
 
-  primary: v('primary', '#7C9A92'),
+  primary: v('primary', '#4F6F67'),
   primaryLight: v('primary-light', '#A8C5BD'),
-  primaryDark: v('primary-dark', '#5A7A72'),
+  primaryDark: v('primary-dark', '#3C5B54'),
 
   accent: v('accent', '#D4A574'),
   accentLight: v('accent-light', '#E8C99A'),
 
   text: v('text', '#3D3A36'),
-  textSecondary: v('text-secondary', '#8A8480'),
+  textSecondary: v('text-secondary', '#6F6964'),
   textLight: v('text-light', '#B8B4AF'),
 
   success: v('success', '#8BBF9F'),
   successLight: v('success-light', '#C5E2CF'),
 
-  streak: v('streak', '#F4A261'),
+  streak: v('streak', '#9A4B00'),
   streakLight: v('streak-light', '#FDDBB4'),
 
   // XP/points accent — the deeper amber used for the XP counter surfaces.
-  xp: v('xp', '#B07D00'),
+  xp: v('xp', '#8A6100'),
   xpLight: v('xp-light', '#FFF8ED'),
 
   // "You are here" insight surface — a soft cornflower with a matching tint.
-  insight: v('insight', '#5A78BE'),
+  insight: v('insight', '#4A62A0'),
   insightSurface: v('insight-surface', '#F0F4FF'),
   insightBorder: v('insight-border', '#C7D7FF'),
 
   transparent: 'transparent',
 
-  health: v('health', '#8BBF9F'),
-  social: v('social', '#9BBDE0'),
-  mindfulness: v('mindfulness', '#B8A9D4'),
-  productivity: v('productivity', '#D4A574'),
-  environment: v('environment', '#A8C5BD'),
+  health: v('health', '#356F4E'),
+  social: v('social', '#3767A0'),
+  mindfulness: v('mindfulness', '#6B579B'),
+  productivity: v('productivity', '#8F5C1B'),
+  environment: v('environment', '#356F68'),
 
   white: v('white', '#FFFFFF'),
   black: v('black', '#1A1816'),

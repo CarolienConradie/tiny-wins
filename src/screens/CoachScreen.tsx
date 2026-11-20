@@ -188,6 +188,8 @@ export const CoachScreen: React.FC = () => {
                   style={styles.starterChip}
                   onPress={() => send(s)}
                   activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Send suggestion: ${s}`}
                 >
                   <Text style={styles.starterText}>{s}</Text>
                 </TouchableOpacity>
@@ -240,6 +242,9 @@ export const CoachScreen: React.FC = () => {
           onPress={() => send(input)}
           disabled={!input.trim() || sending}
           activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel="Send message"
+          accessibilityState={{ disabled: !input.trim() || sending }}
         >
           <Text style={styles.sendText}>↑</Text>
         </TouchableOpacity>

@@ -243,6 +243,11 @@ export const CompletedChallengeScreen: React.FC = () => {
                       onPress={reflection.submit}
                       disabled={!reflection.answer.trim() || reflection.loading}
                       activeOpacity={0.8}
+                      accessibilityRole="button"
+                      accessibilityLabel="Submit reflection"
+                      accessibilityState={{
+                        disabled: !reflection.answer.trim() || reflection.loading,
+                      }}
                     >
                       {reflection.loading ? (
                         <ActivityIndicator size="small" color={Colors.white} />
@@ -250,7 +255,12 @@ export const CompletedChallengeScreen: React.FC = () => {
                         <Text style={styles.reflectSubmitText}>Send →</Text>
                       )}
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={reflection.skip} activeOpacity={0.7}>
+                    <TouchableOpacity
+                      onPress={reflection.skip}
+                      activeOpacity={0.7}
+                      accessibilityRole="button"
+                      accessibilityLabel="Skip reflection"
+                    >
                       <Text style={styles.reflectSkip}>Skip</Text>
                     </TouchableOpacity>
                   </View>
@@ -269,6 +279,8 @@ export const CompletedChallengeScreen: React.FC = () => {
               style={styles.primaryBtn}
               onPress={() => navigation.navigate('Main', { screen: 'Home' })}
               activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Go home"
             >
               <Text style={styles.primaryBtnText}>{COPY.completion.backCta}</Text>
             </TouchableOpacity>
@@ -276,6 +288,8 @@ export const CompletedChallengeScreen: React.FC = () => {
               onPress={() => navigation.navigate('Main', { screen: 'Progress' })}
               style={styles.ghostBtn}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="View progress"
             >
               <Text style={styles.ghostBtnText}>{COPY.completion.progressCta}</Text>
             </TouchableOpacity>

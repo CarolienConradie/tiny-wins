@@ -281,7 +281,12 @@ export const ProfileScreen: React.FC = () => {
       </Card>
 
       {/* ── Friends ──────────────────────────────────────────────────── */}
-      <TouchableOpacity activeOpacity={0.85} onPress={() => navigation.navigate('Friends')}>
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() => navigation.navigate('Friends')}
+        accessibilityRole="button"
+        accessibilityLabel="Open friends"
+      >
         <Card style={styles.chapterRow}>
           <Text style={styles.chapterRowEmoji}>👥</Text>
           <View style={styles.chapterRowText}>
@@ -295,7 +300,12 @@ export const ProfileScreen: React.FC = () => {
       </TouchableOpacity>
 
       {/* ── Coach ────────────────────────────────────────────────────── */}
-      <TouchableOpacity activeOpacity={0.85} onPress={() => navigation.navigate('Coach')}>
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() => navigation.navigate('Coach')}
+        accessibilityRole="button"
+        accessibilityLabel="Open coach"
+      >
         <Card style={styles.chapterRow}>
           <Text style={styles.chapterRowEmoji}>🧠</Text>
           <View style={styles.chapterRowText}>
@@ -309,7 +319,12 @@ export const ProfileScreen: React.FC = () => {
       </TouchableOpacity>
 
       {/* ── Life Chapters ───────────────────────────────────────────── */}
-      <TouchableOpacity activeOpacity={0.85} onPress={() => navigation.navigate('Chapters')}>
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() => navigation.navigate('Chapters')}
+        accessibilityRole="button"
+        accessibilityLabel="Open chapters"
+      >
         <Card style={styles.chapterRow}>
           <Text style={styles.chapterRowEmoji}>{activeChapterDef?.emoji ?? '🧭'}</Text>
           <View style={styles.chapterRowText}>
@@ -354,6 +369,9 @@ export const ProfileScreen: React.FC = () => {
                   onPress={() => selectHour(hour)}
                   style={[styles.timePill, selected && styles.timePillSelected]}
                   activeOpacity={0.75}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Set reminder to ${hour}`}
+                  accessibilityState={{ selected }}
                 >
                   <Text style={[styles.timePillText, selected && styles.timePillTextSelected]}>
                     {COPY.notifications.timeLabels[hour]}

@@ -97,7 +97,13 @@ export const ChaptersScreen: React.FC = () => {
             {activeProgress.progress.completedCount} completed
           </Text>
 
-          <TouchableOpacity onPress={handleEnd} activeOpacity={0.7} style={styles.endBtn}>
+          <TouchableOpacity
+            onPress={handleEnd}
+            activeOpacity={0.7}
+            style={styles.endBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Finish chapter"
+          >
             <Text style={styles.endBtnText}>End chapter</Text>
           </TouchableOpacity>
         </View>
@@ -138,6 +144,8 @@ export const ChaptersScreen: React.FC = () => {
               onPress={() => handleStart(chapter)}
               activeOpacity={0.85}
               style={[styles.startBtn, { backgroundColor: chapter.accent }]}
+              accessibilityRole="button"
+              accessibilityLabel={`Start ${chapter.title}`}
             >
               <Text style={styles.startBtnText}>
                 {isDone ? t('chapter.restart') : t('chapter.start')} →

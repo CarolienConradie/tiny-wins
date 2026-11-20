@@ -210,6 +210,9 @@ export const DailyChallengeScreen: React.FC = () => {
                 disabled={swapUsed || swapping}
                 style={[styles.swapBtn, (swapUsed || swapping) && styles.swapBtnUsed]}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Swap today's challenge"
+                accessibilityState={{ disabled: swapUsed || swapping }}
               >
                 <Text style={[styles.swapText, swapUsed && styles.swapTextUsed]}>
                   {swapping ? '…' : swapUsed ? 'Swapped' : '🔀 Swap'}
@@ -315,6 +318,8 @@ export const DailyChallengeScreen: React.FC = () => {
             onPress={() => navigation.navigate('CompletedChallenge')}
             style={styles.viewBtn}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="View completed challenge"
           >
             <Text style={[styles.viewBtnText, { color: categoryColor }]}>
               {COPY.challenge.afterCta}

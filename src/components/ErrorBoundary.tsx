@@ -33,7 +33,13 @@ export class ErrorBoundary extends React.Component<Props, State> {
         <Text style={styles.emoji}>🌿</Text>
         <Text style={styles.title}>Something went wrong</Text>
         <Text style={styles.message}>A small hiccup happened. Your progress is safe.</Text>
-        <TouchableOpacity style={styles.btn} onPress={this.reset} activeOpacity={0.85}>
+        <TouchableOpacity
+          style={styles.btn}
+          onPress={this.reset}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel="Try again"
+        >
           <Text style={styles.btnText}>Try again</Text>
         </TouchableOpacity>
       </View>
