@@ -5,12 +5,12 @@ import Anthropic from '@anthropic-ai/sdk';
 const db = admin.firestore();
 
 // Rate limiter: 10 calls/user/day
-const RATE_LIMIT_KEY_PREFIX = 'rateLimit_coach_';
+const RATE_LIMIT_COLLECTION = 'rateLimit_coach';
 const MAX_DAILY_CALLS = 10;
 
 async function checkRateLimit(uid: string): Promise<boolean> {
   const today = new Date().toISOString().split('T')[0];
-  const ref = db.doc(`${RATE_LIMIT_KEY_PREFIX}${uid}_${today}`);
+  const ref = db.collection(RATE_LIMIT_COLLECTION).doc(`${uid}_${today}`);
   const snap = await ref.get();
 
   if (!snap.exists) {

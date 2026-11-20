@@ -11,58 +11,53 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
-    function isValidEmail(email) {
-      return email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
-    }
-
     function isValidString(val, maxLen) {
       return val is string && val.size() <= maxLen;
     }
 
-    // ── User profiles ──────────────────────────────────────────────────
-    // Reads are open to any signed-in user because the friends feature needs
-    // cross-user profile lookups. That means every field written here is
-    // effectively public to the app's population — the client deliberately
-    // does NOT write `email` here; it lives on the Firebase Auth user only.
     match /users/{uid} {
-      allow read: if signedIn();
+      allow get: if signedIn() && (isOwner(uid) || !resource.data.keys().hasAny(['email']));
+      allow list: if false;
       allow create: if isOwner(uid)
         && request.resource.data.keys().hasAll(['uid', 'displayName'])
         && !request.resource.data.keys().hasAny(['email'])
         && request.resource.data.uid == request.auth.uid
         && isValidString(request.resource.data.displayName, 50);
-      // NOTE: `totalCompleted` and `totalPoints` are client-writable, which
-      // means a malicious client can inflate their own score by hitting
-      // Firestore directly. The proper server-side fix requires a Cloud
-      // Function trigger and the Blaze billing plan, which this project
-      // intentionally does not use. Accept the trade-off — this app has no
-      // leaderboards and the display is purely personal-motivation, so
-      // inflated scores hurt only the person who cheats themselves.
-      // NOTE: the field whitelist is checked on `diff().affectedKeys()`
-      // (the keys the update actually changes), not `keys()` (all keys in
-      // the merged doc). A `keys().hasOnly([...])` check is subtly broken
-      // as soon as the stored doc carries the `uid` key — which this create
-      // rule requires — so every update would evaluate to false. The diff
-      // form is the canonical pattern and keeps `uid`/`email` immutable.
       allow update: if isOwner(uid)
+        && !request.resource.data.keys().hasAny(['email'])
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['displayName', 'preferredCategories', 'totalCompleted', 'totalPoints', 'friendCode', 'pushToken', 'notificationsEnabled']);
+          .hasOnly(['displayName', 'preferredCategories', 'totalCompleted', 'totalPoints', 'friendCode', 'pushToken', 'notificationsEnabled'])
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['totalCompleted', 'totalPoints'])
+          || (
+            resource.data.keys().hasAll(['totalCompleted', 'totalPoints'])
+            && request.resource.data.totalCompleted is int
+            && request.resource.data.totalPoints is int
+            && request.resource.data.totalCompleted >= 0
+            && request.resource.data.totalPoints >= 0
+            && request.resource.data.totalCompleted >= resource.data.totalCompleted
+            && request.resource.data.totalCompleted <= resource.data.totalCompleted + 1
+            && request.resource.data.totalPoints >= resource.data.totalPoints
+            && request.resource.data.totalPoints <= resource.data.totalPoints + 1000
+          )
+        );
       allow delete: if isOwner(uid);
 
       match /friends/{friendUid} {
-        allow read: if isOwner(uid) || (signedIn() && request.auth.uid == friendUid);
+        allow get: if isOwner(uid) || (signedIn() && request.auth.uid == friendUid);
+        allow list: if false;
         allow create: if isOwner(uid)
           || (signedIn() && request.auth.uid == friendUid
               && request.resource.data.uid == friendUid
               && isValidString(request.resource.data.displayName, 50));
-        allow delete: if isOwner(uid)
-          || (signedIn() && request.auth.uid == friendUid);
+        allow delete: if isOwner(uid) || (signedIn() && request.auth.uid == friendUid);
       }
     }
 
-    // ── Friend codes ───────────────────────────────────────────────────
     match /friendCodes/{code} {
-      allow read: if signedIn();
+      allow get: if signedIn();
+      allow list: if false;
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
         && code.size() == 6
@@ -70,56 +65,86 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // ── Streaks ────────────────────────────────────────────────────────
     match /streaks/{uid} {
-      allow read: if signedIn();
-      allow write: if isOwner(uid);
+      function isCount(value) {
+        return value is int && value >= 0;
+      }
+
+      function validStreak(data) {
+        return data.uid == request.auth.uid
+          && isCount(data.current)
+          && isCount(data.longest)
+          && isCount(data.totalDays)
+          && data.current >= 1
+          && data.current <= data.longest
+          && data.longest <= data.totalDays
+          && data.lastCompletedDate is string
+          && data.graceDayActive is bool
+          && data.updatedAt is string;
+      }
+
+      allow get: if signedIn() && (isOwner(uid) || !resource.data.keys().hasAny(['email']));
+      allow list: if false;
+      allow create: if isOwner(uid)
+        && validStreak(request.resource.data)
+        && request.resource.data.current == 1
+        && request.resource.data.longest == 1
+        && request.resource.data.totalDays == 1;
+      allow update: if isOwner(uid)
+        && validStreak(request.resource.data)
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.longest >= resource.data.longest
+        && request.resource.data.longest <= resource.data.longest + 1
+        && request.resource.data.totalDays >= resource.data.totalDays
+        && request.resource.data.totalDays <= resource.data.totalDays + 1
+        && request.resource.data.current <= resource.data.current + 1
+        && request.resource.data.current <= request.resource.data.longest;
+      allow delete: if isOwner(uid);
     }
 
-    // ── Daily challenges ──────────────────────────────────────────────
     match /dailyChallenges/{docId} {
-      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow get: if signedIn() && resource.data.uid == request.auth.uid;
+      allow list: if false;
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasAll(['uid', 'date', 'challengeId']);
       allow update: if signedIn()
-        && request.resource.data.uid == request.auth.uid;
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['challengeId', 'assignedAt', 'completed', 'completedAt', 'updatedAt']);
       allow delete: if false;
     }
 
-    // ── Challenge history (immutable) ──────────────────────────────────
     match /challengeHistory/{docId} {
-      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow get: if signedIn() && resource.data.uid == request.auth.uid;
+      allow list: if false;
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasAll(['uid', 'date', 'challengeId', 'completedAt']);
-      // History is append-only for other people, but the owner may erase
-      // their own rows via the account-delete flow. The previous remark
-      // claimed that flow runs through an "admin path" — there is no such
-      // path on the free tier (that would need a Cloud Function on the
-      // Blaze plan), so client-side account deletion always threw
-      // PERMISSION_DENIED. Owner-scoped delete fixes real account erasure
-      // while keeping everyone else's history read-only.
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // ── Preferences ───────────────────────────────────────────────────
     match /preferences/{uid} {
-      allow read, write: if isOwner(uid);
+      allow get, create, update, delete: if isOwner(uid);
     }
 
-    // ── Achievements ──────────────────────────────────────────────────
     match /achievements/{uid} {
+      allow get, create, update, delete: if isOwner(uid);
+    }
+
+    match /coachConversations/{uid} {
       allow read, write: if isOwner(uid);
+
+      match /messages/{messageId} {
+        allow read, write: if isOwner(uid);
+      }
     }
 
-    // ── Rate limiting (for BFF) ───────────────────────────────────────
-    match /rateLimit_coach/{document=**} {
-      allow read: if signedIn();
-      allow write: if signedIn() && request.resource.data.uid == request.auth.uid;
+    match /rateLimit_coach/{docId} {
+      allow read, write: if false;
     }
 
-    // ── Deny everything else ──────────────────────────────────────────
     match /{document=**} {
       allow read, write: if false;
     }
