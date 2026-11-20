@@ -328,7 +328,10 @@ export const ProgressScreen: React.FC = () => {
                 ]}
               >
                 <Text style={styles.insightIcon}>{insight.icon}</Text>
-                <Text style={styles.insightText}>{insight.text}</Text>
+                <View style={styles.insightCopy}>
+                  <Text style={styles.insightText}>{insight.text}</Text>
+                  <Text style={styles.insightEvidence}>{insight.evidence}</Text>
+                </View>
               </View>
             ))}
           </View>
@@ -459,6 +462,8 @@ const styles = StyleSheet.create({
 
   historyTitle: { color: Colors.text, fontSize: 14, fontWeight: '600' },
 
+  insightCopy: { flex: 1, gap: 4 },
+  insightEvidence: { color: Colors.textSecondary, fontSize: 12, lineHeight: 17 },
   insightIcon: { fontSize: 20 },
   insightItem: {
     alignItems: 'flex-start',

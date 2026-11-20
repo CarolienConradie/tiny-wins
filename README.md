@@ -19,6 +19,27 @@ _(Demo mode loads 55 days of seeded challenge history, a 12-day streak, and an a
 
 ---
 
+## Highlights
+
+- Deterministic weighted-pool challenge engine with 7-day anti-repeat, adaptive difficulty and Life Chapter bias
+- Grace-day streaks, 10 XP levels and 15 achievements driven by validated completion events
+- Personal win/XP totals derived from history; client-written score fields are rejected by Firestore rules
+- Evidence-backed insights: every claim shows the count, window or streak behind it
+- Free-tier verification path: 196 unit tests, 14 Firestore rules tests, 3 Chromium E2E tests and a three-timezone date matrix
+
+---
+
+## 60-second demo script
+
+1. Open the hosted demo and sign in with `demo@example.com` / `password`.
+2. If onboarding appears, pick three focus areas and finish; the seeded demo journey covers this path in E2E.
+3. On Home, read the top insight and the evidence line underneath it.
+4. Open Today's challenge, complete it, and point out the points, streak update and new achievement.
+5. Open Progress to show history-derived stats, the weekly chart, the 14-week heatmap and several evidence lines.
+6. Open Coach and send a message; the reply is curated local copy with no client-side model key.
+
+---
+
 ## Features
 
 | Feature                       | Description                                                                                                                                                                      |
@@ -28,7 +49,7 @@ _(Demo mode loads 55 days of seeded challenge history, a 12-day streak, and an a
 | **🔥 Streaks with Grace Day** | Miss one day? No problem. Two+ days missed resets. Milestone bonuses from 3 days up to a year                                                                                    |
 | **🏆 15 Achievements**        | Milestone, streak, category, and XP badges with bonus XP on unlock                                                                                                               |
 | **🤖 AI Coach**               | Curated local coaching, post-completion reflection, weekly narratives, and multi-turn chat — no AI key in the app; live model access would need a no-card server proxy (ADR 004) |
-| **📊 Progress Analytics**     | XP bar, weekly bar chart, 14-week heatmap calendar, category breakdown, smart insights                                                                                           |
+| **📊 Progress Analytics**     | XP bar, weekly bar chart, 14-week heatmap calendar, category breakdown, evidence-backed smart insights                                                                           |
 | **👥 Social/Friends**         | Shareable 6-char friend codes, mirrored friendships, live streak leaderboard                                                                                                     |
 | **🧭 Life Chapters**          | Themed multi-day journeys (Mindful Reset, Move More, Social Spark, etc.) that bias the challenge engine                                                                          |
 | **🌓 Dark Mode**              | Dark palette and theme provider in place; only the Profile screen follows it so far                                                                                              |
@@ -160,6 +181,15 @@ docs/adr/             # Architecture Decision Records
 
 ---
 
+## Evidence-first insights
+
+- Every insight carries a concrete `evidence` string (counts, time windows, streaks) shown under the claim in Progress and on the Home insight chip.
+- All qualifying insights are returned; no silent first-three truncation hides the supporting data.
+- `generateInsights` accepts an injectable clock, so recent-window claims are deterministic in tests and do not depend on the machine's current date.
+- Insight wording stays descriptive: it reports what the history contains instead of claiming a model inferred a cause.
+
+---
+
 ## Scripts
 
 | Command                 | Description                               |
@@ -180,9 +210,9 @@ docs/adr/             # Architecture Decision Records
 
 ## Testing Strategy
 
-- **194 unit tests** across 26 suites, plus **14 Firestore rules tests** run separately via `npm run test:rules`
-- **Coverage (all-files scope): 28.88% statements, 17.66% branches, 21.25% functions, 27.7% lines**
-- **Key test areas:** challenge engine (weighted pool, anti-repeat, deterministic seed, difficulty tiers), streak service (grace days, milestones, timezone-safe local dates), achievement service (condition checking), transactional challenge completion, derived progress totals, auth flows, security guards, friend operations, demo mode data generation, onboarding completion and local demo achievement unlocks
+- **196 unit tests** across 26 suites, plus **14 Firestore rules tests** run separately via `npm run test:rules`
+- **Coverage (all-files scope): 29.3% statements, 18.18% branches, 21.86% functions, 28.26% lines**
+- **Key test areas:** challenge engine (weighted pool, anti-repeat, deterministic seed, difficulty tiers), streak service (grace days, milestones, timezone-safe local dates), achievement service (condition checking), transactional challenge completion, derived progress totals, deterministic evidence-backed insights, auth flows, security guards, friend operations, demo mode data generation, onboarding completion and local demo achievement unlocks
 - **E2E:** 3 Playwright tests on Chromium — axe checks across Login, Home, Daily Challenge, Completed Challenge, Profile and Coach; a seeded demo journey from onboarding through streak and achievement unlocks; and a PWA manifest/service-worker smoke check. Full offline boot is not exercised because the service worker intentionally skips localhost; run the hosted build with network off for that check. Run `npm run test:e2e` (CI installs Chromium automatically)
 - **CI cost controls:** npm and Playwright browser caches, Chromium-only E2E, 7-day failure artifacts and `cancel-in-progress` on repeated pushes
 - **Pre-commit:** lint-staged runs eslint --fix + prettier --write; `tsc --noEmit` runs in CI

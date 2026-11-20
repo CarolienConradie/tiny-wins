@@ -106,6 +106,7 @@ export interface XPLevel {
 export interface InsightMessage {
   id: string;
   text: string;
+  evidence: string;
   /** Category this insight relates to, if any */
   category?: Category;
   icon: string;
