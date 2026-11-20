@@ -316,7 +316,10 @@ export const HomeScreen: React.FC = () => {
       {topInsight && (
         <View style={styles.insightChip}>
           <Text style={styles.insightIcon}>{topInsight.icon}</Text>
-          <Text style={styles.insightText}>{topInsight.text}</Text>
+          <View style={styles.insightCopy}>
+            <Text style={styles.insightText}>{topInsight.text}</Text>
+            <Text style={styles.insightEvidence}>{topInsight.evidence}</Text>
+          </View>
         </View>
       )}
 
@@ -552,6 +555,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
+  insightCopy: { flex: 1, gap: 3 },
+  insightEvidence: { color: Colors.textSecondary, fontSize: 11, lineHeight: 16 },
   insightIcon: { fontSize: 16, lineHeight: 22 },
   insightText: {
     color: Colors.textSecondary,

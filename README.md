@@ -28,7 +28,7 @@ _(Demo mode loads 55 days of seeded challenge history, a 12-day streak, and an a
 | **🔥 Streaks with Grace Day** | Miss one day? No problem. Two+ days missed resets. Milestone bonuses from 3 days up to a year                                                                                    |
 | **🏆 15 Achievements**        | Milestone, streak, category, and XP badges with bonus XP on unlock                                                                                                               |
 | **🤖 AI Coach**               | Curated local coaching, post-completion reflection, weekly narratives, and multi-turn chat — no AI key in the app; live model access would need a no-card server proxy (ADR 004) |
-| **📊 Progress Analytics**     | XP bar, weekly bar chart, 14-week heatmap calendar, category breakdown, smart insights                                                                                           |
+| **📊 Progress Analytics**     | XP bar, weekly bar chart, 14-week heatmap calendar, category breakdown, evidence-backed smart insights                                                                           |
 | **👥 Social/Friends**         | Shareable 6-char friend codes, mirrored friendships, live streak leaderboard                                                                                                     |
 | **🧭 Life Chapters**          | Themed multi-day journeys (Mindful Reset, Move More, Social Spark, etc.) that bias the challenge engine                                                                          |
 | **🌓 Dark Mode**              | Dark palette and theme provider in place; only the Profile screen follows it so far                                                                                              |
@@ -149,6 +149,15 @@ docs/adr/             # Architecture Decision Records
 
 ---
 
+## Evidence-first insights
+
+- Every insight carries a concrete `evidence` string (counts, time windows, streaks) shown under the claim in Progress and on the Home insight chip.
+- All qualifying insights are returned; no silent first-three truncation hides the supporting data.
+- `generateInsights` accepts an injectable clock, so recent-window claims are deterministic in tests and do not depend on the machine's current date.
+- Insight wording stays descriptive: it reports what the history contains instead of claiming a model inferred a cause.
+
+---
+
 ## Scripts
 
 | Command                 | Description                               |
@@ -169,9 +178,9 @@ docs/adr/             # Architecture Decision Records
 
 ## Testing Strategy
 
-- **192 unit tests** across 25 suites, plus **12 Firestore rules tests** run separately via `npm run test:rules`
-- **Coverage (all-files scope): 28.81% statements, 17.13% branches, 20.77% functions, 27.67% lines**
-- **Key test areas:** challenge engine (weighted pool, anti-repeat, deterministic seed, difficulty tiers), streak service (grace days, milestones, timezone-safe local dates), achievement service (condition checking), transactional challenge completion, auth flows, security guards, friend operations, demo mode data generation
+- **194 unit tests** across 25 suites, plus **12 Firestore rules tests** run separately via `npm run test:rules`
+- **Coverage (all-files scope): 29.36% statements, 17.79% branches, 21.46% functions, 28.35% lines**
+- **Key test areas:** challenge engine (weighted pool, anti-repeat, deterministic seed, difficulty tiers), streak service (grace days, milestones, timezone-safe local dates), achievement service (condition checking), transactional challenge completion, deterministic evidence-backed insights, auth flows, security guards, friend operations, demo mode data generation
 - **E2E:** Playwright + axe smoke suite covers Login, Home, Daily Challenge, Completed Challenge, Profile, and Coach on Chromium; run `npm run test:e2e` (CI installs Chromium automatically)
 - **Pre-commit:** lint-staged runs eslint --fix + prettier --write; `tsc --noEmit` runs in CI
 
