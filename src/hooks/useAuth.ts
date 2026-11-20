@@ -36,12 +36,12 @@ export const useAuthListener = () => {
   // the session that was moments away from being restored. Waiting for the
   // hydration flag is what makes this hook behave the same on a phone.
   const hasHydrated = useAppStore((s) => s._hasHydrated);
+  const uid = useAppStore((s) => s.user?.uid);
 
   useEffect(() => {
     if (!hasHydrated) return;
 
-    const persistedUid = useAppStore.getState().user?.uid;
-    if (shouldSkipFirebaseAuthListener(persistedUid)) {
+    if (shouldSkipFirebaseAuthListener(uid)) {
       setLoading(false);
       return;
     }
@@ -95,5 +95,5 @@ export const useAuthListener = () => {
     });
 
     return () => unsubscribe();
-  }, [hasHydrated]);
+  }, [hasHydrated, uid]);
 };
