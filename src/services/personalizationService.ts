@@ -111,7 +111,7 @@ export const buildPersonalizationProfile = (
   const cutoff7b = dateNDaysAgo(7);
   const last7b = completions.filter((c) => c.date >= cutoff7b).length;
   const difficultyTier: 'easy' | 'any' | 'hard' =
-    recent14.length < 4 ? 'easy' : last7b >= 5 ? 'hard' : 'any';
+    recent14.length < 4 ? 'easy' : last7b > 5 ? 'hard' : 'any';
 
   // ── Consistency trend (last 7 vs prior 7) ────────────────────────────
   const cutoff7 = dateNDaysAgo(7);

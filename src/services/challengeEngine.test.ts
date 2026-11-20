@@ -30,11 +30,11 @@ describe('previewTomorrowChallenge', () => {
       [],
       makePreferences(['health']),
       null,
-      []
+      [],
     );
     expect(result).toBeDefined();
     expect(result.id).toBeDefined();
-    expect(CHALLENGES.find(c => c.id === result.id)).toBeDefined();
+    expect(CHALLENGES.find((c) => c.id === result.id)).toBeDefined();
   });
 
   it('is deterministic — same input produces same result', () => {
@@ -54,10 +54,9 @@ describe('previewTomorrowChallenge', () => {
 
   it('excludes recently completed challenges (anti-repeat)', () => {
     const prefs = makePreferences(['health']);
-    const recentIds = CHALLENGES
-      .filter(c => c.category === 'health')
+    const recentIds = CHALLENGES.filter((c) => c.category === 'health')
       .slice(0, 10)
-      .map(c => c.id);
+      .map((c) => c.id);
 
     const result = previewTomorrowChallenge(TEST_UID, TOMORROW, recentIds, prefs, null, []);
 
@@ -84,21 +83,14 @@ describe('previewTomorrowChallenge', () => {
 
     const results = new Set<string>();
     for (let i = 0; i < 20; i++) {
-      const r = previewTomorrowChallenge(
-        `user-${i}`,
-        TOMORROW,
-        [],
-        prefs,
-        null,
-        []
-      );
+      const r = previewTomorrowChallenge(`user-${i}`, TOMORROW, [], prefs, null, []);
       results.add(r.id);
     }
 
-    const healthCount = CHALLENGES.filter(c =>
-      Array.from(results).includes(c.id) && c.category === 'health'
+    const healthCount = CHALLENGES.filter(
+      (c) => Array.from(results).includes(c.id) && c.category === 'health',
     ).length;
-    const totalFromSet = CHALLENGES.filter(c => Array.from(results).includes(c.id)).length;
+    const totalFromSet = CHALLENGES.filter((c) => Array.from(results).includes(c.id)).length;
 
     // Health should be well-represented (≥30% of picks, since it has base weight + preference boost)
     expect(healthCount / totalFromSet).toBeGreaterThan(0.2);
@@ -109,34 +101,20 @@ describe('previewTomorrowChallenge', () => {
 
     const results = new Set<string>();
     for (let i = 0; i < 30; i++) {
-      const r = previewTomorrowChallenge(
-        `user-${i}`,
-        TOMORROW,
-        [],
-        prefs,
-        null,
-        ['social']
-      );
+      const r = previewTomorrowChallenge(`user-${i}`, TOMORROW, [], prefs, null, ['social']);
       results.add(r.id);
     }
 
-    const socialCount = CHALLENGES.filter(c =>
-      Array.from(results).includes(c.id) && c.category === 'social'
+    const socialCount = CHALLENGES.filter(
+      (c) => Array.from(results).includes(c.id) && c.category === 'social',
     ).length;
-    const totalFromSet = CHALLENGES.filter(c => Array.from(results).includes(c.id)).length;
+    const totalFromSet = CHALLENGES.filter((c) => Array.from(results).includes(c.id)).length;
 
     expect(socialCount / totalFromSet).toBeGreaterThan(0.3);
   });
 
   it('handles empty preferences (all categories)', () => {
-    const result = previewTomorrowChallenge(
-      TEST_UID,
-      TOMORROW,
-      [],
-      makePreferences([]),
-      null,
-      []
-    );
+    const result = previewTomorrowChallenge(TEST_UID, TOMORROW, [], makePreferences([]), null, []);
     expect(result).toBeDefined();
   });
 
@@ -147,7 +125,7 @@ describe('previewTomorrowChallenge', () => {
       [],
       makePreferences(['mindfulness']),
       null,
-      []
+      [],
     );
     expect(result).toBeDefined();
   });
@@ -160,7 +138,7 @@ describe('previewTomorrowChallenge', () => {
       [],
       makePreferences([]),
       profile,
-      []
+      [],
     );
     expect(result).toBeDefined();
   });
@@ -176,15 +154,35 @@ describe('previewTomorrowChallenge', () => {
         [],
         makePreferences([]),
         profile,
-        []
+        [],
       );
       results.add(r.id);
     }
 
-    const resultChallenges = CHALLENGES.filter(c => Array.from(results).includes(c.id));
-    const hardCount = resultChallenges.filter(c => c.difficulty === 'hard').length;
+    const resultChallenges = CHALLENGES.filter((c) => Array.from(results).includes(c.id));
+    const hardCount = resultChallenges.filter((c) => c.difficulty === 'hard').length;
+    const mediumCount = resultChallenges.filter((c) => c.difficulty === 'medium').length;
 
     expect(hardCount).toBe(0);
+    expect(mediumCount).toBe(0);
+  });
+
+  it('preserves easy-only tier when every challenge was recently used', () => {
+    const profile = makeProfile({ difficultyTier: 'easy' });
+    const recentIds = CHALLENGES.map((c) => c.id);
+
+    for (let i = 0; i < 30; i++) {
+      const r = previewTomorrowChallenge(
+        `user-${i}`,
+        TOMORROW,
+        recentIds,
+        makePreferences([]),
+        profile,
+        [],
+      );
+      const challenge = CHALLENGES.find((c) => c.id === r.id);
+      expect(challenge?.difficulty).toBe('easy');
+    }
   });
 
   it('boosts shorter challenges when user prefers short tasks', () => {
@@ -195,7 +193,7 @@ describe('previewTomorrowChallenge', () => {
       [],
       makePreferences([]),
       profile,
-      []
+      [],
     );
     expect(result).toBeDefined();
     // Should be weighted toward ≤5 min challenges but not guaranteed every time

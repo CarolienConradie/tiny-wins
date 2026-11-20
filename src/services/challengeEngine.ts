@@ -73,7 +73,7 @@ const challengeWeight = (
   if (profile) {
     if (profile.difficultyTier === 'easy') {
       // Struggling: exclude medium and hard
-      if (challenge.difficulty === 'medium') w = Math.max(w - 2, 1);
+      if (challenge.difficulty === 'medium') return 0;
       if (challenge.difficulty === 'hard') return 0;
     } else if (profile.difficultyTier === 'any') {
       // Normal: exclude hard challenges — not yet earned
@@ -104,18 +104,23 @@ const buildPool = (
   profile: PersonalizationProfile | null,
   chapterFocus: Category[] = [],
 ): Challenge[] => {
-  const pool: Challenge[] = [];
   const preferred = new Set(preferredCategories);
   const focus = new Set(chapterFocus);
 
-  for (const challenge of CHALLENGES) {
-    if (recentIds.has(challenge.id)) continue;
-    const w = challengeWeight(challenge, preferred, profile, focus);
-    for (let i = 0; i < w; i++) pool.push(challenge);
-  }
+  const weightedPool = (challenges: Challenge[]): Challenge[] => {
+    const pool: Challenge[] = [];
+    for (const challenge of challenges) {
+      const w = challengeWeight(challenge, preferred, profile, focus);
+      for (let i = 0; i < w; i++) pool.push(challenge);
+    }
+    return pool;
+  };
 
-  // If everything was recently used, fall back to full catalog
-  return pool.length > 0 ? pool : [...CHALLENGES];
+  const unseen = weightedPool(CHALLENGES.filter((c) => !recentIds.has(c.id)));
+  if (unseen.length > 0) return unseen;
+
+  const relaxed = weightedPool(CHALLENGES);
+  return relaxed.length > 0 ? relaxed : [...CHALLENGES];
 };
 
 // ─── Public API ───────────────────────────────────────────────────────────
