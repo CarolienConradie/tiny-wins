@@ -4,8 +4,8 @@ import { Colors, CategoryColors, CategoryLightColors } from '../constants/colors
 import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
 import { getAllCompletions } from '../services/challengeService';
-import { isDemoUid } from '../services/demoMode';
-import { getAchievementRecord } from '../services/achievementService';
+import { DEMO_UID, isDemoUid } from '../services/demoMode';
+import { getAchievementRecord, getEarnedIds } from '../services/achievementService';
 import { getGraceDayStatus } from '../services/streakService';
 import { getXPProgress } from '../services/xpService';
 import { generateInsights } from '../services/insightService';
@@ -121,6 +121,21 @@ export const ProgressScreen: React.FC = () => {
   const graceDayStatus = getGraceDayStatus(streak, today);
   const graceConfig = GRACE_STATUS_CONFIG[graceDayStatus];
   const totals = useMemo(() => summarizeCompletions(allCompletions), [allCompletions]);
+  const demoAchievementRecord = useMemo<AchievementRecord | null>(() => {
+    if (!user || !isDemoUid(user.uid) || !streak) return null;
+    const seededAt = '2026-01-01T00:00:00.000Z';
+    const unlocked: Record<string, string> = {};
+    for (const id of getEarnedIds({
+      uid: DEMO_UID,
+      allCompletions,
+      streak,
+      totalPoints: totals.totalPoints,
+    })) {
+      unlocked[id] = seededAt;
+    }
+    return { uid: DEMO_UID, unlocked, updatedAt: seededAt };
+  }, [user, streak, allCompletions, totals.totalPoints]);
+  const visibleAchievementRecord = achievementRecord ?? demoAchievementRecord;
   const xpProgress = getXPProgress(totals.totalPoints);
   const personalizationProfile = useMemo(
     () => (allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null),
@@ -339,7 +354,7 @@ export const ProgressScreen: React.FC = () => {
       )}
 
       {/* ── Achievements ──────────────────────────────────────────── */}
-      {achievementRecord &&
+      {visibleAchievementRecord &&
         Object.entries(ACHIEVEMENT_GROUP_LABELS).map(([group, label]) => {
           const groupAchievements = ACHIEVEMENTS.filter((a) => a.group === group);
           return (
@@ -352,7 +367,7 @@ export const ProgressScreen: React.FC = () => {
                   <AchievementCard
                     key={def.id}
                     def={def}
-                    unlockedAt={achievementRecord.unlocked[def.id]}
+                    unlockedAt={visibleAchievementRecord.unlocked[def.id]}
                   />
                 ))}
               </View>

@@ -1,5 +1,6 @@
 import { Platform, NativeModules } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { assertWritable, getAppStorage } from '../services/publicDemo';
 
 const LANGUAGE_KEY = 'tinywins-language';
 
@@ -260,10 +261,11 @@ export const t = (key: string, params?: Record<string, string | number>): string
 };
 
 export const changeLanguage = async (lang: string): Promise<void> => {
+  assertWritable('changeLanguage');
   if (!resources[lang]) return;
   currentLang = lang;
   flatCache = flattenResource(lang);
-  await AsyncStorage.setItem(LANGUAGE_KEY, lang);
+  await getAppStorage().setItem(LANGUAGE_KEY, lang);
   notify();
 };
 

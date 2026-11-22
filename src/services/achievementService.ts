@@ -1,4 +1,5 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { assertWritable } from './publicDemo';
 import { db } from './firebase';
 import { AchievementRecord, Category, CompletedChallenge, StreakRecord } from '../types';
 import { ACHIEVEMENTS, ACHIEVEMENT_MAP } from '../constants/achievements';
@@ -13,6 +14,7 @@ export const getAchievementRecord = async (uid: string): Promise<AchievementReco
 };
 
 const saveAchievementRecord = async (record: AchievementRecord): Promise<void> => {
+  assertWritable('saveAchievementRecord');
   await setDoc(doc(db, 'achievements', record.uid), record);
 };
 
@@ -109,6 +111,7 @@ export const calculateAchievementUnlock = (
 export const checkAndUnlockAchievements = async (
   input: CheckInput,
 ): Promise<AchievementCheckResult> => {
+  assertWritable('checkAndUnlockAchievements');
   const { uid } = input;
   const record = await getAchievementRecord(uid);
   const result = calculateAchievementUnlock(record, input, new Date().toISOString());

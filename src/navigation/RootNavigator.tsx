@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { useAuthStore } from '../store/authStore';
@@ -9,9 +9,16 @@ import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { Colors } from '../constants/colors';
 import { useAuthListener } from '../hooks/useAuth';
+import { isPublicDemo } from '../services/publicDemo';
+import { signInAsDemo } from '../services/demoMode';
+import { PublicDemoBanner } from '../components/PublicDemoBanner';
 
 const AppContent: React.FC = () => {
   useAuthListener();
+
+  useEffect(() => {
+    if (isPublicDemo() && !useAppStore.getState().user) signInAsDemo();
+  }, []);
 
   const { isAuthenticated, isLoading, hasCompletedOnboarding } = useAuthStore();
   // AsyncStorage rehydration is async on native, so on the first render
@@ -29,6 +36,7 @@ const AppContent: React.FC = () => {
     );
   }
 
+  if (isPublicDemo()) return <AppNavigator />;
   if (!isAuthenticated) return <AuthNavigator />;
   if (!hasCompletedOnboarding) return <OnboardingScreen />;
   return <AppNavigator />;
@@ -36,9 +44,12 @@ const AppContent: React.FC = () => {
 
 export const RootNavigator: React.FC = () => (
   <ErrorBoundary>
-    <NavigationContainer>
-      <AppContent />
-    </NavigationContainer>
+    <View style={styles.root}>
+      {isPublicDemo() && <PublicDemoBanner />}
+      <NavigationContainer>
+        <AppContent />
+      </NavigationContainer>
+    </View>
   </ErrorBoundary>
 );
 
@@ -48,5 +59,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
     flex: 1,
     justifyContent: 'center',
+  },
+  root: {
+    flex: 1,
   },
 });

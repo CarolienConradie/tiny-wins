@@ -1,8 +1,17 @@
-import { doc, getDoc, setDoc, deleteDoc, collection, getDocs, runTransaction } from 'firebase/firestore';
+import {
+  doc,
+  getDoc,
+  setDoc,
+  deleteDoc,
+  collection,
+  getDocs,
+  runTransaction,
+} from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { Friend } from '../types';
 import { IFriendRepository } from './interfaces';
 import { isDemoUid, isFirebaseConfigured } from '../services/demoMode';
+import { assertWritable } from '../services/publicDemo';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 6;
@@ -18,10 +27,11 @@ const randomCode = (): string => {
 export class FirestoreFriendRepository implements IFriendRepository {
   async getCode(uid: string): Promise<string | null> {
     const snap = await getDoc(doc(db, 'users', uid));
-    return snap.exists() ? (snap.data() as any).friendCode ?? null : null;
+    return snap.exists() ? ((snap.data() as any).friendCode ?? null) : null;
   }
 
   async saveCode(code: string, uid: string): Promise<string> {
+    assertWritable('FirestoreFriendRepository.saveCode');
     const userRef = doc(db, 'users', uid);
 
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -44,18 +54,24 @@ export class FirestoreFriendRepository implements IFriendRepository {
   }
 
   async addFriend(myUid: string, friendUid: string, displayName: string): Promise<void> {
+    assertWritable('FirestoreFriendRepository.addFriend');
     const since = new Date().toISOString();
     await Promise.all([
       setDoc(doc(db, 'users', myUid, 'friends', friendUid), {
-        uid: friendUid, displayName, since,
+        uid: friendUid,
+        displayName,
+        since,
       } as Friend),
       setDoc(doc(db, 'users', friendUid, 'friends', myUid), {
-        uid: myUid, displayName, since,
+        uid: myUid,
+        displayName,
+        since,
       } as Friend),
     ]);
   }
 
   async removeFriend(myUid: string, friendUid: string): Promise<void> {
+    assertWritable('FirestoreFriendRepository.removeFriend');
     await Promise.all([
       deleteDoc(doc(db, 'users', myUid, 'friends', friendUid)),
       deleteDoc(doc(db, 'users', friendUid, 'friends', myUid)),
@@ -64,7 +80,7 @@ export class FirestoreFriendRepository implements IFriendRepository {
 
   async getFriends(uid: string): Promise<Friend[]> {
     const snap = await getDocs(collection(db, 'users', uid, 'friends'));
-    return snap.docs.map(d => d.data() as Friend);
+    return snap.docs.map((d) => d.data() as Friend);
   }
 
   async resolveCode(code: string): Promise<string | null> {
@@ -74,10 +90,18 @@ export class FirestoreFriendRepository implements IFriendRepository {
 }
 
 export class DemoFriendRepository implements IFriendRepository {
-  async getCode(): Promise<string | null> { return 'DEM042'; }
-  async saveCode(): Promise<string> { return 'DEM042'; }
+  async getCode(): Promise<string | null> {
+    return 'DEM042';
+  }
+  async saveCode(): Promise<string> {
+    return 'DEM042';
+  }
   async addFriend(): Promise<void> {}
   async removeFriend(): Promise<void> {}
-  async getFriends(): Promise<Friend[]> { return []; }
-  async resolveCode(): Promise<string | null> { return null; }
+  async getFriends(): Promise<Friend[]> {
+    return [];
+  }
+  async resolveCode(): Promise<string | null> {
+    return null;
+  }
 }

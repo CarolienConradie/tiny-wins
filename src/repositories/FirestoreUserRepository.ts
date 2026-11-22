@@ -1,4 +1,5 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { assertWritable } from '../services/publicDemo';
 import { db } from '../services/firebase';
 import { UserProfile } from '../types';
 import { IUserRepository } from './interfaces';
@@ -11,6 +12,7 @@ export class FirestoreUserRepository implements IUserRepository {
   }
 
   async updateProfile(uid: string, data: Partial<UserProfile>): Promise<void> {
+    assertWritable('FirestoreUserRepository.updateProfile');
     await setDoc(doc(db, 'users', uid), data, { merge: true });
   }
 }

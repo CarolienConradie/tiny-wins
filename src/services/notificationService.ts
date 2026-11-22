@@ -12,9 +12,10 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { COPY } from '../constants/microcopy';
+import { assertWritable, getAppStorage } from './publicDemo';
 
-const KEY_PERM    = '@tw_notification_permission';
-const KEY_HOUR    = '@tw_notification_hour';
+const KEY_PERM = '@tw_notification_permission';
+const KEY_HOUR = '@tw_notification_hour';
 const KEY_ENABLED = '@tw_notifications_enabled';
 
 export const DEFAULT_REMINDER_HOUR = 9;
@@ -26,9 +27,9 @@ export const setupNotificationHandler = (): void => {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
-      shouldPlaySound: false,  // gentle — no sound by default
-      shouldSetBadge:  false,
-      shouldShowList:  true,
+      shouldPlaySound: false, // gentle — no sound by default
+      shouldSetBadge: false,
+      shouldShowList: true,
     }),
   });
 };
@@ -36,6 +37,7 @@ export const setupNotificationHandler = (): void => {
 // ─── Permission ───────────────────────────────────────────────────────────
 
 export const requestNotificationPermission = async (): Promise<boolean> => {
+  assertWritable('requestNotificationPermission');
   if (Platform.OS === 'web') return false;
 
   const { status: existing } = await Notifications.getPermissionsAsync();
@@ -44,11 +46,13 @@ export const requestNotificationPermission = async (): Promise<boolean> => {
 
   const { status } = await Notifications.requestPermissionsAsync();
   const granted = status === 'granted';
-  await AsyncStorage.setItem(KEY_PERM, granted ? 'granted' : 'denied');
+  await getAppStorage().setItem(KEY_PERM, granted ? 'granted' : 'denied');
   return granted;
 };
 
-export const getNotificationPermission = async (): Promise<'granted' | 'denied' | 'undetermined'> => {
+export const getNotificationPermission = async (): Promise<
+  'granted' | 'denied' | 'undetermined'
+> => {
   if (Platform.OS === 'web') return 'denied';
   const { status } = await Notifications.getPermissionsAsync();
   return status as 'granted' | 'denied' | 'undetermined';
@@ -59,7 +63,10 @@ export const getNotificationPermission = async (): Promise<'granted' | 'denied' 
 const pickRandom = <T>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
 
 /** Schedule the daily reminder + a mid-week nudge. Clears previous schedule first. */
-export const scheduleDailyReminder = async (hour: number = DEFAULT_REMINDER_HOUR): Promise<boolean> => {
+export const scheduleDailyReminder = async (
+  hour: number = DEFAULT_REMINDER_HOUR,
+): Promise<boolean> => {
+  assertWritable('scheduleDailyReminder');
   if (Platform.OS === 'web') return false;
 
   const granted = await requestNotificationPermission();
@@ -72,7 +79,7 @@ export const scheduleDailyReminder = async (hour: number = DEFAULT_REMINDER_HOUR
   await Notifications.scheduleNotificationAsync({
     content: {
       title: pickRandom(COPY.notifications.dailyTitles),
-      body:  pickRandom(COPY.notifications.dailyBodies),
+      body: pickRandom(COPY.notifications.dailyBodies),
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DAILY,
@@ -86,21 +93,22 @@ export const scheduleDailyReminder = async (hour: number = DEFAULT_REMINDER_HOUR
   await Notifications.scheduleNotificationAsync({
     content: { title: nudge.title, body: nudge.body },
     trigger: {
-      type:    Notifications.SchedulableTriggerInputTypes.WEEKLY,
+      type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
       weekday: 4, // 1 = Sunday … 4 = Wednesday
-      hour:    12,
-      minute:  0,
+      hour: 12,
+      minute: 0,
     },
   });
 
-  await AsyncStorage.setItem(KEY_HOUR,    String(hour));
-  await AsyncStorage.setItem(KEY_ENABLED, 'true');
+  await getAppStorage().setItem(KEY_HOUR, String(hour));
+  await getAppStorage().setItem(KEY_ENABLED, 'true');
   return true;
 };
 
 export const cancelNotifications = async (): Promise<void> => {
+  assertWritable('cancelNotifications');
   await Notifications.cancelAllScheduledNotificationsAsync();
-  await AsyncStorage.setItem(KEY_ENABLED, 'false');
+  await getAppStorage().setItem(KEY_ENABLED, 'false');
 };
 
 // ─── Persistence helpers ──────────────────────────────────────────────────
@@ -118,6 +126,7 @@ export const getNotificationsEnabled = async (): Promise<boolean> => {
 
 /** On app launch: silently re-schedule if enabled (survives app reinstalls) */
 export const initNotificationsOnLaunch = async (): Promise<void> => {
+  assertWritable('initNotificationsOnLaunch');
   if (Platform.OS === 'web') return;
   try {
     const enabled = await getNotificationsEnabled();

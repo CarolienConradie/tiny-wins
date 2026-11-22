@@ -1,7 +1,7 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Text, View, StyleSheet, Platform } from 'react-native';
+import { Text, StyleSheet, Platform } from 'react-native';
 import { Colors } from '../constants/colors';
 import { HomeScreen } from '../screens/HomeScreen';
 import { DailyChallengeScreen } from '../screens/DailyChallengeScreen';
@@ -14,6 +14,7 @@ import { CoachScreen } from '../screens/CoachScreen';
 import { FriendsScreen } from '../screens/FriendsScreen';
 import { PrivacyScreen } from '../screens/PrivacyScreen';
 import { TermsScreen } from '../screens/TermsScreen';
+import { isPublicDemo } from '../services/publicDemo';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -122,15 +123,17 @@ export const AppNavigator: React.FC = () => (
     />
 
     {/* Friends — slides in from right */}
-    <Stack.Screen
-      name="Friends"
-      component={FriendsScreen}
-      options={{
-        title: 'Friends',
-        headerBackTitle: 'Back',
-        animation: 'slide_from_right',
-      }}
-    />
+    {!isPublicDemo() && (
+      <Stack.Screen
+        name="Friends"
+        component={FriendsScreen}
+        options={{
+          title: 'Friends',
+          headerBackTitle: 'Back',
+          animation: 'slide_from_right',
+        }}
+      />
+    )}
 
     {/* Privacy — slides in from right */}
     <Stack.Screen

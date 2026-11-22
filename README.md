@@ -10,12 +10,11 @@ Daily challenge app — small steps, big life: one small challenge a day picked 
 
 ## Demo
 
-Try the app instantly with demo credentials:
+Public demo: https://tiny-wins-public-demo.web.app
 
-- **Email:** `demo@example.com`
-- **Password:** `password`
+It auto-enters seeded data; no sign-in, setup, or credentials. It is read-only, noindexed, backed by a separate Firebase project with deny-all Firestore rules, and makes no external requests.
 
-_(Demo mode loads 55 days of seeded challenge history, a 12-day streak, and an active Life Chapter — no Firebase setup needed.)_
+_(Seeded demo data covers 54 days of history, 30 completions, 460 XP, a 12-day streak, and an active Life Chapter.)_
 
 ---
 
@@ -25,18 +24,18 @@ _(Demo mode loads 55 days of seeded challenge history, a 12-day streak, and an a
 - Grace-day streaks, 10 XP levels and 15 achievements driven by validated completion events
 - Personal win/XP totals derived from history; client-written score fields are rejected by Firestore rules
 - Evidence-backed insights: every claim shows the count, window or streak behind it
-- Free-tier verification path: 196 unit tests, 14 Firestore rules tests, 3 Chromium E2E tests and a three-timezone date matrix
+- Free-tier verification path: 235 unit tests, 15 Firestore rules tests, 4 Chromium E2E tests and a three-timezone date matrix
 
 ---
 
 ## 60-second demo script
 
-1. Open the hosted demo and sign in with `demo@example.com` / `password`.
-2. If onboarding appears, pick three focus areas and finish; the seeded demo journey covers this path in E2E.
-3. On Home, read the top insight and the evidence line underneath it.
-4. Open Today's challenge, complete it, and point out the points, streak update and new achievement.
-5. Open Progress to show history-derived stats, the weekly chart, the 14-week heatmap and several evidence lines.
-6. Open Coach and send a message; the reply is curated local copy with no client-side model key.
+1. Open the public demo; the banner confirms seeded, read-only data.
+2. On Home, read the top insight and the evidence line underneath it.
+3. Open Today's challenge to show the seeded prompt; swap and completion controls are absent.
+4. Open Progress to show history-derived stats, the weekly chart, the 14-week heatmap, evidence lines and seeded achievements.
+5. Open Coach to show curated local copy with no input or client-side model key.
+6. Open Profile to show seeded progress without account controls or a Friends entry.
 
 ---
 
@@ -118,7 +117,7 @@ _(Demo mode loads 55 days of seeded challenge history, a 12-day streak, and an a
 
 ## Getting Started
 
-### Quick Start (Demo Mode)
+### Quick Start (Local Demo Mode)
 
 ```bash
 git clone https://github.com/CarolienConradie/tiny-wins.git
@@ -127,7 +126,7 @@ npm install --legacy-peer-deps
 npx expo start --clear
 ```
 
-Scan the QR code with Expo Go, then sign in with `demo@example.com` / `password`. No Firebase setup needed.
+Scan the QR code with Expo Go, then sign in with `demo@example.com` / `password`. No Firebase setup needed. For the credential-free browser demo locally, run `EXPO_PUBLIC_DEMO=true npm run web -- --clear` and open the printed URL.
 
 ### Full Setup (with Firebase)
 
@@ -192,28 +191,31 @@ docs/adr/             # Architecture Decision Records
 
 ## Scripts
 
-| Command                 | Description                               |
-| ----------------------- | ----------------------------------------- |
-| `npm start`             | Start Expo dev server                     |
-| `npm test`              | Run unit tests (Jest)                     |
-| `npm run test:coverage` | Run tests with coverage report            |
-| `npm run test:rules`    | Run Firestore rules tests in the emulator |
-| `npm run test:tz`       | Run local-date tests                      |
-| `npm run test:e2e`      | Run Playwright axe, journey and PWA tests |
-| `npm run lint`          | ESLint check                              |
-| `npm run typecheck`     | `tsc --noEmit`                            |
-| `npm run format`        | Prettier format all files                 |
-| `npm run build:web`     | Export web build for hosting              |
-| `npm run prepare`       | Install Husky git hooks                   |
+| Command                   | Description                               |
+| ------------------------- | ----------------------------------------- |
+| `npm start`               | Start Expo dev server                     |
+| `npm test`                | Run unit tests (Jest)                     |
+| `npm run test:coverage`   | Run tests with coverage report            |
+| `npm run test:rules`      | Run Firestore rules tests in the emulator |
+| `npm run test:tz`         | Run local-date tests                      |
+| `npm run test:e2e`        | Run Playwright axe, journey and PWA tests |
+| `npm run lint`            | ESLint check                              |
+| `npm run typecheck`       | `tsc --noEmit`                            |
+| `npm run format`          | Prettier format all files                 |
+| `npm run build:web`       | Export web build for hosting              |
+| `npm run build:demo`      | Export read-only public demo web build    |
+| `npm run test:rules:demo` | Run deny-all demo rules tests             |
+| `npm run test:e2e:demo`   | Run public-demo browser tests             |
+| `npm run prepare`         | Install Husky git hooks                   |
 
 ---
 
 ## Testing Strategy
 
-- **196 unit tests** across 26 suites, plus **14 Firestore rules tests** run separately via `npm run test:rules`
+- **235 unit tests** across 29 suites, plus **15 Firestore rules tests** run separately via `npm run test:rules`
 - **Coverage (all-files scope): 29.3% statements, 18.18% branches, 21.86% functions, 28.26% lines**
-- **Key test areas:** challenge engine (weighted pool, anti-repeat, deterministic seed, difficulty tiers), streak service (grace days, milestones, timezone-safe local dates), achievement service (condition checking), transactional challenge completion, derived progress totals, deterministic evidence-backed insights, auth flows, security guards, friend operations, demo mode data generation, onboarding completion and local demo achievement unlocks
-- **E2E:** 3 Playwright tests on Chromium — axe checks across Login, Home, Daily Challenge, Completed Challenge, Profile and Coach; a seeded demo journey from onboarding through streak and achievement unlocks; and a PWA manifest/service-worker smoke check. Full offline boot is not exercised because the service worker intentionally skips localhost; run the hosted build with network off for that check. Run `npm run test:e2e` (CI installs Chromium automatically)
+- **Key test areas:** challenge engine (weighted pool, anti-repeat, deterministic seed, difficulty tiers), streak service (grace days, milestones, timezone-safe local dates), achievement service (condition checking), transactional challenge completion, derived progress totals, deterministic evidence-backed insights, auth flows, security guards, friend operations, demo mode data generation, onboarding completion, local demo achievement unlocks and public-demo mutation guards
+- **E2E:** 4 Playwright tests on Chromium — axe checks across Login, Home, Daily Challenge, Completed Challenge, Profile and Coach; a seeded demo journey from onboarding through streak and achievement unlocks; a PWA manifest/service-worker smoke check; and a public-demo check for auto-entry, hidden write controls and no external requests. Full offline boot is not exercised because the service worker intentionally skips localhost; run the hosted build with network off for that check. Run `npm run test:e2e` and `npm run test:e2e:demo` (CI installs Chromium automatically)
 - **CI cost controls:** npm and Playwright browser caches, Chromium-only E2E, 7-day failure artifacts and `cancel-in-progress` on repeated pushes
 - **Pre-commit:** lint-staged runs eslint --fix + prettier --write; `tsc --noEmit` runs in CI
 - **Rules gate:** CI and the rules deploy job both run `npm run test:rules` before any rules deployment

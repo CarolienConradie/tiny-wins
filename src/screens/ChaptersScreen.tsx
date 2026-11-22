@@ -9,8 +9,10 @@ import { useLanguage } from '../hooks/useLanguage';
 import { getChapterProgress } from '../services/chapterService';
 import { todayStr } from '../utils/date';
 import { LifeChapter } from '../types';
+import { isPublicDemo } from '../services/publicDemo';
 
 export const ChaptersScreen: React.FC = () => {
+  const publicDemo = isPublicDemo();
   const navigation = useNavigation<any>();
   const { activeChapter, completedChapterIds, startChapter, endChapter } = useChapterStore();
   const { allCompletions } = useChallengeStore();
@@ -97,15 +99,17 @@ export const ChaptersScreen: React.FC = () => {
             {activeProgress.progress.completedCount} completed
           </Text>
 
-          <TouchableOpacity
-            onPress={handleEnd}
-            activeOpacity={0.7}
-            style={styles.endBtn}
-            accessibilityRole="button"
-            accessibilityLabel="Finish chapter"
-          >
-            <Text style={styles.endBtnText}>End chapter</Text>
-          </TouchableOpacity>
+          {!publicDemo && (
+            <TouchableOpacity
+              onPress={handleEnd}
+              activeOpacity={0.7}
+              style={styles.endBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Finish chapter"
+            >
+              <Text style={styles.endBtnText}>End chapter</Text>
+            </TouchableOpacity>
+          )}
         </View>
       )}
 
@@ -140,17 +144,19 @@ export const ChaptersScreen: React.FC = () => {
 
             <Text style={styles.cardDesc}>{chapter.description}</Text>
 
-            <TouchableOpacity
-              onPress={() => handleStart(chapter)}
-              activeOpacity={0.85}
-              style={[styles.startBtn, { backgroundColor: chapter.accent }]}
-              accessibilityRole="button"
-              accessibilityLabel={`Start ${chapter.title}`}
-            >
-              <Text style={styles.startBtnText}>
-                {isDone ? t('chapter.restart') : t('chapter.start')} →
-              </Text>
-            </TouchableOpacity>
+            {!publicDemo && (
+              <TouchableOpacity
+                onPress={() => handleStart(chapter)}
+                activeOpacity={0.85}
+                style={[styles.startBtn, { backgroundColor: chapter.accent }]}
+                accessibilityRole="button"
+                accessibilityLabel={`Start ${chapter.title}`}
+              >
+                <Text style={styles.startBtnText}>
+                  {isDone ? t('chapter.restart') : t('chapter.start')} →
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         );
       })}

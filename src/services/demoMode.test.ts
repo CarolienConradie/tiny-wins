@@ -11,10 +11,16 @@ import { useAppStore } from '../store/useAppStore';
 
 beforeEach(() => {
   useAppStore.setState({
-    user: null, profile: null, isAuthenticated: false,
-    todayChallenge: null, todayCompletion: null,
-    weekCompletions: [], allCompletions: [], streak: null,
-    activeChapter: null, completedChapterIds: [],
+    user: null,
+    profile: null,
+    isAuthenticated: false,
+    todayChallenge: null,
+    todayCompletion: null,
+    weekCompletions: [],
+    allCompletions: [],
+    streak: null,
+    activeChapter: null,
+    completedChapterIds: [],
   });
 });
 
@@ -75,9 +81,12 @@ describe('signInAsDemo', () => {
     signInAsDemo();
 
     const state = useAppStore.getState();
-    expect(state.allCompletions.length).toBeGreaterThanOrEqual(30);
+    expect(state.allCompletions).toHaveLength(30);
+    expect(state.profile?.totalCompleted).toBe(30);
+    expect(state.profile?.totalPoints).toBe(460);
     expect(state.weekCompletions.length).toBeGreaterThan(0);
     expect(state.streak?.current).toBe(12);
+    expect(state.streak?.longest).toBe(12);
     expect(state.todayChallenge).not.toBeNull();
   });
 

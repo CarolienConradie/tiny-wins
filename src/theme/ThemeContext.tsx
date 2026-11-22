@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useColorScheme, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { assertWritable, getAppStorage } from '../services/publicDemo';
 import {
   Colors as LightColors,
   CategoryColors as CategoryColorsLight,
@@ -122,9 +123,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const setMode = useCallback(async (newMode: ThemeMode) => {
+    assertWritable('setThemeMode');
     setModeState(newMode);
     try {
-      await AsyncStorage.setItem(THEME_STORAGE_KEY, newMode);
+      await getAppStorage().setItem(THEME_STORAGE_KEY, newMode);
     } catch {
       /* storage unavailable — the picker still updates in-memory */
     }

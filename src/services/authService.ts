@@ -19,12 +19,14 @@ import {
 } from './demoMode';
 import { useAppStore } from '../store/useAppStore';
 import { captureError } from './errorReporting';
+import { assertWritable } from './publicDemo';
 
 export const signUp = async (
   email: string,
   password: string,
   displayName: string,
 ): Promise<User | null> => {
+  assertWritable('signUp');
   // Demo mode — signing up with the demo email is treated as demo login.
   if (!isFirebaseConfigured() || isDemoCredentials(email, password)) {
     signInAsDemo();
@@ -61,6 +63,7 @@ export const signUp = async (
 };
 
 export const signIn = async (email: string, password: string): Promise<User | null> => {
+  assertWritable('signIn');
   // Demo mode — either Firebase isn't wired up or the user typed the demo creds.
   if (!isFirebaseConfigured()) {
     if (isDemoCredentials(email, password)) {
@@ -81,6 +84,7 @@ export const signIn = async (email: string, password: string): Promise<User | nu
 };
 
 export const signOut = async (): Promise<void> => {
+  assertWritable('signOut');
   const currentUid = useAppStore.getState().user?.uid;
   if (currentUid === DEMO_UID || !isFirebaseConfigured()) {
     useAppStore.getState().signOut();
@@ -96,6 +100,7 @@ export const getUserProfile = async (uid: string): Promise<UserProfile | null> =
 };
 
 export const updateUserPreferences = async (uid: string, categories: Category[]): Promise<void> => {
+  assertWritable('updateUserPreferences');
   if (uid === DEMO_UID || !isFirebaseConfigured()) return;
   // Write to both users doc (for quick reads) and preferences doc (for engine)
   await Promise.all([

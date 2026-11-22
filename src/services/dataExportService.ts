@@ -1,6 +1,7 @@
 import { doc, getDoc, collection, getDocs, writeBatch, query, where } from 'firebase/firestore';
 import { db } from './firebase';
 import { isDemoUid, isFirebaseConfigured } from './demoMode';
+import { assertWritable } from './publicDemo';
 
 interface ExportData {
   exportedAt: string;
@@ -50,6 +51,7 @@ export const exportUserData = async (uid: string): Promise<ExportData> => {
 };
 
 export const deleteAllUserData = async (uid: string): Promise<void> => {
+  assertWritable('deleteAllUserData');
   if (isDemoUid(uid) || !isFirebaseConfigured()) return;
 
   const batch = writeBatch(db);

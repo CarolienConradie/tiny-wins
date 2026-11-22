@@ -1,4 +1,5 @@
 import { doc, getDoc, collection, query, where, getDocs, runTransaction } from 'firebase/firestore';
+import { assertWritable } from './publicDemo';
 import { db } from './firebase';
 import {
   AchievementRecord,
@@ -31,6 +32,7 @@ export const completeChallenge = async (
   challengeId: string,
   note?: string,
 ): Promise<PointsAward> => {
+  assertWritable('completeChallenge');
   const date = todayStr();
   const historyId = `${uid}_${date}`;
   const now = new Date().toISOString();

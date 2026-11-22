@@ -9,6 +9,7 @@
  */
 
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { assertWritable } from './publicDemo';
 import { offsetDateKey } from '../utils/date';
 import { db } from './firebase';
 import { GraceDayStatus, StreakRecord } from '../types';
@@ -96,6 +97,7 @@ export const calculateStreakUpdate = (
 };
 
 export const updateStreak = async (uid: string, date: string): Promise<StreakUpdateResult> => {
+  assertWritable('updateStreak');
   if (isDemoUid(uid) || !isFirebaseConfigured()) {
     return calculateStreakUpdate(uid, null, date, new Date().toISOString());
   }
@@ -118,6 +120,7 @@ export const refreshGraceDayFlag = async (
   uid: string,
   today: string,
 ): Promise<StreakRecord | null> => {
+  assertWritable('refreshGraceDayFlag');
   const snap = await getDoc(doc(db, 'streaks', uid));
   if (!snap.exists()) return null;
 

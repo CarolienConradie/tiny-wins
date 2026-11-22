@@ -16,6 +16,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { CHALLENGES } from '../constants/challenges';
 import { isDemoUid, isFirebaseConfigured } from './demoMode';
+import { assertWritable } from './publicDemo';
 import {
   Category,
   Challenge,
@@ -137,6 +138,7 @@ export const getOrAssignDailyChallenge = async (
   personalization?: PersonalizationProfile | null,
   chapterFocus: Category[] = [],
 ): Promise<Challenge> => {
+  assertWritable('getOrAssignDailyChallenge');
   const localOnly = isDemoUid(uid) || !isFirebaseConfigured();
 
   if (!localOnly) {
@@ -183,6 +185,7 @@ export const swapDailyChallenge = async (
   currentChallengeId: string,
   chapterFocus: Category[] = [],
 ): Promise<Challenge> => {
+  assertWritable('swapDailyChallenge');
   const preferredCategories = preferences?.preferredCategories ?? [];
   const recentIds = await getRecentChallengeIds(uid, date);
   // Also exclude the current challenge so the swap always gives something different
@@ -234,6 +237,7 @@ export const markDailyChallengeCompleted = async (
   date: string,
   completedAt: string,
 ): Promise<void> => {
+  assertWritable('markDailyChallengeCompleted');
   if (isDemoUid(uid) || !isFirebaseConfigured()) return;
   await setDoc(
     doc(db, 'dailyChallenges', dateKey(uid, date)),

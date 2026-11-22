@@ -24,6 +24,7 @@ import {
 import { db } from './firebase';
 import { Friend, FriendSummary, StreakRecord, UserProfile } from '../types';
 import { todayStr } from '../utils/date';
+import { assertWritable } from './publicDemo';
 
 // ─── Friend code ──────────────────────────────────────────────────────────
 
@@ -41,6 +42,7 @@ const randomCode = (): string => {
 
 /** Returns the user's friend code, generating + persisting one on first use. */
 export const getOrCreateFriendCode = async (uid: string): Promise<string> => {
+  assertWritable('getOrCreateFriendCode');
   const userRef = doc(db, 'users', uid);
   const snap = await getDoc(userRef);
   const existing = snap.exists() ? (snap.data() as any).friendCode : undefined;
@@ -79,6 +81,7 @@ export const addFriendByCode = async (
   myDisplayName: string,
   rawCode: string,
 ): Promise<Friend> => {
+  assertWritable('addFriendByCode');
   const code = rawCode.trim().toUpperCase();
   if (code.length !== CODE_LENGTH) {
     throw new FriendError('That code doesn’t look right — codes are 6 characters.');
@@ -125,6 +128,7 @@ export const addFriendByCode = async (
 
 /** Remove a friendship from both sides. */
 export const removeFriend = async (myUid: string, friendUid: string): Promise<void> => {
+  assertWritable('removeFriend');
   await Promise.all([
     deleteDoc(doc(db, 'users', myUid, 'friends', friendUid)),
     deleteDoc(doc(db, 'users', friendUid, 'friends', myUid)),

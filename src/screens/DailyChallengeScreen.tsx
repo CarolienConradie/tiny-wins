@@ -31,8 +31,10 @@ import { buildPersonalizationProfile, getXpMultiplier } from '../services/person
 import { getPreferences } from '../services/preferencesService';
 import { useChapterStore } from '../store/chapterStore';
 import { CHAPTER_MAP } from '../constants/chapters';
+import { isPublicDemo } from '../services/publicDemo';
 
 export const DailyChallengeScreen: React.FC = () => {
+  const publicDemo = isPublicDemo();
   const navigation = useNavigation<any>();
   const { user } = useAuthStore();
   const {
@@ -240,7 +242,7 @@ export const DailyChallengeScreen: React.FC = () => {
               <View style={[styles.doneBadge, { backgroundColor: categoryLight }]}>
                 <Text style={[styles.doneText, { color: categoryColor }]}>✓ Completed</Text>
               </View>
-            ) : (
+            ) : !publicDemo ? (
               <TouchableOpacity
                 onPress={handleSwap}
                 disabled={swapUsed || swapping}
@@ -254,7 +256,7 @@ export const DailyChallengeScreen: React.FC = () => {
                   {swapping ? '…' : swapUsed ? 'Swapped' : '🔀 Swap'}
                 </Text>
               </TouchableOpacity>
-            )}
+            ) : null}
           </View>
 
           <Text style={styles.heroEmoji}>{challenge.emoji}</Text>
@@ -298,75 +300,77 @@ export const DailyChallengeScreen: React.FC = () => {
       )}
 
       {/* ── Note input / completed note ───────────────────────────────── */}
-      <Animated.View style={{ opacity: actionOpacity, gap: 12 }}>
-        {!isCompleted ? (
-          <Card style={styles.noteCard}>
-            <Text style={styles.noteLabel}>{COPY.challenge.noteLabel}</Text>
-            <Text style={styles.noteHint}>{COPY.challenge.noteHint}</Text>
-            <TextInput
-              style={styles.noteInput}
-              value={note}
-              onChangeText={setNote}
-              placeholder={COPY.challenge.notePlaceholder}
-              placeholderTextColor={Colors.textLight}
-              multiline
-              numberOfLines={3}
-              textAlignVertical="top"
+      {!publicDemo && (
+        <Animated.View style={{ opacity: actionOpacity, gap: 12 }}>
+          {!isCompleted ? (
+            <Card style={styles.noteCard}>
+              <Text style={styles.noteLabel}>{COPY.challenge.noteLabel}</Text>
+              <Text style={styles.noteHint}>{COPY.challenge.noteHint}</Text>
+              <TextInput
+                style={styles.noteInput}
+                value={note}
+                onChangeText={setNote}
+                placeholder={COPY.challenge.notePlaceholder}
+                placeholderTextColor={Colors.textLight}
+                multiline
+                numberOfLines={3}
+                textAlignVertical="top"
+              />
+            </Card>
+          ) : todayCompletion?.note ? (
+            <Card style={styles.noteCard}>
+              <Text style={styles.noteLabel}>{COPY.challenge.completedNoteLabel}</Text>
+              <Text style={styles.completedNote}>{todayCompletion.note}</Text>
+            </Card>
+          ) : null}
+
+          {/* Points preview / earned */}
+          {!isCompleted ? (
+            <View style={styles.pointsPreview}>
+              <Text style={styles.pointsPreviewText}>
+                {COPY.challenge.pointsPreview(challenge.points)}
+              </Text>
+            </View>
+          ) : todayCompletion ? (
+            <View style={styles.earnedRow}>
+              <Text style={styles.earnedText}>
+                {COPY.challenge.earnedLabel(
+                  todayCompletion.pointsEarned + todayCompletion.bonusPoints,
+                )}
+                {todayCompletion.bonusPoints > 0
+                  ? COPY.challenge.bonusLabel(todayCompletion.bonusPoints)
+                  : ''}
+              </Text>
+            </View>
+          ) : null}
+
+          {/* CTA */}
+          {!isCompleted ? (
+            <Button
+              title={COPY.challenge.beforeCta}
+              onPress={handleComplete}
+              loading={loading}
+              style={{ backgroundColor: categoryColor }}
             />
-          </Card>
-        ) : todayCompletion?.note ? (
-          <Card style={styles.noteCard}>
-            <Text style={styles.noteLabel}>{COPY.challenge.completedNoteLabel}</Text>
-            <Text style={styles.completedNote}>{todayCompletion.note}</Text>
-          </Card>
-        ) : null}
+          ) : (
+            <TouchableOpacity
+              onPress={() => navigation.navigate('CompletedChallenge')}
+              style={styles.viewBtn}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="View completed challenge"
+            >
+              <Text style={[styles.viewBtnText, { color: categoryColor }]}>
+                {COPY.challenge.afterCta}
+              </Text>
+            </TouchableOpacity>
+          )}
 
-        {/* Points preview / earned */}
-        {!isCompleted ? (
-          <View style={styles.pointsPreview}>
-            <Text style={styles.pointsPreviewText}>
-              {COPY.challenge.pointsPreview(challenge.points)}
-            </Text>
-          </View>
-        ) : todayCompletion ? (
-          <View style={styles.earnedRow}>
-            <Text style={styles.earnedText}>
-              {COPY.challenge.earnedLabel(
-                todayCompletion.pointsEarned + todayCompletion.bonusPoints,
-              )}
-              {todayCompletion.bonusPoints > 0
-                ? COPY.challenge.bonusLabel(todayCompletion.bonusPoints)
-                : ''}
-            </Text>
-          </View>
-        ) : null}
-
-        {/* CTA */}
-        {!isCompleted ? (
-          <Button
-            title={COPY.challenge.beforeCta}
-            onPress={handleComplete}
-            loading={loading}
-            style={{ backgroundColor: categoryColor }}
-          />
-        ) : (
-          <TouchableOpacity
-            onPress={() => navigation.navigate('CompletedChallenge')}
-            style={styles.viewBtn}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel="View completed challenge"
-          >
-            <Text style={[styles.viewBtnText, { color: categoryColor }]}>
-              {COPY.challenge.afterCta}
-            </Text>
-          </TouchableOpacity>
-        )}
-
-        <Text style={styles.footerNudge}>
-          {isCompleted ? COPY.challenge.afterFooter : COPY.challenge.beforeFooter}
-        </Text>
-      </Animated.View>
+          <Text style={styles.footerNudge}>
+            {isCompleted ? COPY.challenge.afterFooter : COPY.challenge.beforeFooter}
+          </Text>
+        </Animated.View>
+      )}
     </ScrollView>
   );
 };

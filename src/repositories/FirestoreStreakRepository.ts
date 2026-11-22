@@ -1,4 +1,5 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { assertWritable } from '../services/publicDemo';
 import { db } from '../services/firebase';
 import { StreakRecord } from '../types';
 import { IStreakRepository } from './interfaces';
@@ -12,6 +13,7 @@ export class FirestoreStreakRepository implements IStreakRepository {
   }
 
   async update(record: StreakRecord): Promise<void> {
+    assertWritable('FirestoreStreakRepository.update');
     await setDoc(doc(db, 'streaks', record.uid), record);
   }
 }

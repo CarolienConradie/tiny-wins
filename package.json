@@ -50,13 +50,16 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "build:web": "expo export --platform web",
+    "build:web": "EXPO_PUBLIC_DEMO=false expo export --platform web --clear",
+    "build:demo": "EXPO_PUBLIC_DEMO=true expo export --platform web --clear",
     "test": "TZ=UTC jest",
     "test:watch": "TZ=UTC jest --watch",
     "test:coverage": "TZ=UTC jest --coverage",
     "test:rules": "firebase emulators:exec --only firestore --project demo-tinywins-rules \"jest --config jest.rules.config.js --runInBand\"",
+    "test:rules:demo": "firebase emulators:exec --only firestore --project demo-tinywins-demo-rules \"jest --config jest.rules.config.js --runInBand firestore.demo.rules.test.ts\"",
     "test:tz": "jest src/utils/date.timezone.test.ts --runInBand",
     "test:e2e": "playwright test",
+    "test:e2e:demo": "playwright test --config playwright.demo.config.ts",
     "lint": "eslint src/ --ext .ts,.tsx",
     "lint:fix": "eslint src/ --ext .ts,.tsx --fix",
     "format": "prettier --write 'src/**/*.{ts,tsx}'",
@@ -71,7 +74,7 @@
     "*.{json,md}": [
       "prettier --write"
     ],
-    "{playwright.config.ts,tests/e2e/**/*.ts}": [
+    "{playwright.config.ts,playwright.demo.config.ts,tests/e2e/**/*.ts,tests/e2e-demo/**/*.ts}": [
       "prettier --write"
     ]
   },

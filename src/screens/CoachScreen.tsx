@@ -29,6 +29,7 @@ import {
 } from '../services/coachService';
 import { CHAPTER_MAP } from '../constants/chapters';
 import { CoachContext, CoachMessage, Category } from '../types';
+import { isPublicDemo } from '../services/publicDemo';
 
 const CATEGORY_LABELS: Record<Category, string> = {
   health: 'Health',
@@ -48,6 +49,7 @@ const STARTERS = [
 const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 export const CoachScreen: React.FC = () => {
+  const publicDemo = isPublicDemo();
   const navigation = useNavigation<any>();
   const { t } = useLanguage();
   const { user, profile } = useAuthStore();
@@ -181,22 +183,26 @@ export const CoachScreen: React.FC = () => {
             <Text style={styles.emptyTitle}>Your coach</Text>
             <Text style={styles.emptyText}>
               A space to think out loud about your habits, plan your week, or get unstuck.
-              Everything you share stays on your device.
+              {publicDemo
+                ? ' In this public demo, coach replies are examples only.'
+                : ' Everything you share stays on your device.'}
             </Text>
-            <View style={styles.starters}>
-              {STARTERS.map((s) => (
-                <TouchableOpacity
-                  key={s}
-                  style={styles.starterChip}
-                  onPress={() => send(s)}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Send suggestion: ${s}`}
-                >
-                  <Text style={styles.starterText}>{s}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            {!publicDemo && (
+              <View style={styles.starters}>
+                {STARTERS.map((s) => (
+                  <TouchableOpacity
+                    key={s}
+                    style={styles.starterChip}
+                    onPress={() => send(s)}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Send suggestion: ${s}`}
+                  >
+                    <Text style={styles.starterText}>{s}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
           </View>
         ) : (
           messages.map((m) => (
@@ -217,7 +223,7 @@ export const CoachScreen: React.FC = () => {
         )}
       </ScrollView>
 
-      {!isEmpty && (
+      {!isEmpty && !publicDemo && (
         <TouchableOpacity
           onPress={confirmClear}
           style={styles.clearBtn}
@@ -230,27 +236,29 @@ export const CoachScreen: React.FC = () => {
         </TouchableOpacity>
       )}
 
-      <View style={styles.inputBar}>
-        <TextInput
-          style={styles.input}
-          placeholder={t('coach.input')}
-          placeholderTextColor={Colors.textLight}
-          value={input}
-          onChangeText={setInput}
-          multiline
-        />
-        <TouchableOpacity
-          style={[styles.sendBtn, (!input.trim() || sending) && styles.sendBtnDisabled]}
-          onPress={() => send(input)}
-          disabled={!input.trim() || sending}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel="Send message"
-          accessibilityState={{ disabled: !input.trim() || sending }}
-        >
-          <Text style={styles.sendText}>↑</Text>
-        </TouchableOpacity>
-      </View>
+      {!publicDemo && (
+        <View style={styles.inputBar}>
+          <TextInput
+            style={styles.input}
+            placeholder={t('coach.input')}
+            placeholderTextColor={Colors.textLight}
+            value={input}
+            onChangeText={setInput}
+            multiline
+          />
+          <TouchableOpacity
+            style={[styles.sendBtn, (!input.trim() || sending) && styles.sendBtnDisabled]}
+            onPress={() => send(input)}
+            disabled={!input.trim() || sending}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Send message"
+            accessibilityState={{ disabled: !input.trim() || sending }}
+          >
+            <Text style={styles.sendText}>↑</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </KeyboardAvoidingView>
   );
 };

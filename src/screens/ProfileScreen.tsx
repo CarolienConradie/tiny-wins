@@ -25,6 +25,7 @@ import { Button } from '../components/Button';
 import { COPY } from '../constants/microcopy';
 import { summarizeCompletions } from '../services/progressService';
 import { Category } from '../types';
+import { isPublicDemo } from '../services/publicDemo';
 
 const ALL_CATEGORIES: Category[] = [
   'health',
@@ -37,6 +38,7 @@ const ALL_CATEGORIES: Category[] = [
 const REMINDER_HOURS = [7, 8, 9, 12, 18, 20];
 
 export const ProfileScreen: React.FC = () => {
+  const publicDemo = isPublicDemo();
   const navigation = useNavigation<any>();
   const { user, profile, updatePreferences, signOut: clearAuth } = useAuthStore();
   const { allCompletions, streak } = useChallengeStore();
@@ -256,50 +258,54 @@ export const ProfileScreen: React.FC = () => {
       </Card>
 
       {/* ── Focus areas ─────────────────────────────────────────────── */}
-      <Card style={styles.section}>
-        <Text style={styles.sectionTitle} accessibilityRole="header">
-          {COPY.profile.focusTitle}
-        </Text>
-        <Text style={styles.sectionDesc}>{COPY.profile.focusDesc}</Text>
-        <View style={styles.catGrid}>
-          {ALL_CATEGORIES.map((cat) => (
-            <CategoryPill
-              key={cat}
-              category={cat}
-              selected={selectedCats.includes(cat)}
-              onPress={() => toggleCat(cat)}
+      {!publicDemo && (
+        <Card style={styles.section}>
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            {COPY.profile.focusTitle}
+          </Text>
+          <Text style={styles.sectionDesc}>{COPY.profile.focusDesc}</Text>
+          <View style={styles.catGrid}>
+            {ALL_CATEGORIES.map((cat) => (
+              <CategoryPill
+                key={cat}
+                category={cat}
+                selected={selectedCats.includes(cat)}
+                onPress={() => toggleCat(cat)}
+              />
+            ))}
+          </View>
+          {selectedCats.length === 0 && <Text style={styles.allHint}>{COPY.profile.allHint}</Text>}
+          {prefsChanged && (
+            <Button
+              title={COPY.profile.saveCta}
+              onPress={savePrefs}
+              loading={savingPrefs}
+              variant="secondary"
             />
-          ))}
-        </View>
-        {selectedCats.length === 0 && <Text style={styles.allHint}>{COPY.profile.allHint}</Text>}
-        {prefsChanged && (
-          <Button
-            title={COPY.profile.saveCta}
-            onPress={savePrefs}
-            loading={savingPrefs}
-            variant="secondary"
-          />
-        )}
-      </Card>
+          )}
+        </Card>
+      )}
 
       {/* ── Friends ──────────────────────────────────────────────────── */}
-      <TouchableOpacity
-        activeOpacity={0.85}
-        onPress={() => navigation.navigate('Friends')}
-        accessibilityRole="button"
-        accessibilityLabel="👥FriendsShare streaks and cheer each other on› — opens friends"
-      >
-        <Card style={styles.chapterRow}>
-          <Text style={styles.chapterRowEmoji}>👥</Text>
-          <View style={styles.chapterRowText}>
-            <Text style={styles.sectionTitle} accessibilityRole="header">
-              Friends
-            </Text>
-            <Text style={styles.sectionDesc}>Share streaks and cheer each other on</Text>
-          </View>
-          <Text style={styles.chapterRowChevron}>›</Text>
-        </Card>
-      </TouchableOpacity>
+      {!publicDemo && (
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('Friends')}
+          accessibilityRole="button"
+          accessibilityLabel="👥FriendsShare streaks and cheer each other on› — opens friends"
+        >
+          <Card style={styles.chapterRow}>
+            <Text style={styles.chapterRowEmoji}>👥</Text>
+            <View style={styles.chapterRowText}>
+              <Text style={styles.sectionTitle} accessibilityRole="header">
+                Friends
+              </Text>
+              <Text style={styles.sectionDesc}>Share streaks and cheer each other on</Text>
+            </View>
+            <Text style={styles.chapterRowChevron}>›</Text>
+          </Card>
+        </TouchableOpacity>
+      )}
 
       {/* ── Coach ────────────────────────────────────────────────────── */}
       <TouchableOpacity
@@ -347,148 +353,155 @@ export const ProfileScreen: React.FC = () => {
         </Card>
       </TouchableOpacity>
 
-      {/* ── Daily reminder ───────────────────────────────────────────── */}
-      <Card style={styles.section}>
-        <View style={styles.notifHeader}>
-          <View style={styles.notifHeaderText}>
-            <Text style={styles.sectionTitle} accessibilityRole="header">
-              {COPY.profile.notificationsTitle}
-            </Text>
-            <Text style={styles.sectionDesc}>{COPY.profile.notificationsDesc}</Text>
-          </View>
-          <Switch
-            value={notifEnabled}
-            onValueChange={toggleNotifications}
-            accessibilityLabel={COPY.profile.notificationsTitle}
-            disabled={notifLoading || permDenied}
-            trackColor={{ false: Colors.border, true: Colors.primary }}
-            thumbColor={Colors.white}
-          />
-        </View>
+      {!publicDemo && (
+        <>
+          {/* ── Daily reminder ───────────────────────────────────────────── */}
+          <Card style={styles.section}>
+            <View style={styles.notifHeader}>
+              <View style={styles.notifHeaderText}>
+                <Text style={styles.sectionTitle} accessibilityRole="header">
+                  {COPY.profile.notificationsTitle}
+                </Text>
+                <Text style={styles.sectionDesc}>{COPY.profile.notificationsDesc}</Text>
+              </View>
+              <Switch
+                value={notifEnabled}
+                onValueChange={toggleNotifications}
+                accessibilityLabel={COPY.profile.notificationsTitle}
+                disabled={notifLoading || permDenied}
+                trackColor={{ false: Colors.border, true: Colors.primary }}
+                thumbColor={Colors.white}
+              />
+            </View>
 
-        {notifEnabled && !permDenied && (
-          <View style={styles.timeGrid}>
-            {REMINDER_HOURS.map((hour) => {
-              const selected = notifHour === hour;
-              return (
+            {notifEnabled && !permDenied && (
+              <View style={styles.timeGrid}>
+                {REMINDER_HOURS.map((hour) => {
+                  const selected = notifHour === hour;
+                  return (
+                    <TouchableOpacity
+                      key={hour}
+                      onPress={() => selectHour(hour)}
+                      style={[styles.timePill, selected && styles.timePillSelected]}
+                      activeOpacity={0.75}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Set reminder to ${hour}`}
+                      accessibilityState={{ selected }}
+                    >
+                      <Text style={[styles.timePillText, selected && styles.timePillTextSelected]}>
+                        {COPY.notifications.timeLabels[hour]}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
+
+            {permDenied && (
+              <Text style={styles.permDeniedText}>{COPY.notifications.permissionDenied}</Text>
+            )}
+
+            {notifEnabled && !permDenied && (
+              <Text style={styles.notifStatus}>{COPY.notifications.enabledMsg}</Text>
+            )}
+          </Card>
+
+          {/* ── Appearance ───────────────────────────────────────────────── */}
+          <Card style={styles.section}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              Appearance
+            </Text>
+            <View style={styles.langGrid}>
+              {themeOptions.map((opt) => (
                 <TouchableOpacity
-                  key={hour}
-                  onPress={() => selectHour(hour)}
-                  style={[styles.timePill, selected && styles.timePillSelected]}
+                  key={opt.code}
+                  onPress={() => {
+                    selectionClick();
+                    setThemeMode(opt.code);
+                  }}
+                  style={[styles.langPill, themeMode === opt.code && styles.langPillActive]}
                   activeOpacity={0.75}
                   accessibilityRole="button"
-                  accessibilityLabel={`Set reminder to ${hour}`}
-                  accessibilityState={{ selected }}
+                  accessibilityLabel={`${opt.label} theme`}
+                  accessibilityState={{ selected: themeMode === opt.code }}
                 >
-                  <Text style={[styles.timePillText, selected && styles.timePillTextSelected]}>
-                    {COPY.notifications.timeLabels[hour]}
+                  <Text
+                    style={[
+                      styles.langPillText,
+                      themeMode === opt.code && styles.langPillTextActive,
+                    ]}
+                  >
+                    {opt.emoji} {opt.label}
                   </Text>
                 </TouchableOpacity>
-              );
-            })}
-          </View>
-        )}
+              ))}
+            </View>
+          </Card>
 
-        {permDenied && (
-          <Text style={styles.permDeniedText}>{COPY.notifications.permissionDenied}</Text>
-        )}
+          {/* ── Language ─────────────────────────────────────────────────── */}
+          <Card style={styles.section}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              Language
+            </Text>
+            <View style={styles.langGrid}>
+              {LANGUAGES.map((l) => (
+                <TouchableOpacity
+                  key={l.code}
+                  onPress={() => {
+                    selectionClick();
+                    setLanguage(l.code);
+                  }}
+                  style={[styles.langPill, lang === l.code && styles.langPillActive]}
+                  activeOpacity={0.75}
+                  accessibilityRole="button"
+                  accessibilityLabel={l.label}
+                  accessibilityState={{ selected: lang === l.code }}
+                >
+                  <Text style={[styles.langPillText, lang === l.code && styles.langPillTextActive]}>
+                    {l.nativeLabel}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </Card>
 
-        {notifEnabled && !permDenied && (
-          <Text style={styles.notifStatus}>{COPY.notifications.enabledMsg}</Text>
-        )}
-      </Card>
-
-      {/* ── Appearance ───────────────────────────────────────────────── */}
-      <Card style={styles.section}>
-        <Text style={styles.sectionTitle} accessibilityRole="header">
-          Appearance
-        </Text>
-        <View style={styles.langGrid}>
-          {themeOptions.map((opt) => (
+          {/* ── Data ─────────────────────────────────────────────────────── */}
+          <Card style={styles.section}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              Data
+            </Text>
             <TouchableOpacity
-              key={opt.code}
-              onPress={() => {
-                selectionClick();
-                setThemeMode(opt.code);
-              }}
-              style={[styles.langPill, themeMode === opt.code && styles.langPillActive]}
-              activeOpacity={0.75}
+              onPress={handleExportData}
+              style={styles.dataRow}
+              activeOpacity={0.7}
               accessibilityRole="button"
-              accessibilityLabel={`${opt.label} theme`}
-              accessibilityState={{ selected: themeMode === opt.code }}
+              accessibilityLabel="Export my data"
             >
-              <Text
-                style={[styles.langPillText, themeMode === opt.code && styles.langPillTextActive]}
-              >
-                {opt.emoji} {opt.label}
-              </Text>
+              <Text style={styles.dataRowEmoji}>📦</Text>
+              <View style={styles.dataRowText}>
+                <Text style={styles.dataRowLabel}>Export my data</Text>
+                <Text style={styles.dataRowDesc}>Download a JSON copy of all your data</Text>
+              </View>
+              <Text style={styles.chevron}>›</Text>
             </TouchableOpacity>
-          ))}
-        </View>
-      </Card>
-
-      {/* ── Language ─────────────────────────────────────────────────── */}
-      <Card style={styles.section}>
-        <Text style={styles.sectionTitle} accessibilityRole="header">
-          Language
-        </Text>
-        <View style={styles.langGrid}>
-          {LANGUAGES.map((l) => (
+            <View style={styles.divider} />
             <TouchableOpacity
-              key={l.code}
-              onPress={() => {
-                selectionClick();
-                setLanguage(l.code);
-              }}
-              style={[styles.langPill, lang === l.code && styles.langPillActive]}
-              activeOpacity={0.75}
+              onPress={handleDeleteAccount}
+              style={styles.dataRow}
+              activeOpacity={0.7}
               accessibilityRole="button"
-              accessibilityLabel={l.label}
-              accessibilityState={{ selected: lang === l.code }}
+              accessibilityLabel="Delete account"
             >
-              <Text style={[styles.langPillText, lang === l.code && styles.langPillTextActive]}>
-                {l.nativeLabel}
-              </Text>
+              <Text style={styles.dataRowEmoji}>🗑️</Text>
+              <View style={styles.dataRowText}>
+                <Text style={[styles.dataRowLabel, { color: Colors.streak }]}>Delete account</Text>
+                <Text style={styles.dataRowDesc}>Permanently remove all your data</Text>
+              </View>
+              <Text style={styles.chevron}>›</Text>
             </TouchableOpacity>
-          ))}
-        </View>
-      </Card>
-
-      {/* ── Data ─────────────────────────────────────────────────────── */}
-      <Card style={styles.section}>
-        <Text style={styles.sectionTitle} accessibilityRole="header">
-          Data
-        </Text>
-        <TouchableOpacity
-          onPress={handleExportData}
-          style={styles.dataRow}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel="Export my data"
-        >
-          <Text style={styles.dataRowEmoji}>📦</Text>
-          <View style={styles.dataRowText}>
-            <Text style={styles.dataRowLabel}>Export my data</Text>
-            <Text style={styles.dataRowDesc}>Download a JSON copy of all your data</Text>
-          </View>
-          <Text style={styles.chevron}>›</Text>
-        </TouchableOpacity>
-        <View style={styles.divider} />
-        <TouchableOpacity
-          onPress={handleDeleteAccount}
-          style={styles.dataRow}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel="Delete account"
-        >
-          <Text style={styles.dataRowEmoji}>🗑️</Text>
-          <View style={styles.dataRowText}>
-            <Text style={[styles.dataRowLabel, { color: Colors.streak }]}>Delete account</Text>
-            <Text style={styles.dataRowDesc}>Permanently remove all your data</Text>
-          </View>
-          <Text style={styles.chevron}>›</Text>
-        </TouchableOpacity>
-      </Card>
+          </Card>
+        </>
+      )}
 
       {/* ── About ────────────────────────────────────────────────────── */}
       <Card style={styles.section}>
@@ -503,17 +516,19 @@ export const ProfileScreen: React.FC = () => {
       </Card>
 
       {/* ── Sign out ─────────────────────────────────────────────────── */}
-      <TouchableOpacity
-        onPress={() => {
-          lightImpact();
-          handleSignOut();
-        }}
-        style={styles.signOutBtn}
-        accessibilityRole="button"
-        accessibilityLabel="Sign out"
-      >
-        <Text style={styles.signOutText}>{COPY.profile.signOut}</Text>
-      </TouchableOpacity>
+      {!publicDemo && (
+        <TouchableOpacity
+          onPress={() => {
+            lightImpact();
+            handleSignOut();
+          }}
+          style={styles.signOutBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Sign out"
+        >
+          <Text style={styles.signOutText}>{COPY.profile.signOut}</Text>
+        </TouchableOpacity>
+      )}
     </ScrollView>
   );
 };
