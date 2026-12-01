@@ -1,6 +1,6 @@
 {
   "name": "tiny-wins-functions",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "version": "1.0.0",
   "private": true,
   "main": "lib/index.js",

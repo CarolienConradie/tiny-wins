@@ -4,7 +4,7 @@ Daily challenge app — small steps, big life: one small challenge a day picked 
 
 [![CI](https://github.com/CarolienConradie/tiny-wins/actions/workflows/ci.yml/badge.svg)](https://github.com/CarolienConradie/tiny-wins/actions/workflows/ci.yml)
 [![Deploy](https://github.com/CarolienConradie/tiny-wins/actions/workflows/deploy.yml/badge.svg)](https://github.com/CarolienConradie/tiny-wins/actions/workflows/deploy.yml)
-[![License](https://img.shields.io/badge/license-All_rights_reserved-orange.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 ---
 
@@ -184,4 +184,4 @@ docs/adr/             # Architecture Decision Records
 
 ## License
 
-All rights reserved (viewing only). See [LICENSE](LICENSE) for details.
+MIT — see [LICENSE](LICENSE).

@@ -1,6 +1,6 @@
 {
   "name": "tiny-wins",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
