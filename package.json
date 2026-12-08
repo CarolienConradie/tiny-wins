@@ -40,6 +40,7 @@
     "husky": "^9.0.0",
     "jest": "^29.7.0",
     "lint-staged": "^15.2.0",
+    "patch-package": "^8.0.1",
     "playwright": "^1.61.1",
     "prettier": "^3.3.0",
     "ts-jest": "^29.4.11",
@@ -64,7 +65,8 @@
     "lint:fix": "eslint src/ --ext .ts,.tsx --fix",
     "format": "prettier --write 'src/**/*.{ts,tsx}'",
     "typecheck": "tsc --noEmit",
-    "prepare": "husky"
+    "prepare": "husky",
+    "postinstall": "patch-package"
   },
   "lint-staged": {
     "src/**/*.{ts,tsx}": [
