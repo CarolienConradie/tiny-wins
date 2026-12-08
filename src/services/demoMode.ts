@@ -2,6 +2,8 @@ import { UserProfile, CompletedChallenge, StreakRecord } from '../types';
 import { CHALLENGES } from '../constants/challenges';
 import { LIFE_CHAPTERS } from '../constants/chapters';
 import { useAppStore } from '../store/useAppStore';
+import { offsetDateKey, todayStr } from '../utils/date';
+import { withDemoSeed } from './publicDemo';
 
 export const DEMO_EMAIL = 'demo@example.com';
 export const DEMO_PASSWORD = 'password';
@@ -23,11 +25,7 @@ export const isDemoUid = (uid: string | null | undefined): boolean => uid === DE
 
 // ─── Demo user profile ────────────────────────────────────────────────────
 
-const daysAgo = (n: number): string => {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return d.toISOString().split('T')[0];
-};
+const daysAgo = (n: number): string => offsetDateKey(todayStr(), -n);
 
 const isoAt = (dayOffset: number, hour: number, minute = 0): string => {
   const d = new Date();
@@ -46,23 +44,31 @@ const DEMO_NOTES: Record<string, string> = {
   e1: 'Refilled the bottle instead of a new one.',
 };
 
-const CATEGORY_ROTATION = ['health', 'mindfulness', 'productivity', 'social', 'health', 'environment', 'mindfulness'] as const;
+const CATEGORY_ROTATION = [
+  'health',
+  'mindfulness',
+  'productivity',
+  'social',
+  'health',
+  'environment',
+  'mindfulness',
+] as const;
 
 /** Pseudo-random but stable pick from the challenge catalog for a given date. */
 const pickChallenge = (dayOffset: number): (typeof CHALLENGES)[number] => {
   const cat = CATEGORY_ROTATION[dayOffset % CATEGORY_ROTATION.length];
-  const inCat = CHALLENGES.filter(c => c.category === cat && c.difficulty !== 'hard');
+  const inCat = CHALLENGES.filter((c) => c.category === cat && c.difficulty !== 'hard');
   return inCat[dayOffset % inCat.length];
 };
 
 /**
- * Build ~55 days of realistic completion history:
+ * Build 54 days of realistic completion history:
  *  - Recent 12 days: solid daily completions (active streak of 12)
  *  - Day 13: gap (grace day burned)
- *  - Days 14–20: another 5-day run
- *  - Days 21–55: sparse but present, ~3-4 per week
- * Total ~40 completions — enough to unlock insights, personalization, and
- * make Progress screen feel alive.
+ *  - Days 14–18: another 5-day run
+ *  - Sparse background through day 54
+ * Total 30 completions and 460 XP — enough to unlock insights, personalization,
+ * and make Progress screen feel alive.
  */
 const buildDemoCompletions = (): CompletedChallenge[] => {
   const out: CompletedChallenge[] = [];
@@ -99,8 +105,8 @@ export const DEMO_PROFILE: UserProfile = {
   displayName: 'Alex',
   preferredCategories: ['health', 'mindfulness', 'productivity'],
   createdAt: new Date(Date.now() - 60 * 86400e3).toISOString(),
-  totalCompleted: 40,
-  totalPoints: 780,
+  totalCompleted: 30,
+  totalPoints: 460,
 };
 
 /**
@@ -109,44 +115,47 @@ export const DEMO_PROFILE: UserProfile = {
  * has something to show. Never touches Firebase.
  */
 export const signInAsDemo = (): void => {
-  const completions = buildDemoCompletions();
-  const totalPoints = completions.reduce((s, c) => s + c.pointsEarned + c.bonusPoints, 0);
-  const totalCompleted = completions.length;
+  withDemoSeed(() => {
+    const completions = buildDemoCompletions();
+    const totalPoints = completions.reduce((s, c) => s + c.pointsEarned + c.bonusPoints, 0);
+    const totalCompleted = completions.length;
 
-  const store = useAppStore.getState();
+    const store = useAppStore.getState();
 
-  store.setUser({ uid: DEMO_UID, email: DEMO_EMAIL, displayName: DEMO_PROFILE.displayName });
-  store.setProfile({
-    ...DEMO_PROFILE,
-    totalCompleted,
-    totalPoints,
+    store.setUser({ uid: DEMO_UID, email: DEMO_EMAIL, displayName: DEMO_PROFILE.displayName });
+    store.setProfile({
+      ...DEMO_PROFILE,
+      totalCompleted,
+      totalPoints,
+    });
+
+    const streak: StreakRecord = {
+      uid: DEMO_UID,
+      current: 12,
+      longest: 12,
+      lastCompletedDate: daysAgo(1),
+      totalDays: totalCompleted,
+      graceDayActive: false,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const weekCutoff = daysAgo(7);
+    const week = completions.filter((c) => c.date >= weekCutoff);
+
+    store.setAllCompletions(completions);
+    store.setWeekCompletions(week);
+    store.setStreak(streak);
+    store.setTodayCompletion(null);
+    const todaysPick =
+      CHALLENGES.find((c) => c.category === 'mindfulness' && c.difficulty === 'easy') ??
+      CHALLENGES[0];
+    store.setTodayChallenge(todaysPick);
+
+    const chapter = LIFE_CHAPTERS[0];
+    if (chapter) {
+      store.startChapter(chapter.id, daysAgo(4));
+    }
   });
-
-  const streak: StreakRecord = {
-    uid: DEMO_UID,
-    current: 12,
-    longest: 18,
-    lastCompletedDate: daysAgo(1),
-    totalDays: totalCompleted,
-    graceDayActive: false,
-    updatedAt: new Date().toISOString(),
-  };
-
-  const weekCutoff = daysAgo(7);
-  const week = completions.filter(c => c.date >= weekCutoff);
-
-  store.setAllCompletions(completions);
-  store.setWeekCompletions(week);
-  store.setStreak(streak);
-  store.setTodayCompletion(null);
-  const todaysPick = CHALLENGES.find(c => c.category === 'mindfulness' && c.difficulty === 'easy')
-    ?? CHALLENGES[0];
-  store.setTodayChallenge(todaysPick);
-
-  const chapter = LIFE_CHAPTERS[0];
-  if (chapter) {
-    store.startChapter(chapter.id, daysAgo(4));
-  }
 };
 
 /**

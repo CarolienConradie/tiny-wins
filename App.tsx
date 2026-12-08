@@ -13,16 +13,18 @@ import {
 } from './src/services/notificationService';
 import { loadLanguage } from './src/i18n';
 import { initErrorReporting } from './src/services/errorReporting';
+import { isPublicDemo } from './src/services/publicDemo';
 
 // Register notification handler + error reporting before any rendering
-initErrorReporting();
-setupNotificationHandler();
+if (!isPublicDemo()) initErrorReporting();
+if (!isPublicDemo()) setupNotificationHandler();
 loadLanguage();
 
 const AppContent: React.FC = () => {
   const { isAuthenticated, hasCompletedOnboarding } = useAuthStore();
 
   useEffect(() => {
+    if (isPublicDemo()) return;
     if (isAuthenticated && hasCompletedOnboarding) {
       initNotificationsOnLaunch().catch(() => {});
     }

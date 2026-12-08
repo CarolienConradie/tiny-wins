@@ -16,6 +16,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { CHALLENGES } from '../constants/challenges';
 import { isDemoUid, isFirebaseConfigured } from './demoMode';
+import { assertWritable } from './publicDemo';
 import {
   Category,
   Challenge,
@@ -23,6 +24,7 @@ import {
   PersonalizationProfile,
   UserPreferences,
 } from '../types';
+import { previousDateKeys } from '../utils/date';
 
 const ANTI_REPEAT_DAYS = 7;
 
@@ -34,34 +36,19 @@ const dateKey = (uid: string, date: string) => `${uid}_${date}`;
 const strSeed = (s: string): number =>
   s.split('').reduce((acc, c) => (acc * 31 + c.charCodeAt(0)) >>> 0, 0);
 
-/** Last N calendar date strings (not including date itself) */
-const previousDates = (date: string, n: number): string[] => {
-  const result: string[] = [];
-  const base = new Date(date + 'T00:00:00');
-  for (let i = 1; i <= n; i++) {
-    const d = new Date(base);
-    d.setDate(d.getDate() - i);
-    result.push(d.toISOString().split('T')[0]);
-  }
-  return result;
-};
-
 // ─── Fetch recent used challenge IDs ──────────────────────────────────────
 
-const getRecentChallengeIds = async (
-  uid: string,
-  date: string
-): Promise<Set<string>> => {
+const getRecentChallengeIds = async (uid: string, date: string): Promise<Set<string>> => {
   if (isDemoUid(uid) || !isFirebaseConfigured()) return new Set();
 
-  const dates = previousDates(date, ANTI_REPEAT_DAYS);
+  const dates = previousDateKeys(date, ANTI_REPEAT_DAYS);
   const ids = new Set<string>();
 
   await Promise.all(
     dates.map(async (d) => {
       const snap = await getDoc(doc(db, 'dailyChallenges', dateKey(uid, d)));
       if (snap.exists()) ids.add(snap.data().challengeId as string);
-    })
+    }),
   );
 
   return ids;
@@ -73,7 +60,7 @@ const challengeWeight = (
   challenge: Challenge,
   preferred: Set<Category>,
   profile: PersonalizationProfile | null,
-  chapterFocus: Set<Category>
+  chapterFocus: Set<Category>,
 ): number => {
   let w = 1;
 
@@ -87,8 +74,8 @@ const challengeWeight = (
   if (profile) {
     if (profile.difficultyTier === 'easy') {
       // Struggling: exclude medium and hard
-      if (challenge.difficulty === 'medium') w = Math.max(w - 2, 1);
-      if (challenge.difficulty === 'hard')   return 0;
+      if (challenge.difficulty === 'medium') return 0;
+      if (challenge.difficulty === 'hard') return 0;
     } else if (profile.difficultyTier === 'any') {
       // Normal: exclude hard challenges — not yet earned
       if (challenge.difficulty === 'hard') return 0;
@@ -116,20 +103,25 @@ const buildPool = (
   recentIds: Set<string>,
   preferredCategories: Category[],
   profile: PersonalizationProfile | null,
-  chapterFocus: Category[] = []
+  chapterFocus: Category[] = [],
 ): Challenge[] => {
-  const pool: Challenge[] = [];
   const preferred = new Set(preferredCategories);
   const focus = new Set(chapterFocus);
 
-  for (const challenge of CHALLENGES) {
-    if (recentIds.has(challenge.id)) continue;
-    const w = challengeWeight(challenge, preferred, profile, focus);
-    for (let i = 0; i < w; i++) pool.push(challenge);
-  }
+  const weightedPool = (challenges: Challenge[]): Challenge[] => {
+    const pool: Challenge[] = [];
+    for (const challenge of challenges) {
+      const w = challengeWeight(challenge, preferred, profile, focus);
+      for (let i = 0; i < w; i++) pool.push(challenge);
+    }
+    return pool;
+  };
 
-  // If everything was recently used, fall back to full catalog
-  return pool.length > 0 ? pool : [...CHALLENGES];
+  const unseen = weightedPool(CHALLENGES.filter((c) => !recentIds.has(c.id)));
+  if (unseen.length > 0) return unseen;
+
+  const relaxed = weightedPool(CHALLENGES);
+  return relaxed.length > 0 ? relaxed : [...CHALLENGES];
 };
 
 // ─── Public API ───────────────────────────────────────────────────────────
@@ -144,8 +136,9 @@ export const getOrAssignDailyChallenge = async (
   date: string,
   preferences: UserPreferences | null,
   personalization?: PersonalizationProfile | null,
-  chapterFocus: Category[] = []
+  chapterFocus: Category[] = [],
 ): Promise<Challenge> => {
+  assertWritable('getOrAssignDailyChallenge');
   const localOnly = isDemoUid(uid) || !isFirebaseConfigured();
 
   if (!localOnly) {
@@ -153,7 +146,7 @@ export const getOrAssignDailyChallenge = async (
     const snap = await getDoc(ref);
     if (snap.exists()) {
       const data = snap.data() as DailyChallenge;
-      const challenge = CHALLENGES.find(c => c.id === data.challengeId);
+      const challenge = CHALLENGES.find((c) => c.id === data.challengeId);
       if (challenge) return challenge;
     }
   }
@@ -190,8 +183,9 @@ export const swapDailyChallenge = async (
   preferences: UserPreferences | null,
   personalization: PersonalizationProfile | null,
   currentChallengeId: string,
-  chapterFocus: Category[] = []
+  chapterFocus: Category[] = [],
 ): Promise<Challenge> => {
+  assertWritable('swapDailyChallenge');
   const preferredCategories = preferences?.preferredCategories ?? [];
   const recentIds = await getRecentChallengeIds(uid, date);
   // Also exclude the current challenge so the swap always gives something different
@@ -225,7 +219,7 @@ export const previewTomorrowChallenge = (
   recentCompletedIds: string[],
   preferences: UserPreferences | null,
   personalization: PersonalizationProfile | null,
-  chapterFocus: Category[] = []
+  chapterFocus: Category[] = [],
 ): Challenge => {
   const recentIds = new Set(recentCompletedIds);
   const preferredCategories = preferences?.preferredCategories ?? [];
@@ -241,12 +235,13 @@ export const previewTomorrowChallenge = (
 export const markDailyChallengeCompleted = async (
   uid: string,
   date: string,
-  completedAt: string
+  completedAt: string,
 ): Promise<void> => {
+  assertWritable('markDailyChallengeCompleted');
   if (isDemoUid(uid) || !isFirebaseConfigured()) return;
   await setDoc(
     doc(db, 'dailyChallenges', dateKey(uid, date)),
     { completed: true, completedAt },
-    { merge: true }
+    { merge: true },
   );
 };

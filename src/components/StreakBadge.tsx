@@ -55,7 +55,6 @@ const styles = StyleSheet.create({
     color: Colors.streak,
     fontSize: 13,
     fontWeight: '500',
-    opacity: 0.8,
   },
   labelLg: { fontSize: 16 },
   lg: {

@@ -22,8 +22,42 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --legacy-peer-deps
+      - run: npm run lint
       - run: npx tsc --noEmit
       - run: npm test
+
+  rules-tests:
+    name: Firestore Rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci --legacy-peer-deps
+      - run: npm run test:rules
+
+  timezone-tests:
+    name: Date tests (${{ matrix.tz }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        tz: [UTC, America/Los_Angeles, Pacific/Kiritimati]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: TZ=${{ matrix.tz }} npm run test:tz
 
   test:
     name: Unit Tests
@@ -42,3 +76,28 @@ jobs:
         with:
           name: coverage
           path: coverage/
+          retention-days: 7
+
+  e2e-a11y:
+    name: Web E2E (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

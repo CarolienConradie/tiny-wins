@@ -1,5 +1,21 @@
-import { getGraceDayStatus } from './streakService';
+const mockGetDoc = jest.fn();
+const mockSetDoc = jest.fn();
+
+jest.mock('./firebase', () => ({ db: {} }));
+
+jest.mock('firebase/firestore', () => ({
+  doc: jest.fn((_db: unknown, ...parts: string[]) => parts.join('/')),
+  getDoc: (...args: unknown[]) => mockGetDoc(...args),
+  setDoc: (...args: unknown[]) => mockSetDoc(...args),
+}));
+
+import { getGraceDayStatus, refreshGraceDayFlag } from './streakService';
 import { StreakRecord } from '../types';
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockSetDoc.mockResolvedValue(undefined);
+});
 
 const makeStreak = (lastCompletedDate: string): StreakRecord => ({
   uid: 'test',
@@ -68,5 +84,40 @@ describe('getGraceDayStatus', () => {
       expect(getGraceDayStatus(makeStreak('2028-02-29'), '2028-03-01')).toBe('safe');
       expect(getGraceDayStatus(makeStreak('2028-02-28'), '2028-03-01')).toBe('at_risk');
     });
+  });
+});
+
+describe('refreshGraceDayFlag', () => {
+  it('returns null when no streak record exists', async () => {
+    mockGetDoc.mockResolvedValue({ exists: () => false });
+
+    expect(await refreshGraceDayFlag('test', '2026-07-13')).toBeNull();
+    expect(mockSetDoc).not.toHaveBeenCalled();
+  });
+
+  it('does not write when the grace-day flag is already correct', async () => {
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => makeStreak('2026-07-12'),
+    });
+
+    await refreshGraceDayFlag('test', '2026-07-13');
+
+    expect(mockSetDoc).not.toHaveBeenCalled();
+  });
+
+  it('persists the flag when a streak becomes at risk', async () => {
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => makeStreak('2026-07-11'),
+    });
+
+    const result = await refreshGraceDayFlag('test', '2026-07-13');
+
+    expect(result?.graceDayActive).toBe(true);
+    expect(mockSetDoc).toHaveBeenCalledWith(
+      'streaks/test',
+      expect.objectContaining({ graceDayActive: true }),
+    );
   });
 });

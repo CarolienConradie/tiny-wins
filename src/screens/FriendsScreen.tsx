@@ -175,6 +175,9 @@ export const FriendsScreen: React.FC = () => {
           style={styles.shareBtn}
           activeOpacity={0.85}
           disabled={!myCode}
+          accessibilityRole="button"
+          accessibilityLabel="Copy friend code"
+          accessibilityState={{ disabled: !myCode }}
         >
           <Text style={styles.shareBtnText}>{t('friends.share')}</Text>
         </TouchableOpacity>
@@ -202,6 +205,9 @@ export const FriendsScreen: React.FC = () => {
             onPress={handleAdd}
             disabled={!codeInput.trim() || adding}
             activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Add friend"
+            accessibilityState={{ disabled: !codeInput.trim() || adding }}
           >
             {adding ? (
               <ActivityIndicator size="small" color={Colors.white} />
@@ -230,6 +236,8 @@ export const FriendsScreen: React.FC = () => {
             key={friend.uid}
             onLongPress={() => confirmRemove(friend)}
             activeOpacity={0.9}
+            accessibilityRole="button"
+            accessibilityLabel={`Remove friend ${friend.displayName}`}
           >
             <Card style={styles.friendRow}>
               <View style={styles.avatar}>

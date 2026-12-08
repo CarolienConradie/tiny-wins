@@ -24,16 +24,18 @@ import { COPY } from '../constants/microcopy';
 import { useChapterStore } from '../store/chapterStore';
 import { useReflectionFlow } from '../hooks/useReflectionFlow';
 import { useTomorrowPreview } from '../hooks/useTomorrowPreview';
+import { summarizeCompletions } from '../services/progressService';
 
 // ── Main screen ───────────────────────────────────────────────────────────
 
 export const CompletedChallengeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
-  const { user, profile } = useAuthStore();
+  const { user } = useAuthStore();
   const { lastPointsAward, streak, allCompletions, todayChallenge, todayCompletion } =
     useChallengeStore();
   const { activeChapter } = useChapterStore();
 
+  const totals = useMemo(() => summarizeCompletions(allCompletions), [allCompletions]);
   const tomorrowChallenge = useTomorrowPreview(user?.uid, allCompletions, activeChapter);
   const reflection = useReflectionFlow(todayChallenge, todayCompletion?.note);
 
@@ -186,7 +188,7 @@ export const CompletedChallengeScreen: React.FC = () => {
           {/* Stats strip */}
           <Animated.View style={[styles.statsRow, { opacity: statsOpacity }]}>
             <View style={styles.stat}>
-              <Text style={styles.statValue}>{profile?.totalCompleted ?? 1}</Text>
+              <Text style={styles.statValue}>{totals.totalCompleted}</Text>
               <Text style={styles.statLabel}>wins</Text>
             </View>
             <View style={styles.statDivider} />
@@ -196,7 +198,7 @@ export const CompletedChallengeScreen: React.FC = () => {
             </View>
             <View style={styles.statDivider} />
             <View style={styles.stat}>
-              <Text style={styles.statValue}>{profile?.totalPoints ?? award?.total ?? 0}</Text>
+              <Text style={styles.statValue}>{totals.totalPoints}</Text>
               <Text style={styles.statLabel}>points</Text>
             </View>
           </Animated.View>
@@ -243,6 +245,11 @@ export const CompletedChallengeScreen: React.FC = () => {
                       onPress={reflection.submit}
                       disabled={!reflection.answer.trim() || reflection.loading}
                       activeOpacity={0.8}
+                      accessibilityRole="button"
+                      accessibilityLabel="Submit reflection"
+                      accessibilityState={{
+                        disabled: !reflection.answer.trim() || reflection.loading,
+                      }}
                     >
                       {reflection.loading ? (
                         <ActivityIndicator size="small" color={Colors.white} />
@@ -250,7 +257,12 @@ export const CompletedChallengeScreen: React.FC = () => {
                         <Text style={styles.reflectSubmitText}>Send →</Text>
                       )}
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={reflection.skip} activeOpacity={0.7}>
+                    <TouchableOpacity
+                      onPress={reflection.skip}
+                      activeOpacity={0.7}
+                      accessibilityRole="button"
+                      accessibilityLabel="Skip reflection"
+                    >
                       <Text style={styles.reflectSkip}>Skip</Text>
                     </TouchableOpacity>
                   </View>
@@ -269,6 +281,8 @@ export const CompletedChallengeScreen: React.FC = () => {
               style={styles.primaryBtn}
               onPress={() => navigation.navigate('Main', { screen: 'Home' })}
               activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Go home"
             >
               <Text style={styles.primaryBtnText}>{COPY.completion.backCta}</Text>
             </TouchableOpacity>
@@ -276,6 +290,8 @@ export const CompletedChallengeScreen: React.FC = () => {
               onPress={() => navigation.navigate('Main', { screen: 'Progress' })}
               style={styles.ghostBtn}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="View progress"
             >
               <Text style={styles.ghostBtnText}>{COPY.completion.progressCta}</Text>
             </TouchableOpacity>
@@ -408,7 +424,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
-  longestText: { color: Colors.textLight, fontSize: 12, marginTop: 2 },
+  longestText: { color: Colors.textSecondary, fontSize: 12, marginTop: 2 },
 
   // Stats strip
   statsRow: {
@@ -443,7 +459,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   tomorrowLabel: {
-    color: Colors.textLight,
+    color: Colors.textSecondary,
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 0.8,

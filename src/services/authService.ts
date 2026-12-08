@@ -18,12 +18,15 @@ import {
   DEMO_PROFILE,
 } from './demoMode';
 import { useAppStore } from '../store/useAppStore';
+import { captureError } from './errorReporting';
+import { assertWritable } from './publicDemo';
 
 export const signUp = async (
   email: string,
   password: string,
   displayName: string,
 ): Promise<User | null> => {
+  assertWritable('signUp');
   // Demo mode — signing up with the demo email is treated as demo login.
   if (!isFirebaseConfigured() || isDemoCredentials(email, password)) {
     signInAsDemo();
@@ -45,11 +48,22 @@ export const signUp = async (
     totalPoints: 0,
   };
 
-  await setDoc(doc(db, 'users', credential.user.uid), profile);
+  // The account now exists in Firebase Auth, so this write must not be able to
+  // fail the sign-up: throwing here surfaced "Sign up failed" for an account
+  // that had in fact been created, and every retry then hit
+  // "email-already-in-use" with no way forward. The auth listener backfills a
+  // minimal profile when the doc is missing, so a failed write degrades to a
+  // blank profile rather than a dead end.
+  try {
+    await setDoc(doc(db, 'users', credential.user.uid), profile);
+  } catch (e) {
+    captureError(e, { stage: 'signUp:writeProfile', uid: credential.user.uid });
+  }
   return credential.user;
 };
 
 export const signIn = async (email: string, password: string): Promise<User | null> => {
+  assertWritable('signIn');
   // Demo mode — either Firebase isn't wired up or the user typed the demo creds.
   if (!isFirebaseConfigured()) {
     if (isDemoCredentials(email, password)) {
@@ -70,6 +84,7 @@ export const signIn = async (email: string, password: string): Promise<User | nu
 };
 
 export const signOut = async (): Promise<void> => {
+  assertWritable('signOut');
   const currentUid = useAppStore.getState().user?.uid;
   if (currentUid === DEMO_UID || !isFirebaseConfigured()) {
     useAppStore.getState().signOut();
@@ -85,6 +100,7 @@ export const getUserProfile = async (uid: string): Promise<UserProfile | null> =
 };
 
 export const updateUserPreferences = async (uid: string, categories: Category[]): Promise<void> => {
+  assertWritable('updateUserPreferences');
   if (uid === DEMO_UID || !isFirebaseConfigured()) return;
   // Write to both users doc (for quick reads) and preferences doc (for engine)
   await Promise.all([

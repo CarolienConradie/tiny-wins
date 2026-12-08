@@ -1,8 +1,41 @@
-import { previewTomorrowChallenge } from './challengeEngine';
+const mockGetDoc = jest.fn();
+const mockSetDoc = jest.fn();
+
+jest.mock('./demoMode', () => ({
+  isDemoUid: jest.fn(() => false),
+  isFirebaseConfigured: jest.fn(() => true),
+  DEMO_UID: 'demo-user',
+}));
+
+jest.mock('./firebase', () => ({ db: {} }));
+
+jest.mock('firebase/firestore', () => ({
+  doc: jest.fn((_db: unknown, ...parts: string[]) => parts.join('/')),
+  getDoc: (...args: unknown[]) => mockGetDoc(...args),
+  setDoc: (...args: unknown[]) => mockSetDoc(...args),
+}));
+
+import {
+  getOrAssignDailyChallenge,
+  previewTomorrowChallenge,
+  swapDailyChallenge,
+} from './challengeEngine';
 import { CHALLENGES } from '../constants/challenges';
 
 const TEST_UID = 'test-user-123';
+const TODAY = '2026-07-13';
 const TOMORROW = '2026-07-14';
+
+const snap = (data?: unknown) => ({
+  exists: (): boolean => data !== undefined,
+  data: () => data,
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockGetDoc.mockResolvedValue(snap());
+  mockSetDoc.mockResolvedValue(undefined);
+});
 
 const makePreferences = (categories: string[]) => ({
   uid: TEST_UID,
@@ -30,11 +63,11 @@ describe('previewTomorrowChallenge', () => {
       [],
       makePreferences(['health']),
       null,
-      []
+      [],
     );
     expect(result).toBeDefined();
     expect(result.id).toBeDefined();
-    expect(CHALLENGES.find(c => c.id === result.id)).toBeDefined();
+    expect(CHALLENGES.find((c) => c.id === result.id)).toBeDefined();
   });
 
   it('is deterministic — same input produces same result', () => {
@@ -54,10 +87,9 @@ describe('previewTomorrowChallenge', () => {
 
   it('excludes recently completed challenges (anti-repeat)', () => {
     const prefs = makePreferences(['health']);
-    const recentIds = CHALLENGES
-      .filter(c => c.category === 'health')
+    const recentIds = CHALLENGES.filter((c) => c.category === 'health')
       .slice(0, 10)
-      .map(c => c.id);
+      .map((c) => c.id);
 
     const result = previewTomorrowChallenge(TEST_UID, TOMORROW, recentIds, prefs, null, []);
 
@@ -84,21 +116,14 @@ describe('previewTomorrowChallenge', () => {
 
     const results = new Set<string>();
     for (let i = 0; i < 20; i++) {
-      const r = previewTomorrowChallenge(
-        `user-${i}`,
-        TOMORROW,
-        [],
-        prefs,
-        null,
-        []
-      );
+      const r = previewTomorrowChallenge(`user-${i}`, TOMORROW, [], prefs, null, []);
       results.add(r.id);
     }
 
-    const healthCount = CHALLENGES.filter(c =>
-      Array.from(results).includes(c.id) && c.category === 'health'
+    const healthCount = CHALLENGES.filter(
+      (c) => Array.from(results).includes(c.id) && c.category === 'health',
     ).length;
-    const totalFromSet = CHALLENGES.filter(c => Array.from(results).includes(c.id)).length;
+    const totalFromSet = CHALLENGES.filter((c) => Array.from(results).includes(c.id)).length;
 
     // Health should be well-represented (≥30% of picks, since it has base weight + preference boost)
     expect(healthCount / totalFromSet).toBeGreaterThan(0.2);
@@ -109,34 +134,20 @@ describe('previewTomorrowChallenge', () => {
 
     const results = new Set<string>();
     for (let i = 0; i < 30; i++) {
-      const r = previewTomorrowChallenge(
-        `user-${i}`,
-        TOMORROW,
-        [],
-        prefs,
-        null,
-        ['social']
-      );
+      const r = previewTomorrowChallenge(`user-${i}`, TOMORROW, [], prefs, null, ['social']);
       results.add(r.id);
     }
 
-    const socialCount = CHALLENGES.filter(c =>
-      Array.from(results).includes(c.id) && c.category === 'social'
+    const socialCount = CHALLENGES.filter(
+      (c) => Array.from(results).includes(c.id) && c.category === 'social',
     ).length;
-    const totalFromSet = CHALLENGES.filter(c => Array.from(results).includes(c.id)).length;
+    const totalFromSet = CHALLENGES.filter((c) => Array.from(results).includes(c.id)).length;
 
     expect(socialCount / totalFromSet).toBeGreaterThan(0.3);
   });
 
   it('handles empty preferences (all categories)', () => {
-    const result = previewTomorrowChallenge(
-      TEST_UID,
-      TOMORROW,
-      [],
-      makePreferences([]),
-      null,
-      []
-    );
+    const result = previewTomorrowChallenge(TEST_UID, TOMORROW, [], makePreferences([]), null, []);
     expect(result).toBeDefined();
   });
 
@@ -147,7 +158,7 @@ describe('previewTomorrowChallenge', () => {
       [],
       makePreferences(['mindfulness']),
       null,
-      []
+      [],
     );
     expect(result).toBeDefined();
   });
@@ -160,7 +171,7 @@ describe('previewTomorrowChallenge', () => {
       [],
       makePreferences([]),
       profile,
-      []
+      [],
     );
     expect(result).toBeDefined();
   });
@@ -176,15 +187,35 @@ describe('previewTomorrowChallenge', () => {
         [],
         makePreferences([]),
         profile,
-        []
+        [],
       );
       results.add(r.id);
     }
 
-    const resultChallenges = CHALLENGES.filter(c => Array.from(results).includes(c.id));
-    const hardCount = resultChallenges.filter(c => c.difficulty === 'hard').length;
+    const resultChallenges = CHALLENGES.filter((c) => Array.from(results).includes(c.id));
+    const hardCount = resultChallenges.filter((c) => c.difficulty === 'hard').length;
+    const mediumCount = resultChallenges.filter((c) => c.difficulty === 'medium').length;
 
     expect(hardCount).toBe(0);
+    expect(mediumCount).toBe(0);
+  });
+
+  it('preserves easy-only tier when every challenge was recently used', () => {
+    const profile = makeProfile({ difficultyTier: 'easy' });
+    const recentIds = CHALLENGES.map((c) => c.id);
+
+    for (let i = 0; i < 30; i++) {
+      const r = previewTomorrowChallenge(
+        `user-${i}`,
+        TOMORROW,
+        recentIds,
+        makePreferences([]),
+        profile,
+        [],
+      );
+      const challenge = CHALLENGES.find((c) => c.id === r.id);
+      expect(challenge?.difficulty).toBe('easy');
+    }
   });
 
   it('boosts shorter challenges when user prefers short tasks', () => {
@@ -195,9 +226,56 @@ describe('previewTomorrowChallenge', () => {
       [],
       makePreferences([]),
       profile,
-      []
+      [],
     );
     expect(result).toBeDefined();
     // Should be weighted toward ≤5 min challenges but not guaranteed every time
+  });
+});
+
+describe('daily challenge assignment', () => {
+  it('returns an existing persisted assignment without rewriting it', async () => {
+    const existing = CHALLENGES[0];
+    mockGetDoc.mockImplementation((ref: string) =>
+      Promise.resolve(
+        ref === `dailyChallenges/${TEST_UID}_${TODAY}`
+          ? snap({ challengeId: existing.id })
+          : snap(),
+      ),
+    );
+
+    const result = await getOrAssignDailyChallenge(TEST_UID, TODAY, makePreferences([]), null, []);
+
+    expect(result.id).toBe(existing.id);
+    expect(mockSetDoc).not.toHaveBeenCalled();
+  });
+
+  it('assigns and persists a challenge when one does not exist', async () => {
+    const result = await getOrAssignDailyChallenge(TEST_UID, TODAY, makePreferences([]), null, []);
+
+    expect(result).toBeDefined();
+    expect(mockSetDoc).toHaveBeenCalledWith(
+      `dailyChallenges/${TEST_UID}_${TODAY}`,
+      expect.objectContaining({ challengeId: result.id, completed: false }),
+    );
+  });
+
+  it('swap excludes the current challenge and persists the new one', async () => {
+    const current = CHALLENGES[0];
+
+    const result = await swapDailyChallenge(
+      TEST_UID,
+      TODAY,
+      makePreferences([]),
+      null,
+      current.id,
+      [],
+    );
+
+    expect(result.id).not.toBe(current.id);
+    expect(mockSetDoc).toHaveBeenCalledWith(
+      `dailyChallenges/${TEST_UID}_${TODAY}`,
+      expect.objectContaining({ challengeId: result.id, completed: false }),
+    );
   });
 });

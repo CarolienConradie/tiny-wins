@@ -27,28 +27,56 @@ export const shouldSkipFirebaseAuthListener = (persistedUid: string | undefined)
 
 export const useAuthListener = () => {
   const { setUser, setProfile, setLoading } = useAuthStore();
+  // The skip decision above reads the persisted uid, so it is only meaningful
+  // once the store has actually rehydrated. On web that is free — localStorage
+  // is synchronous, so the uid is already there on first render. On native the
+  // backing store is AsyncStorage, which resolves a tick or two later: the
+  // effect used to run while `user` was still null, conclude there was nothing
+  // to preserve, attach the listener, take its opening `null` event and wipe
+  // the session that was moments away from being restored. Waiting for the
+  // hydration flag is what makes this hook behave the same on a phone.
+  const hasHydrated = useAppStore((s) => s._hasHydrated);
+  const uid = useAppStore((s) => s.user?.uid);
 
   useEffect(() => {
-    const persistedUid = useAppStore.getState().user?.uid;
-    if (shouldSkipFirebaseAuthListener(persistedUid)) {
+    if (!hasHydrated) return;
+
+    if (shouldSkipFirebaseAuthListener(uid)) {
       setLoading(false);
       return;
     }
 
     setLoading(true);
     const unsubscribe = subscribeToAuthState(async (firebaseUser) => {
-      if (firebaseUser) {
+      // `isLoading` gates the whole navigator, so it has to be cleared on every
+      // path out of here — including a profile read that rejects. Leaving it
+      // true strands the app on the spinner with no way back.
+      try {
+        if (!firebaseUser) {
+          setUser(null);
+          setProfile(null);
+          identifyUser(null);
+          return;
+        }
+
         setUser({
           uid: firebaseUser.uid,
           email: firebaseUser.email ?? '',
           displayName: firebaseUser.displayName ?? '',
         });
         identifyUser({ uid: firebaseUser.uid, email: firebaseUser.email ?? undefined });
-        let profile = await getUserProfile(firebaseUser.uid);
+
+        let profile: UserProfile | null = null;
+        try {
+          profile = await getUserProfile(firebaseUser.uid);
+        } catch {
+          // Offline, or rules rejected the read. Fall through to the minimal
+          // profile below so the user still gets into the app.
+        }
         if (!profile) {
-          // Race condition: onAuthStateChanged fires before signUp writes the doc.
-          // Create a minimal profile so onboarding works. `email` intentionally
-          // stays on the Firebase Auth user only — see
+          // Race condition: onAuthStateChanged fires before signUp writes the
+          // doc. Create a minimal profile so onboarding works. `email`
+          // intentionally stays on the Firebase Auth user only — see
           // [[tinywins-firestore-rules-findings]].
           profile = {
             uid: firebaseUser.uid,
@@ -61,14 +89,11 @@ export const useAuthListener = () => {
           };
         }
         setProfile(profile);
-      } else {
-        setUser(null);
-        setProfile(null);
-        identifyUser(null);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [hasHydrated, uid, setUser, setProfile, setLoading]);
 };

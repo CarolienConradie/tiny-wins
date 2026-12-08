@@ -1,6 +1,7 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, ViewStyle } from 'react-native';
 import { Colors, CategoryColors, CategoryLightColors } from '../constants/colors';
+import { A11Y_HIT_SLOP, MIN_TOUCH_TARGET } from '../constants/a11y';
 import { Category } from '../types';
 
 const CATEGORY_LABELS: Record<Category, string> = {
@@ -32,6 +33,7 @@ export const CategoryPill: React.FC<CategoryPillProps> = ({
       onPress={onPress}
       activeOpacity={0.75}
       disabled={!onPress}
+      hitSlop={A11Y_HIT_SLOP}
       accessibilityRole="button"
       accessibilityLabel={`${category} category${selected ? ', selected' : ''}`}
       accessibilityState={{ selected }}
@@ -53,6 +55,7 @@ const styles = StyleSheet.create({
   pill: {
     alignSelf: 'flex-start',
     borderRadius: 100,
+    minHeight: MIN_TOUCH_TARGET,
     paddingHorizontal: 16,
     paddingVertical: 10,
   },

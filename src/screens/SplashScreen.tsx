@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated, Platform } from 'react-native';
 import { USE_NATIVE_DRIVER } from '../utils/platform';
 import { Colors } from '../constants/colors';
+import { SPLASH_FADE_MS, SPLASH_SAFETY_MS, SPLASH_VISIBLE_MS } from '../constants/timing';
 
 interface SplashScreenProps {
   onFinish: () => void;
@@ -15,7 +16,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
     Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
-        duration: 700,
+        duration: SPLASH_VISIBLE_MS,
         useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.spring(scale, {
@@ -36,15 +37,15 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
     const fadeTimer = setTimeout(() => {
       Animated.timing(opacity, {
         toValue: 0,
-        duration: 400,
+        duration: SPLASH_FADE_MS,
         useNativeDriver: USE_NATIVE_DRIVER,
       }).start(finish);
-    }, 2000);
+    }, SPLASH_VISIBLE_MS);
 
     // react-native-web occasionally never fires the animation-end callback,
     // leaving the app stuck on an invisible splash — this safety timer
     // advances regardless; the `finished` guard keeps it idempotent.
-    const safetyTimer = Platform.OS === 'web' ? setTimeout(finish, 2500) : null;
+    const safetyTimer = Platform.OS === 'web' ? setTimeout(finish, SPLASH_SAFETY_MS) : null;
 
     return () => {
       clearTimeout(fadeTimer);

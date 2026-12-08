@@ -1,0 +1,4 @@
+export const SPLASH_VISIBLE_MS = 650;
+export const SPLASH_FADE_MS = 250;
+export const SPLASH_TOTAL_MS = SPLASH_VISIBLE_MS + SPLASH_FADE_MS;
+export const SPLASH_SAFETY_MS = SPLASH_TOTAL_MS + 100;

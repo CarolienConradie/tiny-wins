@@ -17,6 +17,9 @@ import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
 import { completeChallenge } from '../services/challengeService';
 import { swapDailyChallenge } from '../services/challengeEngine';
+import { isDemoUid } from '../services/demoMode';
+import { getEarnedIds } from '../services/achievementService';
+import { summarizeCompletions } from '../services/progressService';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { CategoryPill } from '../components/CategoryPill';
@@ -28,10 +31,12 @@ import { buildPersonalizationProfile, getXpMultiplier } from '../services/person
 import { getPreferences } from '../services/preferencesService';
 import { useChapterStore } from '../store/chapterStore';
 import { CHAPTER_MAP } from '../constants/chapters';
+import { isPublicDemo } from '../services/publicDemo';
 
 export const DailyChallengeScreen: React.FC = () => {
+  const publicDemo = isPublicDemo();
   const navigation = useNavigation<any>();
-  const { user, addPoints, incrementCompleted } = useAuthStore();
+  const { user } = useAuthStore();
   const {
     todayChallenge,
     todayCompletion,
@@ -109,16 +114,6 @@ export const DailyChallengeScreen: React.FC = () => {
     const completedAt = new Date().toISOString();
     const date = todayStr();
 
-    const optimisticAward: PointsAward = {
-      base,
-      bonus,
-      total,
-      streakMilestone: STREAK_MILESTONES[newStreak] ? newStreak : undefined,
-      isStreakRestored: false,
-      newStreak,
-      newlyUnlockedAchievements: [],
-    };
-
     const completion = {
       challengeId: challenge.id,
       completedAt,
@@ -128,9 +123,52 @@ export const DailyChallengeScreen: React.FC = () => {
       bonusPoints: bonus,
     };
 
+    const nextCompletions = [completion, ...allCompletions.filter((c) => c.date !== date)];
+    const nextStreak = {
+      uid: user.uid,
+      current: newStreak,
+      longest: Math.max(streak?.longest ?? 0, newStreak),
+      lastCompletedDate: date,
+      totalDays: (streak?.totalDays ?? 0) + (streak?.lastCompletedDate === date ? 0 : 1),
+      graceDayActive: false,
+      updatedAt: completedAt,
+    };
+    const priorStreak = streak ?? {
+      uid: user.uid,
+      current: 0,
+      longest: 0,
+      lastCompletedDate: '',
+      totalDays: 0,
+      graceDayActive: false,
+      updatedAt: completedAt,
+    };
+    const priorEarned = getEarnedIds({
+      uid: user.uid,
+      allCompletions,
+      streak: priorStreak,
+      totalPoints: summarizeCompletions(allCompletions).totalPoints,
+    });
+    const nextEarned = getEarnedIds({
+      uid: user.uid,
+      allCompletions: nextCompletions,
+      streak: nextStreak,
+      totalPoints: summarizeCompletions(nextCompletions).totalPoints,
+    });
+    const newlyUnlockedAchievements = isDemoUid(user.uid)
+      ? [...nextEarned].filter((id) => !priorEarned.has(id))
+      : [];
+
+    const optimisticAward: PointsAward = {
+      base,
+      bonus,
+      total,
+      streakMilestone: STREAK_MILESTONES[newStreak] ? newStreak : undefined,
+      isStreakRestored: false,
+      newStreak,
+      newlyUnlockedAchievements,
+    };
+
     // ── Update local store + navigate — instant, no Firestore wait ────────
-    addPoints(total);
-    incrementCompleted();
     markCompleted(completion, optimisticAward);
     setLoading(false);
     navigation.navigate('CompletedChallenge');
@@ -204,18 +242,21 @@ export const DailyChallengeScreen: React.FC = () => {
               <View style={[styles.doneBadge, { backgroundColor: categoryLight }]}>
                 <Text style={[styles.doneText, { color: categoryColor }]}>✓ Completed</Text>
               </View>
-            ) : (
+            ) : !publicDemo ? (
               <TouchableOpacity
                 onPress={handleSwap}
                 disabled={swapUsed || swapping}
                 style={[styles.swapBtn, (swapUsed || swapping) && styles.swapBtnUsed]}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Swap today's challenge"
+                accessibilityState={{ disabled: swapUsed || swapping }}
               >
                 <Text style={[styles.swapText, swapUsed && styles.swapTextUsed]}>
                   {swapping ? '…' : swapUsed ? 'Swapped' : '🔀 Swap'}
                 </Text>
               </TouchableOpacity>
-            )}
+            ) : null}
           </View>
 
           <Text style={styles.heroEmoji}>{challenge.emoji}</Text>
@@ -259,73 +300,77 @@ export const DailyChallengeScreen: React.FC = () => {
       )}
 
       {/* ── Note input / completed note ───────────────────────────────── */}
-      <Animated.View style={{ opacity: actionOpacity, gap: 12 }}>
-        {!isCompleted ? (
-          <Card style={styles.noteCard}>
-            <Text style={styles.noteLabel}>{COPY.challenge.noteLabel}</Text>
-            <Text style={styles.noteHint}>{COPY.challenge.noteHint}</Text>
-            <TextInput
-              style={styles.noteInput}
-              value={note}
-              onChangeText={setNote}
-              placeholder={COPY.challenge.notePlaceholder}
-              placeholderTextColor={Colors.textLight}
-              multiline
-              numberOfLines={3}
-              textAlignVertical="top"
+      {!publicDemo && (
+        <Animated.View style={{ opacity: actionOpacity, gap: 12 }}>
+          {!isCompleted ? (
+            <Card style={styles.noteCard}>
+              <Text style={styles.noteLabel}>{COPY.challenge.noteLabel}</Text>
+              <Text style={styles.noteHint}>{COPY.challenge.noteHint}</Text>
+              <TextInput
+                style={styles.noteInput}
+                value={note}
+                onChangeText={setNote}
+                placeholder={COPY.challenge.notePlaceholder}
+                placeholderTextColor={Colors.textLight}
+                multiline
+                numberOfLines={3}
+                textAlignVertical="top"
+              />
+            </Card>
+          ) : todayCompletion?.note ? (
+            <Card style={styles.noteCard}>
+              <Text style={styles.noteLabel}>{COPY.challenge.completedNoteLabel}</Text>
+              <Text style={styles.completedNote}>{todayCompletion.note}</Text>
+            </Card>
+          ) : null}
+
+          {/* Points preview / earned */}
+          {!isCompleted ? (
+            <View style={styles.pointsPreview}>
+              <Text style={styles.pointsPreviewText}>
+                {COPY.challenge.pointsPreview(challenge.points)}
+              </Text>
+            </View>
+          ) : todayCompletion ? (
+            <View style={styles.earnedRow}>
+              <Text style={styles.earnedText}>
+                {COPY.challenge.earnedLabel(
+                  todayCompletion.pointsEarned + todayCompletion.bonusPoints,
+                )}
+                {todayCompletion.bonusPoints > 0
+                  ? COPY.challenge.bonusLabel(todayCompletion.bonusPoints)
+                  : ''}
+              </Text>
+            </View>
+          ) : null}
+
+          {/* CTA */}
+          {!isCompleted ? (
+            <Button
+              title={COPY.challenge.beforeCta}
+              onPress={handleComplete}
+              loading={loading}
+              style={{ backgroundColor: categoryColor }}
             />
-          </Card>
-        ) : todayCompletion?.note ? (
-          <Card style={styles.noteCard}>
-            <Text style={styles.noteLabel}>{COPY.challenge.completedNoteLabel}</Text>
-            <Text style={styles.completedNote}>{todayCompletion.note}</Text>
-          </Card>
-        ) : null}
+          ) : (
+            <TouchableOpacity
+              onPress={() => navigation.navigate('CompletedChallenge')}
+              style={styles.viewBtn}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="View completed challenge"
+            >
+              <Text style={[styles.viewBtnText, { color: categoryColor }]}>
+                {COPY.challenge.afterCta}
+              </Text>
+            </TouchableOpacity>
+          )}
 
-        {/* Points preview / earned */}
-        {!isCompleted ? (
-          <View style={styles.pointsPreview}>
-            <Text style={styles.pointsPreviewText}>
-              {COPY.challenge.pointsPreview(challenge.points)}
-            </Text>
-          </View>
-        ) : todayCompletion ? (
-          <View style={styles.earnedRow}>
-            <Text style={styles.earnedText}>
-              {COPY.challenge.earnedLabel(
-                todayCompletion.pointsEarned + todayCompletion.bonusPoints,
-              )}
-              {todayCompletion.bonusPoints > 0
-                ? COPY.challenge.bonusLabel(todayCompletion.bonusPoints)
-                : ''}
-            </Text>
-          </View>
-        ) : null}
-
-        {/* CTA */}
-        {!isCompleted ? (
-          <Button
-            title={COPY.challenge.beforeCta}
-            onPress={handleComplete}
-            loading={loading}
-            style={{ backgroundColor: categoryColor }}
-          />
-        ) : (
-          <TouchableOpacity
-            onPress={() => navigation.navigate('CompletedChallenge')}
-            style={styles.viewBtn}
-            activeOpacity={0.7}
-          >
-            <Text style={[styles.viewBtnText, { color: categoryColor }]}>
-              {COPY.challenge.afterCta}
-            </Text>
-          </TouchableOpacity>
-        )}
-
-        <Text style={styles.footerNudge}>
-          {isCompleted ? COPY.challenge.afterFooter : COPY.challenge.beforeFooter}
-        </Text>
-      </Animated.View>
+          <Text style={styles.footerNudge}>
+            {isCompleted ? COPY.challenge.afterFooter : COPY.challenge.beforeFooter}
+          </Text>
+        </Animated.View>
+      )}
     </ScrollView>
   );
 };

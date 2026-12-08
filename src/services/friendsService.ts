@@ -8,17 +8,23 @@
  *   friendCodes/{CODE} → { uid }      — reverse lookup, code → uid
  *   users/{uid}/friends/{friendUid}   — friendship edge (mirrored to both users)
  *
- * Friend stats are read live from users/{uid} + streaks/{uid} so they stay
- * current without duplicating data.
+ * Friend stats are read live from users/{uid} + streaks/{uid}. Profile totals
+ * are legacy and approximate now that own stats come from locked history.
  */
 
 import {
-  doc, getDoc, setDoc, deleteDoc, collection, getDocs,
+  doc,
+  getDoc,
+  setDoc,
+  deleteDoc,
+  collection,
+  getDocs,
   runTransaction,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { Friend, FriendSummary, StreakRecord, UserProfile } from '../types';
 import { todayStr } from '../utils/date';
+import { assertWritable } from './publicDemo';
 
 // ─── Friend code ──────────────────────────────────────────────────────────
 
@@ -36,6 +42,7 @@ const randomCode = (): string => {
 
 /** Returns the user's friend code, generating + persisting one on first use. */
 export const getOrCreateFriendCode = async (uid: string): Promise<string> => {
+  assertWritable('getOrCreateFriendCode');
   const userRef = doc(db, 'users', uid);
   const snap = await getDoc(userRef);
   const existing = snap.exists() ? (snap.data() as any).friendCode : undefined;
@@ -72,8 +79,9 @@ export class FriendError extends Error {}
 export const addFriendByCode = async (
   myUid: string,
   myDisplayName: string,
-  rawCode: string
+  rawCode: string,
 ): Promise<Friend> => {
+  assertWritable('addFriendByCode');
   const code = rawCode.trim().toUpperCase();
   if (code.length !== CODE_LENGTH) {
     throw new FriendError('That code doesn’t look right — codes are 6 characters.');
@@ -120,6 +128,7 @@ export const addFriendByCode = async (
 
 /** Remove a friendship from both sides. */
 export const removeFriend = async (myUid: string, friendUid: string): Promise<void> => {
+  assertWritable('removeFriend');
   await Promise.all([
     deleteDoc(doc(db, 'users', myUid, 'friends', friendUid)),
     deleteDoc(doc(db, 'users', friendUid, 'friends', myUid)),
@@ -130,7 +139,7 @@ export const removeFriend = async (myUid: string, friendUid: string): Promise<vo
 
 export const getFriends = async (uid: string): Promise<Friend[]> => {
   const snap = await getDocs(collection(db, 'users', uid, 'friends'));
-  return snap.docs.map(d => d.data() as Friend);
+  return snap.docs.map((d) => d.data() as Friend);
 };
 
 /** Assemble a friend's live stats from their profile + streak docs. */

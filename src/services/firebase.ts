@@ -1,6 +1,6 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { initializeAuth, getAuth, browserLocalPersistence, Auth } from 'firebase/auth';
-import { getFirestore, Firestore } from 'firebase/firestore';
+import { getFirestore, initializeFirestore, Firestore } from 'firebase/firestore';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isFirebaseConfigured } from './demoMode';
@@ -29,41 +29,75 @@ const stub = new Proxy({} as any, {
   },
 });
 
+const isWeb = Platform.OS === 'web';
+
 let app: FirebaseApp | null = null;
 let _auth: Auth | null = null;
 let _db: Firestore | null = null;
 
-if (isFirebaseConfigured()) {
-  app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
-
-  // initializeAuth must only run once. Fast Refresh re-evaluates this module,
-  // so we catch the "already-initialized" error and fall back to getAuth().
-  const getOrInitAuth = (): Auth => {
-    if (Platform.OS === 'web') {
-      try {
-        return initializeAuth(app as FirebaseApp, { persistence: browserLocalPersistence });
-      } catch (e: any) {
-        if (e?.code === 'auth/already-initialized') return getAuth(app as FirebaseApp);
-        throw e;
-      }
-    }
-
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { getReactNativePersistence } = require('@firebase/auth') as {
-      getReactNativePersistence: (storage: typeof AsyncStorage) => unknown;
-    };
+// initializeAuth must only run once. Fast Refresh re-evaluates this module,
+// so we catch the "already-initialized" error and fall back to getAuth().
+const getOrInitAuth = (instance: FirebaseApp): Auth => {
+  if (isWeb) {
     try {
-      return initializeAuth(app as FirebaseApp, {
-        persistence: getReactNativePersistence(AsyncStorage) as any,
-      });
+      return initializeAuth(instance, { persistence: browserLocalPersistence });
     } catch (e: any) {
-      if (e?.code === 'auth/already-initialized') return getAuth(app as FirebaseApp);
+      if (e?.code === 'auth/already-initialized') return getAuth(instance);
       throw e;
     }
+  }
+
+  // `getReactNativePersistence` only exists on the SDK's react-native build,
+  // which Metro picks via the "react-native" condition on @firebase/auth. The
+  // umbrella `firebase/auth` entry is `export * from '@firebase/auth'`, so this
+  // is the same module instance the static imports above resolve to — not a
+  // second copy of the auth SDK.
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { getReactNativePersistence } = require('@firebase/auth') as {
+    getReactNativePersistence?: (storage: typeof AsyncStorage) => unknown;
   };
 
-  _auth = getOrInitAuth();
-  _db = getFirestore(app);
+  try {
+    // Without a persistence layer the session lives in memory only and is gone
+    // on every cold start. If the SDK ever drops this export, fall through to
+    // an in-memory auth rather than taking the whole bundle down with us.
+    if (!getReactNativePersistence) return initializeAuth(instance);
+    return initializeAuth(instance, {
+      persistence: getReactNativePersistence(AsyncStorage) as any,
+    });
+  } catch (e: any) {
+    if (e?.code === 'auth/already-initialized') return getAuth(instance);
+    throw e;
+  }
+};
+
+/**
+ * Firestore's default transport is WebChannel, which depends on browser
+ * streaming semantics that React Native's networking stack does not provide.
+ * On a device the stream opens and then never delivers — every getDoc/setDoc
+ * promise hangs forever instead of rejecting. That is invisible on web and
+ * fatal on a phone: sign-in resolved, then `getUserProfile` never settled, so
+ * `setLoading(false)` never ran and the app sat on the spinner; sign-up hung
+ * on the profile write with the button stuck mid-spin.
+ *
+ * Forcing long polling on native swaps that stream for ordinary HTTP requests,
+ * which RN handles fine. Web keeps WebChannel — it is faster there and works.
+ */
+const getOrInitDb = (instance: FirebaseApp): Firestore => {
+  if (isWeb) return getFirestore(instance);
+  try {
+    return initializeFirestore(instance, { experimentalForceLongPolling: true });
+  } catch {
+    // Already started (Fast Refresh re-evaluated this module) — the existing
+    // instance already carries the settings from the first call.
+    return getFirestore(instance);
+  }
+};
+
+if (isFirebaseConfigured()) {
+  app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+  _auth = getOrInitAuth(app);
+  _db = getOrInitDb(app);
 }
 
 export const auth: Auth = _auth ?? (stub as Auth);

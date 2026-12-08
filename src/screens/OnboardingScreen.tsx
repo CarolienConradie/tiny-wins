@@ -40,7 +40,7 @@ export const OnboardingScreen: React.FC = () => {
   const [selected, setSelected] = useState<Category[]>([]);
   const [reminderHour, setReminderHour] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
-  const { user, updatePreferences } = useAuthStore();
+  const { user, updatePreferences, completeOnboarding } = useAuthStore();
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   // Re-fire the step-fade on every step change so the transition feels intentional
@@ -67,6 +67,7 @@ export const OnboardingScreen: React.FC = () => {
     updateUserPreferences(user.uid, picked).catch(() =>
       console.warn('[Onboarding] Failed to save preferences to Firestore'),
     );
+    completeOnboarding();
 
     // Reminder — only schedule if the user picked a time on step 3.
     // Wraps in a pre-permission gate: the user has already opted in via the

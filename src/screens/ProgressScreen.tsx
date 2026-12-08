@@ -4,12 +4,13 @@ import { Colors, CategoryColors, CategoryLightColors } from '../constants/colors
 import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
 import { getAllCompletions } from '../services/challengeService';
-import { isDemoUid } from '../services/demoMode';
-import { getAchievementRecord } from '../services/achievementService';
+import { DEMO_UID, isDemoUid } from '../services/demoMode';
+import { getAchievementRecord, getEarnedIds } from '../services/achievementService';
 import { getGraceDayStatus } from '../services/streakService';
 import { getXPProgress } from '../services/xpService';
 import { generateInsights } from '../services/insightService';
 import { buildPersonalizationProfile } from '../services/personalizationService';
+import { summarizeCompletions } from '../services/progressService';
 import { CHALLENGES } from '../constants/challenges';
 import { ACHIEVEMENTS, ACHIEVEMENT_GROUP_LABELS } from '../constants/achievements';
 import { Category, AchievementRecord, InsightMessage } from '../types';
@@ -101,7 +102,7 @@ const catStyles = StyleSheet.create({
 
 export const ProgressScreen: React.FC = () => {
   const { t } = useLanguage();
-  const { user, profile } = useAuthStore();
+  const { user } = useAuthStore();
   const {
     allCompletions,
     weekCompletions,
@@ -119,7 +120,23 @@ export const ProgressScreen: React.FC = () => {
   const today = new Date().toISOString().split('T')[0];
   const graceDayStatus = getGraceDayStatus(streak, today);
   const graceConfig = GRACE_STATUS_CONFIG[graceDayStatus];
-  const xpProgress = getXPProgress(profile?.totalPoints ?? 0);
+  const totals = useMemo(() => summarizeCompletions(allCompletions), [allCompletions]);
+  const demoAchievementRecord = useMemo<AchievementRecord | null>(() => {
+    if (!user || !isDemoUid(user.uid) || !streak) return null;
+    const seededAt = '2026-01-01T00:00:00.000Z';
+    const unlocked: Record<string, string> = {};
+    for (const id of getEarnedIds({
+      uid: DEMO_UID,
+      allCompletions,
+      streak,
+      totalPoints: totals.totalPoints,
+    })) {
+      unlocked[id] = seededAt;
+    }
+    return { uid: DEMO_UID, unlocked, updatedAt: seededAt };
+  }, [user, streak, allCompletions, totals.totalPoints]);
+  const visibleAchievementRecord = achievementRecord ?? demoAchievementRecord;
+  const xpProgress = getXPProgress(totals.totalPoints);
   const personalizationProfile = useMemo(
     () => (allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null),
     [allCompletions],
@@ -137,7 +154,7 @@ export const ProgressScreen: React.FC = () => {
     const ch = CHALLENGES.find((x) => x.id === c.challengeId);
     if (ch) catCounts[ch.category]++;
   }
-  const totalCompleted = profile?.totalCompleted ?? 0;
+  const totalCompleted = totals.totalCompleted;
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -224,14 +241,14 @@ export const ProgressScreen: React.FC = () => {
           <Text style={[styles.heroLabel, { color: Colors.streak }]}>streak 🔥</Text>
         </Card>
         <Card style={[styles.heroCard, { backgroundColor: Colors.xpLight, borderWidth: 0 }]}>
-          <Text style={[styles.heroValue, { color: Colors.xp }]}>{profile?.totalPoints ?? 0}</Text>
+          <Text style={[styles.heroValue, { color: Colors.xp }]}>{totals.totalPoints}</Text>
           <Text style={[styles.heroLabel, { color: Colors.xp }]}>XP ⭐</Text>
         </Card>
       </View>
 
       {/* ── XP progress bar ────────────────────────────────────────── */}
       <Card style={styles.section}>
-        <XPBar totalXP={profile?.totalPoints ?? 0} />
+        <XPBar totalXP={totals.totalPoints} />
       </Card>
 
       {/* ── This week chart ────────────────────────────────────────── */}
@@ -326,7 +343,10 @@ export const ProgressScreen: React.FC = () => {
                 ]}
               >
                 <Text style={styles.insightIcon}>{insight.icon}</Text>
-                <Text style={styles.insightText}>{insight.text}</Text>
+                <View style={styles.insightCopy}>
+                  <Text style={styles.insightText}>{insight.text}</Text>
+                  <Text style={styles.insightEvidence}>{insight.evidence}</Text>
+                </View>
               </View>
             ))}
           </View>
@@ -334,7 +354,7 @@ export const ProgressScreen: React.FC = () => {
       )}
 
       {/* ── Achievements ──────────────────────────────────────────── */}
-      {achievementRecord &&
+      {visibleAchievementRecord &&
         Object.entries(ACHIEVEMENT_GROUP_LABELS).map(([group, label]) => {
           const groupAchievements = ACHIEVEMENTS.filter((a) => a.group === group);
           return (
@@ -347,7 +367,7 @@ export const ProgressScreen: React.FC = () => {
                   <AchievementCard
                     key={def.id}
                     def={def}
-                    unlockedAt={achievementRecord.unlocked[def.id]}
+                    unlockedAt={visibleAchievementRecord.unlocked[def.id]}
                   />
                 ))}
               </View>
@@ -457,6 +477,8 @@ const styles = StyleSheet.create({
 
   historyTitle: { color: Colors.text, fontSize: 14, fontWeight: '600' },
 
+  insightCopy: { flex: 1, gap: 4 },
+  insightEvidence: { color: Colors.textSecondary, fontSize: 12, lineHeight: 17 },
   insightIcon: { fontSize: 20 },
   insightItem: {
     alignItems: 'flex-start',

@@ -108,7 +108,12 @@ export const SignupScreen: React.FC = () => {
           />
         </View>
 
-        <TouchableOpacity onPress={() => navigation.navigate('Login')} style={styles.switchRow}>
+        <TouchableOpacity
+          onPress={() => navigation.navigate('Login')}
+          style={styles.switchRow}
+          accessibilityRole="button"
+          accessibilityLabel="Go to login"
+        >
           <Text style={styles.switchText}>
             Already have an account? <Text style={styles.switchLink}>Sign in</Text>
           </Text>

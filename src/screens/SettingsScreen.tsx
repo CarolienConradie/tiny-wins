@@ -27,6 +27,9 @@ const SettingRow: React.FC<SettingRowProps> = ({ icon, label, description, onPre
     disabled={!onPress}
     activeOpacity={onPress ? 0.7 : 1}
     style={styles.settingRow}
+    accessibilityRole="button"
+    accessibilityLabel={description ? `${label}, ${description}` : label}
+    accessibilityState={{ disabled: !onPress }}
   >
     <View style={styles.settingIcon}>
       <Text style={styles.settingIconText}>{icon}</Text>

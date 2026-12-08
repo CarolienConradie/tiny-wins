@@ -25,6 +25,10 @@ expo-env.d.ts
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+firebase-debug.log*
+firebase-debug-*.log
+firestore-debug.log*
+firestore-debug-*.log
 
 # macOS
 .DS_Store
@@ -44,6 +48,9 @@ yarn-error.*
 
 # test output
 coverage/
+playwright-report/
+test-results/
+blob-report/
 
 # typescript
 *.tsbuildinfo

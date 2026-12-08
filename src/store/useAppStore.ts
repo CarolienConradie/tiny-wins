@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { shallow } from 'zustand/shallow';
+import { assertWritable, getAppStorage } from '../services/publicDemo';
 import {
   Challenge,
   CompletedChallenge,
@@ -26,8 +26,6 @@ interface AuthSlice {
   setProfile: (profile: UserProfile | null) => void;
   setLoading: (loading: boolean) => void;
   updatePreferences: (categories: Category[]) => void;
-  addPoints: (points: number) => void;
-  incrementCompleted: () => void;
   signOut: () => void;
   completeOnboarding: () => void;
 }
@@ -98,8 +96,6 @@ const initialAuth: AuthSlice = {
   setProfile: () => {},
   setLoading: () => {},
   updatePreferences: () => {},
-  addPoints: () => {},
-  incrementCompleted: () => {},
   signOut: () => {},
   completeOnboarding: () => {},
 };
@@ -153,35 +149,31 @@ export const useAppStore = create<AppStore>()(
       setHydrated: () => set({ _hasHydrated: true }),
 
       // Auth actions
-      setUser: (user) => set({ user, isAuthenticated: !!user }),
-      setProfile: (profile) =>
+      setUser: (user) => {
+        assertWritable('setUser');
+        set({ user, isAuthenticated: !!user });
+      },
+      setProfile: (profile) => {
+        assertWritable('setProfile');
         set((state) => ({
           profile,
           hasCompletedOnboarding:
             state.hasCompletedOnboarding || (!!profile && profile.preferredCategories.length > 0),
-        })),
+        }));
+      },
       setLoading: (isLoading) => set({ isLoading }),
-      updatePreferences: (preferredCategories) =>
+      updatePreferences: (preferredCategories) => {
+        assertWritable('updatePreferences');
         set((s) => ({
           profile: s.profile ? { ...s.profile, preferredCategories } : s.profile,
-        })),
-      addPoints: (points) =>
-        set((s) => ({
-          profile: s.profile
-            ? { ...s.profile, totalPoints: (s.profile.totalPoints ?? 0) + points }
-            : s.profile,
-        })),
-      incrementCompleted: () =>
-        set((s) => ({
-          profile: s.profile
-            ? { ...s.profile, totalCompleted: (s.profile.totalCompleted ?? 0) + 1 }
-            : s.profile,
-        })),
+        }));
+      },
       // Sign-out clears every user-scoped slice, not just auth. Otherwise a
       // demo user who signs out and then signs in again (or the next real
       // account on the same device) inherits the previous user's streak,
       // completions, chapter progress and coach messages from persisted state.
-      signOut: () =>
+      signOut: () => {
+        assertWritable('signOut');
         set({
           user: null,
           profile: null,
@@ -201,16 +193,36 @@ export const useAppStore = create<AppStore>()(
           activeChapter: null,
           completedChapterIds: [],
           messages: [],
-        }),
-      completeOnboarding: () => set({ hasCompletedOnboarding: true }),
+        });
+      },
+      completeOnboarding: () => {
+        assertWritable('completeOnboarding');
+        set({ hasCompletedOnboarding: true });
+      },
 
       // Challenge actions
-      setTodayChallenge: (todayChallenge) => set({ todayChallenge }),
-      setTodayCompletion: (todayCompletion) => set({ todayCompletion }),
-      setWeekCompletions: (weekCompletions) => set({ weekCompletions }),
-      setAllCompletions: (allCompletions) => set({ allCompletions }),
-      setStreak: (streak) => set({ streak }),
-      markCompleted: (completion, award) =>
+      setTodayChallenge: (todayChallenge) => {
+        assertWritable('setTodayChallenge');
+        set({ todayChallenge });
+      },
+      setTodayCompletion: (todayCompletion) => {
+        assertWritable('setTodayCompletion');
+        set({ todayCompletion });
+      },
+      setWeekCompletions: (weekCompletions) => {
+        assertWritable('setWeekCompletions');
+        set({ weekCompletions });
+      },
+      setAllCompletions: (allCompletions) => {
+        assertWritable('setAllCompletions');
+        set({ allCompletions });
+      },
+      setStreak: (streak) => {
+        assertWritable('setStreak');
+        set({ streak });
+      },
+      markCompleted: (completion, award) => {
+        assertWritable('markCompleted');
         set((state) => ({
           todayCompletion: completion,
           lastPointsAward: award,
@@ -233,31 +245,56 @@ export const useAppStore = create<AppStore>()(
             completion,
             ...state.allCompletions.filter((c) => c.date !== completion.date),
           ],
-        })),
-      markSwapUsed: (swapUsedDate) => set({ swapUsedDate }),
-      setAiCoachingMessage: (aiCoachingMessage, aiCoachingDate) =>
-        set({ aiCoachingMessage, aiCoachingDate }),
-      setWeeklyNarrative: (weeklyNarrative, weeklyNarrativeDate) =>
-        set({ weeklyNarrative, weeklyNarrativeDate }),
-      setLastPointsAward: (lastPointsAward) => set({ lastPointsAward }),
+        }));
+      },
+      markSwapUsed: (swapUsedDate) => {
+        assertWritable('markSwapUsed');
+        set({ swapUsedDate });
+      },
+      setAiCoachingMessage: (aiCoachingMessage, aiCoachingDate) => {
+        assertWritable('setAiCoachingMessage');
+        set({ aiCoachingMessage, aiCoachingDate });
+      },
+      setWeeklyNarrative: (weeklyNarrative, weeklyNarrativeDate) => {
+        assertWritable('setWeeklyNarrative');
+        set({ weeklyNarrative, weeklyNarrativeDate });
+      },
+      setLastPointsAward: (lastPointsAward) => {
+        assertWritable('setLastPointsAward');
+        set({ lastPointsAward });
+      },
 
       // Chapter actions
-      startChapter: (chapterId, startDate) => set({ activeChapter: { chapterId, startDate } }),
-      endChapter: () => set({ activeChapter: null }),
-      completeChapter: (chapterId) =>
+      startChapter: (chapterId, startDate) => {
+        assertWritable('startChapter');
+        set({ activeChapter: { chapterId, startDate } });
+      },
+      endChapter: () => {
+        assertWritable('endChapter');
+        set({ activeChapter: null });
+      },
+      completeChapter: (chapterId) => {
+        assertWritable('completeChapter');
         set((s) => ({
           completedChapterIds: s.completedChapterIds.includes(chapterId)
             ? s.completedChapterIds
             : [...s.completedChapterIds, chapterId],
-        })),
+        }));
+      },
 
       // Coach actions
-      addMessage: (msg) => set((s) => ({ messages: [...s.messages, msg] })),
-      clearMessages: () => set({ messages: [] }),
+      addMessage: (msg) => {
+        assertWritable('addMessage');
+        set((s) => ({ messages: [...s.messages, msg] }));
+      },
+      clearMessages: () => {
+        assertWritable('clearMessages');
+        set({ messages: [] });
+      },
     }),
     {
       name: 'tinywins-app',
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => getAppStorage()),
       partialize: (state) => ({
         user: state.user,
         profile: state.profile,

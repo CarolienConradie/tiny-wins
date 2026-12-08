@@ -1,4 +1,5 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { assertWritable } from '../services/publicDemo';
 import { db } from '../services/firebase';
 import { AchievementRecord } from '../types';
 import { IAchievementRepository } from './interfaces';
@@ -12,6 +13,7 @@ export class FirestoreAchievementRepository implements IAchievementRepository {
   }
 
   async save(record: AchievementRecord): Promise<void> {
+    assertWritable('FirestoreAchievementRepository.save');
     await setDoc(doc(db, 'achievements', record.uid), record);
   }
 }
