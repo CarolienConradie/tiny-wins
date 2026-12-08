@@ -24,7 +24,7 @@ _(Seeded demo data covers 54 days of history, 30 completions, 460 XP, a 12-day s
 - Grace-day streaks, 10 XP levels and 15 achievements driven by validated completion events
 - Personal win/XP totals derived from history; client-written score fields are rejected by Firestore rules
 - Evidence-backed insights: every claim shows the count, window or streak behind it
-- Free-tier verification path: 235 unit tests, 15 Firestore rules tests, 4 Chromium E2E tests and a three-timezone date matrix
+- Free-tier verification path: 235 unit tests, 17 Firestore rules tests, 4 Chromium E2E tests and a three-timezone date matrix
 
 ---
 
@@ -212,7 +212,7 @@ docs/adr/             # Architecture Decision Records
 
 ## Testing Strategy
 
-- **235 unit tests** across 29 suites, plus **15 Firestore rules tests** run separately via `npm run test:rules`
+- **235 unit tests** across 29 suites, plus **17 Firestore rules tests** run separately via `npm run test:rules`
 - **Coverage (all-files scope): 29.3% statements, 18.18% branches, 21.86% functions, 28.26% lines**
 - **Key test areas:** challenge engine (weighted pool, anti-repeat, deterministic seed, difficulty tiers), streak service (grace days, milestones, timezone-safe local dates), achievement service (condition checking), transactional challenge completion, derived progress totals, deterministic evidence-backed insights, auth flows, security guards, friend operations, demo mode data generation, onboarding completion, local demo achievement unlocks and public-demo mutation guards
 - **E2E:** 4 Playwright tests on Chromium — axe checks across Login, Home, Daily Challenge, Completed Challenge, Profile and Coach; a seeded demo journey from onboarding through streak and achievement unlocks; a PWA manifest/service-worker smoke check; and a public-demo check for auto-entry, hidden write controls and no external requests. Full offline boot is not exercised because the service worker intentionally skips localhost; run the hosted build with network off for that check. Run `npm run test:e2e` and `npm run test:e2e:demo` (CI installs Chromium automatically)

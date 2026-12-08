@@ -97,6 +97,27 @@ describe('user profile authorization', () => {
     );
   });
 
+  it('never lets a client store a push token on its profile', async () => {
+    const victim = env.authenticatedContext(VICTIM).firestore() as firebase.firestore.Firestore;
+    await expectDenied(() =>
+      victim.doc(`users/${VICTIM}`).set({ uid: VICTIM, displayName: 'Victim', pushToken: 'tok' }),
+    );
+    await seed((db) => db.doc(`users/${VICTIM}`).set({ uid: VICTIM, displayName: 'Victim' }));
+    await expectDenied(() =>
+      victim.doc(`users/${VICTIM}`).set({ pushToken: 'tok' }, { merge: true }),
+    );
+  });
+
+  it('hides a profile that still carries a push token from other users', async () => {
+    await seed((db) =>
+      db.doc(`users/${VICTIM}`).set({ uid: VICTIM, displayName: 'Victim', pushToken: 'tok' }),
+    );
+    const attacker = env.authenticatedContext(ATTACKER).firestore() as firebase.firestore.Firestore;
+    await expectDenied(() => attacker.doc(`users/${VICTIM}`).get());
+    const victim = env.authenticatedContext(VICTIM).firestore() as firebase.firestore.Firestore;
+    await expectAllowed(() => victim.doc(`users/${VICTIM}`).get());
+  });
+
   it('does not allow collection enumeration of user profiles', async () => {
     const attacker = env.authenticatedContext(ATTACKER).firestore() as firebase.firestore.Firestore;
     await expectDenied(() => attacker.collection('users').get());

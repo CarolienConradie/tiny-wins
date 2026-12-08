@@ -16,19 +16,26 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow get: if signedIn() && (isOwner(uid) || !resource.data.keys().hasAny(['email']));
+      // Profiles are readable one at a time by any signed-in user (friends need
+      // each other's names), so nothing private may live on them. A push token
+      // would let anyone who knows a uid send that person notifications, so it
+      // is never client-writable here; a doc that still carries one, like a
+      // legacy email, is hidden from everyone but its owner. The scheduled
+      // senders in functions/ are not deployed: if they ever are, keep tokens
+      // where only the owner and the Admin SDK can read them.
+      allow get: if signedIn() && (isOwner(uid) || !resource.data.keys().hasAny(['email', 'pushToken']));
       allow list: if false;
       allow create: if isOwner(uid)
         && request.resource.data.keys().hasAll(['uid', 'displayName'])
-        && !request.resource.data.keys().hasAny(['email'])
+        && !request.resource.data.keys().hasAny(['email', 'pushToken'])
         && request.resource.data.uid == request.auth.uid
         && isValidString(request.resource.data.displayName, 50)
         && (!request.resource.data.keys().hasAny(['totalCompleted', 'totalPoints'])
           || (request.resource.data.totalCompleted == 0 && request.resource.data.totalPoints == 0));
       allow update: if isOwner(uid)
-        && !request.resource.data.keys().hasAny(['email'])
+        && !request.resource.data.keys().hasAny(['email', 'pushToken'])
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['displayName', 'preferredCategories', 'friendCode', 'pushToken', 'notificationsEnabled']);
+          .hasOnly(['displayName', 'preferredCategories', 'friendCode', 'notificationsEnabled']);
       allow delete: if isOwner(uid);
 
       match /friends/{friendUid} {
