@@ -110,7 +110,7 @@ _(Seeded demo data covers 54 days of history, 30 completions, 460 XP, a 12-day s
 | **Backend**      | Firebase Auth + Firestore         | Zero-ops backend. Firestore real-time sync + security rules = instant API           |
 | **AI**           | Curated local replies             | Free, private and deterministic; live model access needs a no-card server proxy     |
 | **Testing**      | Jest + ts-jest + Playwright       | Unit, Firestore rules emulator, axe and demo-journey E2E checks                     |
-| **CI/CD**        | GitHub Actions + Firebase Hosting | Auto-deploy web on green main; typecheck, unit, rules and E2E gate every PR         |
+| **CI/CD**        | GitHub Actions + Firebase Hosting | Every push to main deploys web and rules; typecheck, unit, rules and E2E run on PRs |
 | **Code Quality** | ESLint + Prettier + Husky         | Enforced on every commit. `eslint --fix` + `prettier --write` in pre-commit hook    |
 
 ---
