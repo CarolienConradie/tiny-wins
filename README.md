@@ -101,17 +101,17 @@ _(Seeded demo data covers 54 days of history, 30 completions, 460 XP, a 12-day s
 
 ## Tech Stack & Rationale
 
-| Layer            | Choice                            | Why                                                                                 |
-| ---------------- | --------------------------------- | ----------------------------------------------------------------------------------- |
-| **Framework**    | React Native + Expo SDK 54        | Cross-platform from one codebase. Expo's managed workflow removes native build pain |
-| **Language**     | TypeScript (strict)               | Catches null/undefined bugs at compile time. Non-negotiable for production          |
-| **State**        | Zustand v5                        | Minimal boilerplate, built-in persist, selective subscriptions via `useShallow`     |
-| **Navigation**   | React Navigation v7               | Industry standard for RN. Native stack + bottom tabs + modal presentations          |
-| **Backend**      | Firebase Auth + Firestore         | Zero-ops backend. Firestore real-time sync + security rules = instant API           |
-| **AI**           | Curated local replies             | Free, private and deterministic; live model access needs a no-card server proxy     |
-| **Testing**      | Jest + ts-jest + Playwright       | Unit, Firestore rules emulator, axe and demo-journey E2E checks                     |
-| **CI/CD**        | GitHub Actions + Firebase Hosting | Every push to main deploys web and rules; typecheck, unit, rules and E2E run on PRs |
-| **Code Quality** | ESLint + Prettier + Husky         | Enforced on every commit. `eslint --fix` + `prettier --write` in pre-commit hook    |
+| Layer            | Choice                            | Why                                                                                                                    |
+| ---------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Framework**    | React Native + Expo SDK 54        | Cross-platform from one codebase. Expo's managed workflow removes native build pain                                    |
+| **Language**     | TypeScript (strict)               | Catches null/undefined bugs at compile time. Non-negotiable for production                                             |
+| **State**        | Zustand v5                        | Minimal boilerplate, built-in persist, selective subscriptions via `useShallow`                                        |
+| **Navigation**   | React Navigation v7               | Industry standard for RN. Native stack + bottom tabs + modal presentations                                             |
+| **Backend**      | Firebase Auth + Firestore         | Zero-ops backend. Firestore real-time sync + security rules = instant API                                              |
+| **AI**           | Curated local replies             | Free, private and deterministic; live model access needs a no-card server proxy                                        |
+| **Testing**      | Jest + ts-jest + Playwright       | Unit, Firestore rules emulator, axe and demo-journey E2E checks                                                        |
+| **CI/CD**        | GitHub Actions + Firebase Hosting | Typecheck, unit, rules, date and E2E tests run on every PR and push; web and rules deploy only after CI passes on main |
+| **Code Quality** | ESLint + Prettier + Husky         | Enforced on every commit. `eslint --fix` + `prettier --write` in pre-commit hook                                       |
 
 ---
 

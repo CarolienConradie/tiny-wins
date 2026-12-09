@@ -1,8 +1,18 @@
 name: Deploy
 
+# Deploys only what CI has passed. This used to run on every push to main,
+# side by side with CI, so a push that failed CI still went live: on
+# 2026-12-08 a build CI had rejected replaced the live site with a blank
+# page. Now a push to main runs CI, and a CI run that ends in success for a
+# push to this repository's main starts this workflow on that same commit.
+# A failed or cancelled CI run (a newer push cancels the older one) deploys
+# nothing. `workflow_dispatch` redeploys main by hand.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: deploy-${{ github.ref }}
@@ -15,9 +25,17 @@ jobs:
   deploy-web:
     name: Deploy Web to Firebase Hosting
     runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The commit CI passed, not whatever main is by the time this starts.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -42,9 +60,17 @@ jobs:
   deploy-rules:
     name: Deploy Firestore Rules
     runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The commit CI passed, not whatever main is by the time this starts.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
