@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
-  Alert,
   Share,
 } from 'react-native';
 import { Colors } from '../constants/colors';
@@ -24,6 +23,7 @@ import {
 } from '../services/friendsService';
 import { FriendSummary } from '../types';
 import { isDemoUid } from '../services/demoMode';
+import { confirm, showMessage } from '../utils/dialog';
 
 const DEMO_FRIENDS: FriendSummary[] = [
   {
@@ -97,10 +97,10 @@ export const FriendsScreen: React.FC = () => {
     try {
       const [code, list] = await Promise.all([
         getOrCreateFriendCode(user.uid).catch(() => null),
-        getFriendsWithStats(user.uid).catch(() => []),
+        getFriendsWithStats(user.uid).catch(() => null),
       ]);
       setMyCode(code);
-      setFriends(list);
+      if (list) setFriends(list);
     } finally {
       setLoading(false);
     }
@@ -118,7 +118,7 @@ export const FriendsScreen: React.FC = () => {
       });
     } catch {
       // Share is unavailable (e.g. web) — surface the code so it can be copied
-      Alert.alert('Your friend code', myCode);
+      showMessage('Your friend code', myCode);
     }
   };
 
@@ -128,29 +128,31 @@ export const FriendsScreen: React.FC = () => {
     try {
       const friend = await addFriendByCode(user.uid, displayName, codeInput);
       setCodeInput('');
-      Alert.alert('Friend added 🎉', `You and ${friend.displayName} are now connected.`);
+      showMessage('Friend added 🎉', `You and ${friend.displayName} are now connected.`);
       await load();
     } catch (e) {
       const msg = e instanceof FriendError ? e.message : 'Could not add friend. Please try again.';
-      Alert.alert('Hmm', msg);
+      showMessage('Hmm', msg);
     } finally {
       setAdding(false);
     }
   };
 
-  const confirmRemove = (friend: FriendSummary) => {
-    Alert.alert(`Remove ${friend.displayName}?`, 'You can always add them again with their code.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: async () => {
-          if (!user) return;
-          await removeFriend(user.uid, friend.uid).catch(() => {});
-          setFriends((prev) => prev.filter((f) => f.uid !== friend.uid));
-        },
-      },
-    ]);
+  const confirmRemove = async (friend: FriendSummary) => {
+    if (!user) return;
+    const ok = await confirm({
+      title: `Remove ${friend.displayName}?`,
+      message: 'You can always add them again with their code.',
+      confirmLabel: 'Remove',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      if (!isDemoUid(user.uid)) await removeFriend(user.uid, friend.uid);
+      setFriends((prev) => prev.filter((f) => f.uid !== friend.uid));
+    } catch {
+      showMessage('Hmm', 'Could not remove friend. Please try again.');
+    }
   };
 
   return (

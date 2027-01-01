@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Colors } from '../constants/colors';
 import { useChapterStore } from '../store/chapterStore';
@@ -9,6 +9,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { getChapterProgress } from '../services/chapterService';
 import { todayStr } from '../utils/date';
 import { LifeChapter } from '../types';
+import { confirm } from '../utils/dialog';
 import { isPublicDemo } from '../services/publicDemo';
 
 export const ChaptersScreen: React.FC = () => {
@@ -27,38 +28,29 @@ export const ChaptersScreen: React.FC = () => {
     return { chapter, progress: getChapterProgress(activeChapter, chapter, today, allCompletions) };
   }, [activeChapter, allCompletions, today]);
 
-  const handleStart = (chapter: LifeChapter) => {
+  const handleStart = async (chapter: LifeChapter) => {
     if (activeChapter && activeChapter.chapterId !== chapter.id) {
-      Alert.alert(
-        'Switch chapters?',
-        `Starting "${chapter.title}" will end your current chapter. Your completed days are always saved in your history.`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Switch',
-            style: 'destructive',
-            onPress: () => {
-              startChapter(chapter.id, today);
-              navigation.goBack();
-            },
-          },
-        ],
-      );
-      return;
+      const ok = await confirm({
+        title: 'Switch chapters?',
+        message: `Starting "${chapter.title}" will end your current chapter. Your completed days are always saved in your history.`,
+        confirmLabel: 'Switch',
+        destructive: true,
+      });
+      if (!ok) return;
     }
     startChapter(chapter.id, today);
     navigation.goBack();
   };
 
-  const handleEnd = () => {
-    Alert.alert(
-      'End chapter?',
-      'You can restart it any time. Your progress so far stays in your history.',
-      [
-        { text: 'Keep going', style: 'cancel' },
-        { text: 'End chapter', style: 'destructive', onPress: endChapter },
-      ],
-    );
+  const handleEnd = async () => {
+    const ok = await confirm({
+      title: 'End chapter?',
+      message: 'You can restart it any time. Your progress so far stays in your history.',
+      confirmLabel: 'End chapter',
+      cancelLabel: 'Keep going',
+      destructive: true,
+    });
+    if (ok) endChapter();
   };
 
   return (

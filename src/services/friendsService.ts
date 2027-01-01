@@ -8,8 +8,9 @@
  *   friendCodes/{CODE} → { uid }      — reverse lookup, code → uid
  *   users/{uid}/friends/{friendUid}   — friendship edge (mirrored to both users)
  *
- * Friend stats are read live from users/{uid} + streaks/{uid}. Profile totals
- * are legacy and approximate now that own stats come from locked history.
+ * Friend stats are read live from users/{uid} + streaks/{uid}. Wins come from
+ * the streak record: the rules stop clients writing totals on the profile, and a
+ * friend's history is private.
  */
 
 import {
@@ -24,6 +25,8 @@ import {
 import { db } from './firebase';
 import { Friend, FriendSummary, StreakRecord, UserProfile } from '../types';
 import { todayStr } from '../utils/date';
+import { sanitizeFriendCode } from '../utils/sanitize';
+import { getCurrentStreak } from './streakService';
 import { assertWritable } from './publicDemo';
 
 // ─── Friend code ──────────────────────────────────────────────────────────
@@ -45,7 +48,7 @@ export const getOrCreateFriendCode = async (uid: string): Promise<string> => {
   assertWritable('getOrCreateFriendCode');
   const userRef = doc(db, 'users', uid);
   const snap = await getDoc(userRef);
-  const existing = snap.exists() ? (snap.data() as any).friendCode : undefined;
+  const existing = snap.exists() ? (snap.data() as UserProfile).friendCode : undefined;
   if (existing) return existing;
 
   // Use a Firestore transaction with the code as document ID for atomic uniqueness
@@ -82,7 +85,7 @@ export const addFriendByCode = async (
   rawCode: string,
 ): Promise<Friend> => {
   assertWritable('addFriendByCode');
-  const code = rawCode.trim().toUpperCase();
+  const code = sanitizeFriendCode(rawCode);
   if (code.length !== CODE_LENGTH) {
     throw new FriendError('That code doesn’t look right — codes are 6 characters.');
   }
@@ -144,20 +147,23 @@ export const getFriends = async (uid: string): Promise<Friend[]> => {
 
 /** Assemble a friend's live stats from their profile + streak docs. */
 export const getFriendSummary = async (friend: Friend): Promise<FriendSummary> => {
+  // A profile that still carries a legacy private field is unreadable to friends.
+  // Fall back to what the friendship stored so one such friend does not take the
+  // whole list down.
   const [profileSnap, streakSnap] = await Promise.all([
-    getDoc(doc(db, 'users', friend.uid)),
-    getDoc(doc(db, 'streaks', friend.uid)),
+    getDoc(doc(db, 'users', friend.uid)).catch(() => null),
+    getDoc(doc(db, 'streaks', friend.uid)).catch(() => null),
   ]);
 
-  const profile = profileSnap.exists() ? (profileSnap.data() as UserProfile) : null;
-  const streak = streakSnap.exists() ? (streakSnap.data() as StreakRecord) : null;
+  const profile = profileSnap?.exists() ? (profileSnap.data() as UserProfile) : null;
+  const streak = streakSnap?.exists() ? (streakSnap.data() as StreakRecord) : null;
 
   return {
     uid: friend.uid,
     displayName: profile?.displayName ?? friend.displayName,
-    currentStreak: streak?.current ?? 0,
+    currentStreak: getCurrentStreak(streak, todayStr()),
     longestStreak: streak?.longest ?? 0,
-    totalCompleted: profile?.totalCompleted ?? 0,
+    totalCompleted: streak?.totalDays ?? 0,
     totalPoints: profile?.totalPoints ?? 0,
     completedToday: streak?.lastCompletedDate === todayStr(),
   };

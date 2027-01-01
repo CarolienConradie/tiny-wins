@@ -302,6 +302,23 @@ describe('history integrity and AI support collections', () => {
     await expectDenied(() => attacker.doc(`challengeHistory/${VICTIM}_2026-11-20`).delete());
   });
 
+  it('lets only the owner query history, and only their own', async () => {
+    await seed((db) => db.doc(`challengeHistory/${VICTIM}_2026-11-20`).set(validEvent));
+    const victim = env.authenticatedContext(VICTIM).firestore() as firebase.firestore.Firestore;
+    const attacker = env.authenticatedContext(ATTACKER).firestore() as firebase.firestore.Firestore;
+    for (const name of ['challengeHistory', 'dailyChallenges']) {
+      const ofVictim = (db: firebase.firestore.Firestore) =>
+        db.collection(name).where('uid', '==', VICTIM).get();
+      await expectAllowed(() => ofVictim(victim));
+      await expectDenied(() => victim.collection(name).get());
+      await expectDenied(() => attacker.doc(`${name}/${VICTIM}_2026-11-21`).get());
+    }
+    await expectDenied(() =>
+      attacker.collection('challengeHistory').where('uid', '==', VICTIM).get(),
+    );
+    await expectDenied(() => attacker.collection(`users/${VICTIM}/friends`).get());
+  });
+
   it('lets the owner write coach conversations but no client can write rate-limit counters', async () => {
     const victim = env.authenticatedContext(VICTIM).firestore() as firebase.firestore.Firestore;
     await expectAllowed(() =>

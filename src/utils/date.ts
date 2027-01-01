@@ -17,6 +17,12 @@ export const offsetDateKey = (dateStr: string, days: number): string => {
 export const previousDateKeys = (dateStr: string, count: number): string[] =>
   Array.from({ length: count }, (_, index) => offsetDateKey(dateStr, index - count));
 
+/** Date key of the Monday that starts the week holding `dateStr`. */
+export const weekStartKey = (dateStr: string): string => {
+  const weekday = new Date(dateStr + 'T00:00:00').getDay();
+  return offsetDateKey(dateStr, -((weekday + 6) % 7));
+};
+
 export const getWeekDates = (): string[] => {
   const dates: string[] = [];
   for (let i = 6; i >= 0; i--) {

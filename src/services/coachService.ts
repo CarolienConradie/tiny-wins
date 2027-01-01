@@ -13,12 +13,6 @@ export const saveCoachMessage = async (uid: string, message: CoachMessage): Prom
   await setDoc(ref, message);
 };
 
-export const saveCoachMessages = async (uid: string, messages: CoachMessage[]): Promise<void> => {
-  assertWritable('saveCoachMessages');
-  if (isDemoUid(uid) || !isFirebaseConfigured()) return;
-  await Promise.all(messages.map((m) => saveCoachMessage(uid, m)));
-};
-
 export const loadCoachConversation = async (uid: string): Promise<CoachMessage[]> => {
   if (isDemoUid(uid) || !isFirebaseConfigured()) return [];
   const q = query(collection(db, collectionPath(uid)), orderBy('createdAt', 'asc'));

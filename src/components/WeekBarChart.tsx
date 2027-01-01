@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
 import { Colors, CategoryColors } from '../constants/colors';
 import { CompletedChallenge } from '../types';
-import { CHALLENGES } from '../constants/challenges';
+import { getChallengeById } from '../constants/challenges';
 import { getWeekDates, getDayLabel, todayStr } from '../utils/date';
 
 interface WeekBarChartProps {
@@ -98,9 +98,7 @@ export const WeekBarChart: React.FC<WeekBarChartProps> = React.memo(
 
     const days: DayData[] = weekDates.map((date) => {
       const completion = completionMap.get(date);
-      const challenge = completion
-        ? CHALLENGES.find((c) => c.id === completion.challengeId)
-        : undefined;
+      const challenge = completion ? getChallengeById(completion.challengeId) : undefined;
 
       const points = completion
         ? (completion.pointsEarned ?? 0) + (completion.bonusPoints ?? 0)

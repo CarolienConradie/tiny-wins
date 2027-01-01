@@ -18,7 +18,7 @@ test('public demo auto-enters, stays read-only, and makes no external requests',
   ).toBeVisible();
   await expect(page.getByText('Welcome to TinyWins')).toHaveCount(0);
   await expect(page.getByLabel('12 day streak').last()).toBeVisible();
-  await expect(page.getByText('460')).toBeVisible();
+  await expect(page.getByText('755')).toBeVisible();
 
   await page.getByRole('button', { name: 'Start challenge →' }).click();
   await expect(page.getByRole('heading', { name: "Today's challenge" }).last()).toBeVisible();

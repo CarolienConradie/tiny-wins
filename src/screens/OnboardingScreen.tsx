@@ -1,13 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Animated,
-  TouchableOpacity,
-  Alert,
-} from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Animated, TouchableOpacity } from 'react-native';
 import { USE_NATIVE_DRIVER } from '../utils/platform';
 import { Colors } from '../constants/colors';
 import { Category } from '../types';
@@ -16,6 +8,7 @@ import { Button } from '../components/Button';
 import { updateUserPreferences } from '../services/authService';
 import { scheduleDailyReminder, getNotificationPermission } from '../services/notificationService';
 import { useAuthStore } from '../store/authStore';
+import { confirm } from '../utils/dialog';
 
 const CATEGORIES: { value: Category; description: string }[] = [
   { value: 'health', description: 'Moving, hydrating, resting well' },
@@ -161,7 +154,7 @@ const WelcomeStep: React.FC = () => (
       <Bullet
         emoji="🔥"
         title="Streaks that reward showing up"
-        body={`Every day counts. Miss a day and there's a grace window.`}
+        body={`Every day counts, and each streak forgives one missed day.`}
       />
       <Bullet
         emoji="🌿"
@@ -223,15 +216,13 @@ const ReminderStep: React.FC<ReminderStepProps> = ({ selected, onSelect }) => {
     // straight through. See ProfileScreen for the identical toggle flow.
     const perm = await getNotificationPermission();
     if (perm === 'undetermined') {
-      Alert.alert(
-        'One gentle nudge a day',
-        `A single notification at your chosen time — no marketing, no streak-shaming. You can turn it off any time.`,
-        [
-          { text: 'Not now', style: 'cancel' },
-          { text: 'Enable', onPress: () => onSelect(hour) },
-        ],
-      );
-      return;
+      const ok = await confirm({
+        title: 'One gentle nudge a day',
+        message: `A single notification at your chosen time — no marketing, no streak-shaming. You can turn it off any time.`,
+        confirmLabel: 'Enable',
+        cancelLabel: 'Not now',
+      });
+      if (!ok) return;
     }
     onSelect(hour);
   };

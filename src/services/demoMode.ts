@@ -67,7 +67,7 @@ const pickChallenge = (dayOffset: number): (typeof CHALLENGES)[number] => {
  *  - Day 13: gap (grace day burned)
  *  - Days 14–18: another 5-day run
  *  - Sparse background through day 54
- * Total 30 completions and 460 XP — enough to unlock insights, personalization,
+ * Total 30 completions and 460 XP from wins (755 with badges) — enough to unlock insights, personalization,
  * and make Progress screen feel alive.
  */
 const buildDemoCompletions = (): CompletedChallenge[] => {
@@ -139,13 +139,8 @@ export const signInAsDemo = (): void => {
       updatedAt: new Date().toISOString(),
     };
 
-    const weekCutoff = daysAgo(7);
-    const week = completions.filter((c) => c.date >= weekCutoff);
-
     store.setAllCompletions(completions);
-    store.setWeekCompletions(week);
     store.setStreak(streak);
-    store.setTodayCompletion(null);
     const todaysPick =
       CHALLENGES.find((c) => c.category === 'mindfulness' && c.difficulty === 'easy') ??
       CHALLENGES[0];

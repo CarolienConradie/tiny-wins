@@ -14,7 +14,7 @@
 
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from './firebase';
-import { CHALLENGES } from '../constants/challenges';
+import { CHALLENGES, getChallengeById } from '../constants/challenges';
 import { isDemoUid, isFirebaseConfigured } from './demoMode';
 import { assertWritable } from './publicDemo';
 import {
@@ -146,7 +146,7 @@ export const getOrAssignDailyChallenge = async (
     const snap = await getDoc(ref);
     if (snap.exists()) {
       const data = snap.data() as DailyChallenge;
-      const challenge = CHALLENGES.find((c) => c.id === data.challengeId);
+      const challenge = getChallengeById(data.challengeId);
       if (challenge) return challenge;
     }
   }
@@ -226,22 +226,4 @@ export const previewTomorrowChallenge = (
   const pool = buildPool(recentIds, preferredCategories, personalization, chapterFocus);
   const seed = strSeed(uid + tomorrowDate);
   return pool[seed % pool.length];
-};
-
-/**
- * Marks the daily challenge document as completed (lightweight flag).
- * The canonical completion record lives in challengeHistory.
- */
-export const markDailyChallengeCompleted = async (
-  uid: string,
-  date: string,
-  completedAt: string,
-): Promise<void> => {
-  assertWritable('markDailyChallengeCompleted');
-  if (isDemoUid(uid) || !isFirebaseConfigured()) return;
-  await setDoc(
-    doc(db, 'dailyChallenges', dateKey(uid, date)),
-    { completed: true, completedAt },
-    { merge: true },
-  );
 };

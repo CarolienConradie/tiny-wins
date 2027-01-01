@@ -3,12 +3,14 @@ import {
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
   updateProfile,
+  deleteUser,
   onAuthStateChanged,
   User,
 } from 'firebase/auth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { UserProfile, Category } from '../types';
+import { deleteAllUserData } from './dataExportService';
 import { savePreferences } from './preferencesService';
 import {
   isFirebaseConfigured,
@@ -91,6 +93,29 @@ export const signOut = async (): Promise<void> => {
     return;
   }
   await firebaseSignOut(auth);
+};
+
+/** Firebase only deletes an account that signed in within about five minutes. */
+const RECENT_SIGN_IN_MS = 4 * 60 * 1000;
+
+export class RecentSignInRequiredError extends Error {}
+
+/**
+ * Deletes the user's data and then the account itself. Checks the sign-in age
+ * first, because finding out afterwards would leave an account with no data.
+ */
+export const deleteAccount = async (uid: string): Promise<void> => {
+  assertWritable('deleteAccount');
+  if (uid !== DEMO_UID && isFirebaseConfigured()) {
+    const account = auth.currentUser;
+    const signedInAt = Date.parse(account?.metadata.lastSignInTime ?? '');
+    if (!account || !(Date.now() - signedInAt < RECENT_SIGN_IN_MS)) {
+      throw new RecentSignInRequiredError('Sign in again before deleting the account.');
+    }
+    await deleteAllUserData(uid);
+    await deleteUser(account);
+  }
+  useAppStore.getState().signOut();
 };
 
 export const getUserProfile = async (uid: string): Promise<UserProfile | null> => {

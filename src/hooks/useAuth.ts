@@ -26,7 +26,7 @@ export const shouldSkipFirebaseAuthListener = (persistedUid: string | undefined)
   !isFirebaseConfigured() || isDemoUid(persistedUid);
 
 export const useAuthListener = () => {
-  const { setUser, setProfile, setLoading } = useAuthStore();
+  const { setUser, setProfile, setLoading, signOut } = useAuthStore();
   // The skip decision above reads the persisted uid, so it is only meaningful
   // once the store has actually rehydrated. On web that is free — localStorage
   // is synchronous, so the uid is already there on first render. On native the
@@ -53,8 +53,9 @@ export const useAuthListener = () => {
       // true strands the app on the spinner with no way back.
       try {
         if (!firebaseUser) {
-          setUser(null);
-          setProfile(null);
+          // Clears the whole session, so the next account on this device does
+          // not inherit this one's history, chapter or coach chat.
+          signOut();
           identifyUser(null);
           return;
         }
@@ -95,5 +96,5 @@ export const useAuthListener = () => {
     });
 
     return () => unsubscribe();
-  }, [hasHydrated, uid, setUser, setProfile, setLoading]);
+  }, [hasHydrated, uid, setUser, setProfile, setLoading, signOut]);
 };

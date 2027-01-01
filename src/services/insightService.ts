@@ -14,24 +14,11 @@ import {
   StreakRecord,
   TimeOfDay,
 } from '../types';
-import { CHALLENGES } from '../constants/challenges';
-import { toDateKey } from '../utils/date';
-
-const ALL_CATEGORIES: Category[] = [
-  'health',
-  'social',
-  'mindfulness',
-  'productivity',
-  'environment',
-];
-
-const CATEGORY_LABELS: Record<Category, string> = {
-  health: 'health',
-  social: 'social',
-  mindfulness: 'mindfulness',
-  productivity: 'productivity',
-  environment: 'environment',
-};
+import { ALL_CATEGORIES, categoryRecord } from '../constants/categories';
+import { getChallengeById } from '../constants/challenges';
+import { offsetDateKey, toDateKey } from '../utils/date';
+import { classifyTimeOfDay } from './personalizationService';
+import { getCurrentStreak, getGraceDayStatus } from './streakService';
 
 const TIME_LABELS: Record<TimeOfDay, string> = {
   morning: 'mornings',
@@ -44,22 +31,19 @@ const TIME_LABELS: Record<TimeOfDay, string> = {
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
 const categoryCounts = (completions: CompletedChallenge[]): Record<Category, number> => {
-  const counts = Object.fromEntries(ALL_CATEGORIES.map((c) => [c, 0])) as Record<Category, number>;
+  const counts = categoryRecord(0);
   for (const c of completions) {
-    const ch = CHALLENGES.find((x) => x.id === c.challengeId);
+    const ch = getChallengeById(c.challengeId);
     if (ch) counts[ch.category]++;
   }
   return counts;
 };
 
-const dateNDaysAgo = (days: number, now: Date): string => {
-  const cutoff = new Date(now);
-  cutoff.setDate(cutoff.getDate() - days);
-  return toDateKey(cutoff);
-};
+/** First day of a window of `days` calendar days that ends on `now`. */
+const windowStart = (days: number, now: Date): string => offsetDateKey(toDateKey(now), 1 - days);
 
 const recentCompletions = (completions: CompletedChallenge[], days: number, now: Date) => {
-  const cutoffStr = dateNDaysAgo(days, now);
+  const cutoffStr = windowStart(days, now);
   return completions.filter((c) => c.date >= cutoffStr);
 };
 
@@ -68,20 +52,12 @@ const countInWindow = (
   days: number,
   now: Date,
 ): { recent: number; prior: number } => {
-  const cutoff = dateNDaysAgo(days, now);
-  const priorCutoff = dateNDaysAgo(days * 2, now);
+  const cutoff = windowStart(days, now);
+  const priorCutoff = windowStart(days * 2, now);
   return {
     recent: completions.filter((c) => c.date >= cutoff).length,
     prior: completions.filter((c) => c.date >= priorCutoff && c.date < cutoff).length,
   };
-};
-
-const classifyTimeOfDay = (hour: number): TimeOfDay => {
-  if (hour >= 5 && hour < 11) return 'morning';
-  if (hour >= 11 && hour < 13) return 'midday';
-  if (hour >= 13 && hour < 17) return 'afternoon';
-  if (hour >= 17 && hour < 21) return 'evening';
-  return 'night';
 };
 
 const timeOfDayCounts = (completions: CompletedChallenge[]): Record<TimeOfDay, number> => {
@@ -106,7 +82,7 @@ const averageRecentDuration = (
   const recent = recentCompletions(completions, days, now);
   if (recent.length === 0) return 0;
   const minutes = recent.reduce((sum, c) => {
-    const challenge = CHALLENGES.find((x) => x.id === c.challengeId);
+    const challenge = getChallengeById(c.challengeId);
     return sum + (challenge?.durationMinutes ?? 10);
   }, 0);
   return minutes / recent.length;
@@ -176,7 +152,7 @@ const buildPersonalizationInsights = (
     const target = profile.unexploredCategories[0];
     insights.push({
       id: 'explore_new',
-      text: `You haven't tried a ${CATEGORY_LABELS[target]} challenge yet. A fresh category can reinvigorate your routine.`,
+      text: `You haven't tried a ${target} challenge yet. A fresh category can reinvigorate your routine.`,
       evidence: `${profile.categoryCompletions[target] ?? 0} ${target} wins logged`,
       category: target,
       icon: '🔍',
@@ -196,6 +172,8 @@ export const generateInsights = (
 ): InsightMessage[] => {
   const insights: InsightMessage[] = [];
   const total = completions.length;
+  const today = toDateKey(now);
+  const currentStreak = getCurrentStreak(streak, today);
 
   if (total === 0) {
     return [
@@ -222,8 +200,8 @@ export const generateInsights = (
   if (topCat[1] > 0 && !insights.some((i) => i.id === 'short_tasks')) {
     insights.push({
       id: 'strength',
-      text: `You're strongest in ${CATEGORY_LABELS[topCat[0]]} — ${topCat[1]} ${topCat[1] === 1 ? 'win' : 'wins'} and counting. Keep that energy going.`,
-      evidence: `${topCat[1]} of ${total} wins in ${CATEGORY_LABELS[topCat[0]]}`,
+      text: `You're strongest in ${topCat[0]} — ${topCat[1]} ${topCat[1] === 1 ? 'win' : 'wins'} and counting. Keep that energy going.`,
+      evidence: `${topCat[1]} of ${total} wins in ${topCat[0]}`,
       category: topCat[0],
       icon: '💪',
     });
@@ -231,7 +209,7 @@ export const generateInsights = (
 
   const growingCat = recentSorted.find(([cat]) => cat !== topCat[0] && recentCounts[cat] > 0);
   if (growingCat) {
-    const name = CATEGORY_LABELS[growingCat[0]];
+    const name = growingCat[0];
     insights.push({
       id: 'growth',
       text: `${name.charAt(0).toUpperCase() + name.slice(1)} challenges have been boosting your consistency lately. That's worth noticing.`,
@@ -254,7 +232,7 @@ export const generateInsights = (
     if (unusedCat) {
       insights.push({
         id: 'explore',
-        text: `A ${CATEGORY_LABELS[unusedCat[0]]} challenge might bring a fresh perspective to your day.`,
+        text: `A ${unusedCat[0]} challenge might bring a fresh perspective to your day.`,
         evidence: `${unusedCat[1]} ${unusedCat[0]} wins logged`,
         category: unusedCat[0],
         icon: '🔍',
@@ -262,27 +240,27 @@ export const generateInsights = (
     }
   }
 
-  if ((streak?.current ?? 0) >= 7) {
+  if (currentStreak >= 7) {
     insights.push({
       id: 'momentum',
-      text: `${streak?.current ?? 0} days in a row — you've turned intention into routine. That's the real win.`,
-      evidence: `${streak?.current ?? 0}-day current streak`,
+      text: `${currentStreak} days in a row — you've turned intention into routine. That's the real win.`,
+      evidence: `${currentStreak}-day current streak`,
       icon: '🔥',
     });
-  } else if ((streak?.current ?? 0) >= 3) {
+  } else if (currentStreak >= 3) {
     insights.push({
       id: 'building',
-      text: `A ${streak?.current ?? 0}-day streak is no accident. You're building something real.`,
-      evidence: `${streak?.current ?? 0}-day current streak`,
+      text: `A ${currentStreak}-day streak is no accident. You're building something real.`,
+      evidence: `${currentStreak}-day current streak`,
       icon: '🌿',
     });
   }
 
-  if (streak?.graceDayActive) {
+  if (streak && currentStreak > 0 && getGraceDayStatus(streak, today) === 'at_risk') {
     insights.push({
       id: 'grace',
       text: 'Your streak is at risk — one more missed day and it resets. Today is a good day to show up.',
-      evidence: `Grace day active after ${streak.lastCompletedDate}`,
+      evidence: `Last win logged on ${streak.lastCompletedDate}`,
       icon: '⚠️',
     });
   }

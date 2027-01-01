@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { shallow } from 'zustand/shallow';
 import { assertWritable, getAppStorage } from '../services/publicDemo';
+import { todayStr } from '../utils/date';
 import {
   Challenge,
   CompletedChallenge,
@@ -18,6 +19,7 @@ import {
 interface AuthSlice {
   user: { uid: string; email: string | null; displayName: string | null } | null;
   profile: UserProfile | null;
+  /** Auth is resolving. The root navigator unmounts every screen while true. */
   isLoading: boolean;
   isAuthenticated: boolean;
   hasCompletedOnboarding: boolean;
@@ -33,9 +35,12 @@ interface AuthSlice {
 // ─── Challenge Slice ───────────────────────────────────────────────────────
 
 interface ChallengeSlice {
+  /** Today's data is being fetched. Separate from `isLoading`, which would unmount the screen doing the fetching. */
+  isLoadingDay: boolean;
   todayChallenge: Challenge | null;
-  todayCompletion: CompletedChallenge | null;
-  weekCompletions: CompletedChallenge[];
+  /** Day `todayChallenge` was picked for; it is out of date on any other day. */
+  todayChallengeDate: string | null;
+  /** Full history. Today's and this week's completions are read from it. */
   allCompletions: CompletedChallenge[];
   streak: StreakRecord | null;
   lastPointsAward: PointsAward | null;
@@ -45,12 +50,15 @@ interface ChallengeSlice {
   weeklyNarrative: string | null;
   weeklyNarrativeDate: string | null;
 
-  setTodayChallenge: (challenge: Challenge | null) => void;
-  setTodayCompletion: (completion: CompletedChallenge | null) => void;
-  setWeekCompletions: (completions: CompletedChallenge[]) => void;
+  setLoadingDay: (loading: boolean) => void;
+  setTodayChallenge: (challenge: Challenge | null, date?: string) => void;
   setAllCompletions: (completions: CompletedChallenge[]) => void;
   setStreak: (streak: StreakRecord | null) => void;
-  markCompleted: (completion: CompletedChallenge, award: PointsAward) => void;
+  markCompleted: (result: {
+    completion: CompletedChallenge;
+    award: PointsAward;
+    streak: StreakRecord;
+  }) => void;
   markSwapUsed: (date: string) => void;
   setAiCoachingMessage: (message: string, date: string) => void;
   setWeeklyNarrative: (narrative: string, date: string) => void;
@@ -101,9 +109,9 @@ const initialAuth: AuthSlice = {
 };
 
 const initialChallenge: ChallengeSlice = {
+  isLoadingDay: false,
   todayChallenge: null,
-  todayCompletion: null,
-  weekCompletions: [],
+  todayChallengeDate: null,
   allCompletions: [],
   streak: null,
   lastPointsAward: null,
@@ -112,9 +120,8 @@ const initialChallenge: ChallengeSlice = {
   aiCoachingDate: null,
   weeklyNarrative: null,
   weeklyNarrativeDate: null,
+  setLoadingDay: () => {},
   setTodayChallenge: () => {},
-  setTodayCompletion: () => {},
-  setWeekCompletions: () => {},
   setAllCompletions: () => {},
   setStreak: () => {},
   markCompleted: () => {},
@@ -179,9 +186,9 @@ export const useAppStore = create<AppStore>()(
           profile: null,
           isAuthenticated: false,
           hasCompletedOnboarding: false,
+          isLoadingDay: false,
           todayChallenge: null,
-          todayCompletion: null,
-          weekCompletions: [],
+          todayChallengeDate: null,
           allCompletions: [],
           streak: null,
           lastPointsAward: null,
@@ -201,17 +208,10 @@ export const useAppStore = create<AppStore>()(
       },
 
       // Challenge actions
-      setTodayChallenge: (todayChallenge) => {
+      setLoadingDay: (isLoadingDay) => set({ isLoadingDay }),
+      setTodayChallenge: (todayChallenge, date = todayStr()) => {
         assertWritable('setTodayChallenge');
-        set({ todayChallenge });
-      },
-      setTodayCompletion: (todayCompletion) => {
-        assertWritable('setTodayCompletion');
-        set({ todayCompletion });
-      },
-      setWeekCompletions: (weekCompletions) => {
-        assertWritable('setWeekCompletions');
-        set({ weekCompletions });
+        set({ todayChallenge, todayChallengeDate: date });
       },
       setAllCompletions: (allCompletions) => {
         assertWritable('setAllCompletions');
@@ -221,26 +221,11 @@ export const useAppStore = create<AppStore>()(
         assertWritable('setStreak');
         set({ streak });
       },
-      markCompleted: (completion, award) => {
+      markCompleted: ({ completion, award, streak }) => {
         assertWritable('markCompleted');
         set((state) => ({
-          todayCompletion: completion,
           lastPointsAward: award,
-          streak: state.streak
-            ? {
-                ...state.streak,
-                current: award.newStreak,
-                longest: Math.max(state.streak.longest, award.newStreak),
-                lastCompletedDate: completion.date,
-                totalDays:
-                  state.streak.totalDays +
-                  (state.streak.lastCompletedDate === completion.date ? 0 : 1),
-              }
-            : null,
-          weekCompletions: [
-            completion,
-            ...state.weekCompletions.filter((c) => c.date !== completion.date),
-          ],
+          streak,
           allCompletions: [
             completion,
             ...state.allCompletions.filter((c) => c.date !== completion.date),
@@ -276,6 +261,7 @@ export const useAppStore = create<AppStore>()(
       completeChapter: (chapterId) => {
         assertWritable('completeChapter');
         set((s) => ({
+          activeChapter: s.activeChapter?.chapterId === chapterId ? null : s.activeChapter,
           completedChapterIds: s.completedChapterIds.includes(chapterId)
             ? s.completedChapterIds
             : [...s.completedChapterIds, chapterId],
@@ -301,8 +287,7 @@ export const useAppStore = create<AppStore>()(
         isAuthenticated: state.isAuthenticated,
         hasCompletedOnboarding: state.hasCompletedOnboarding,
         todayChallenge: state.todayChallenge,
-        todayCompletion: state.todayCompletion,
-        weekCompletions: state.weekCompletions,
+        todayChallengeDate: state.todayChallengeDate,
         allCompletions: state.allCompletions,
         streak: state.streak,
         lastPointsAward: state.lastPointsAward,

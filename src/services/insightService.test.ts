@@ -19,6 +19,9 @@ const streak = (current: number, longest?: number): StreakRecord => ({
   updatedAt: '2026-07-13T12:00:00.000Z',
 });
 
+/** Noon on the day of the streak's last win. */
+const NOW = new Date('2026-07-13T12:00:00.000Z');
+
 describe('generateInsights', () => {
   it('returns empty state insight for no completions', () => {
     const insights = generateInsights([], null);
@@ -38,7 +41,7 @@ describe('generateInsights', () => {
     const completions = Array.from({ length: 7 }, (_, i) =>
       makeCompletion('h1', `2026-07-${7 + i}`),
     );
-    const insights = generateInsights(completions, streak(7));
+    const insights = generateInsights(completions, streak(7), null, NOW);
     expect(insights.some((i) => i.id === 'momentum')).toBe(true);
   });
 
@@ -46,23 +49,37 @@ describe('generateInsights', () => {
     const completions = Array.from({ length: 3 }, (_, i) =>
       makeCompletion('h1', `2026-07-${11 + i}`),
     );
-    const insights = generateInsights(completions, streak(3));
+    const insights = generateInsights(completions, streak(3), null, NOW);
     expect(insights.some((i) => i.id === 'building')).toBe(true);
   });
 
   it('includes grace day warning when streak is at risk', () => {
-    const s = { ...streak(2), graceDayActive: true };
-    const insights = generateInsights([makeCompletion('h1', '2026-07-10')], s);
+    const twoDaysOn = new Date('2026-07-15T12:00:00.000Z');
+    const insights = generateInsights(
+      [makeCompletion('h1', '2026-07-13')],
+      streak(2),
+      null,
+      twoDaysOn,
+    );
     expect(insights.some((i) => i.id === 'grace')).toBe(true);
   });
 
+  it('does not praise a streak that has lapsed', () => {
+    const insights = generateInsights(
+      [makeCompletion('h1', '2026-07-13')],
+      streak(12),
+      null,
+      new Date('2026-07-25T12:00:00.000Z'),
+    );
+    expect(insights.some((i) => ['momentum', 'building', 'grace'].includes(i.id))).toBe(false);
+  });
+
   it('returns all qualifying insights without truncation', () => {
-    const s = { ...streak(30, 30), graceDayActive: true };
     const completions = Array.from({ length: 50 }, (_, i) => {
       const day = 1 + Math.floor(i / 5);
       return makeCompletion(`h${(i % 5) + 1}`, `2026-06-${String(day).padStart(2, '0')}`);
     });
-    const insights = generateInsights(completions, s);
+    const insights = generateInsights(completions, streak(30, 30), null, NOW);
     expect(insights.length).toBeGreaterThan(3);
   });
 
@@ -114,9 +131,9 @@ describe('generateInsights', () => {
     );
     const insights = generateInsights(
       completions,
-      { ...streak(7), graceDayActive: true },
+      streak(7),
       null,
-      new Date('2026-07-20T12:00:00.000Z'),
+      new Date('2026-07-15T12:00:00.000Z'),
     );
 
     expect(insights.length).toBeGreaterThan(3);

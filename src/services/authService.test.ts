@@ -1,4 +1,14 @@
-import { signUp, signIn, signOut, getUserProfile } from './authService';
+import {
+  deleteAccount,
+  getUserProfile,
+  RecentSignInRequiredError,
+  signIn,
+  signOut,
+  signUp,
+} from './authService';
+import { deleteAllUserData } from './dataExportService';
+import { auth } from './firebase';
+import { useAppStore } from '../store/useAppStore';
 import {
   isFirebaseConfigured,
   isDemoCredentials,
@@ -22,6 +32,10 @@ jest.mock('./demoMode', () => ({
 jest.mock('./firebase', () => ({
   auth: {},
   db: {},
+}));
+
+jest.mock('./dataExportService', () => ({
+  deleteAllUserData: jest.fn(() => Promise.resolve()),
 }));
 
 jest.mock('./preferencesService', () => ({
@@ -62,6 +76,7 @@ const mockCreateUser = jest.fn();
 const mockSignIn = jest.fn();
 const mockFirebaseSignOut = jest.fn();
 const mockUpdateProfile = jest.fn();
+const mockDeleteUser = jest.fn();
 const mockSetDoc = jest.fn();
 const mockGetDoc = jest.fn();
 
@@ -70,6 +85,7 @@ jest.mock('firebase/auth', () => ({
   signInWithEmailAndPassword: (...args: any[]) => mockSignIn(...args),
   signOut: (...args: any[]) => mockFirebaseSignOut(...args),
   updateProfile: (...args: any[]) => mockUpdateProfile(...args),
+  deleteUser: (...args: any[]) => mockDeleteUser(...args),
   onAuthStateChanged: jest.fn(),
 }));
 
@@ -229,5 +245,48 @@ describe('getUserProfile', () => {
     const profile = await getUserProfile('nonexistent');
 
     expect(profile).toBeNull();
+  });
+});
+
+describe('deleteAccount', () => {
+  const signedInMinutesAgo = (minutes: number) => {
+    const account = {
+      metadata: { lastSignInTime: new Date(Date.now() - minutes * 60_000).toUTCString() },
+    };
+    (auth as any).currentUser = account;
+    return account;
+  };
+  const clearStore = useAppStore.getState().signOut;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (isFirebaseConfigured as jest.Mock).mockReturnValue(true);
+    (deleteAllUserData as jest.Mock).mockResolvedValue(undefined);
+    mockDeleteUser.mockResolvedValue(undefined);
+  });
+
+  it('deletes the data, then the account, then the local session', async () => {
+    const account = signedInMinutesAgo(1);
+    await deleteAccount('real-user');
+
+    const order = [deleteAllUserData as jest.Mock, mockDeleteUser, clearStore as jest.Mock].map(
+      (fn) => fn.mock.invocationCallOrder[0],
+    );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(mockDeleteUser).toHaveBeenCalledWith(account);
+  });
+
+  it('touches nothing when the sign-in is too old for Firebase to allow it', async () => {
+    signedInMinutesAgo(30);
+    await expect(deleteAccount('real-user')).rejects.toBeInstanceOf(RecentSignInRequiredError);
+    expect(deleteAllUserData).not.toHaveBeenCalled();
+    expect(mockDeleteUser).not.toHaveBeenCalled();
+    expect(clearStore).not.toHaveBeenCalled();
+  });
+
+  it('only clears the local session in demo mode', async () => {
+    await deleteAccount(DEMO_UID);
+    expect(deleteAllUserData).not.toHaveBeenCalled();
+    expect(clearStore).toHaveBeenCalled();
   });
 });

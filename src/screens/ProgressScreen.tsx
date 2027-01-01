@@ -3,15 +3,16 @@ import { View, Text, StyleSheet, ScrollView, RefreshControl, Animated } from 're
 import { Colors, CategoryColors, CategoryLightColors } from '../constants/colors';
 import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
-import { getAllCompletions } from '../services/challengeService';
-import { DEMO_UID, isDemoUid } from '../services/demoMode';
-import { getAchievementRecord, getEarnedIds } from '../services/achievementService';
+import { refreshDailyState } from '../services/dailyState';
+import { isDemoUid } from '../services/demoMode';
+import { getAchievementRecord } from '../services/achievementService';
+import { isPublicDemo } from '../services/publicDemo';
 import { getGraceDayStatus } from '../services/streakService';
-import { getXPProgress } from '../services/xpService';
 import { generateInsights } from '../services/insightService';
-import { buildPersonalizationProfile } from '../services/personalizationService';
-import { summarizeCompletions } from '../services/progressService';
-import { CHALLENGES } from '../constants/challenges';
+import { getPersonalization } from '../services/personalizationService';
+import { summarizeProgress, weekOf } from '../services/progressService';
+import { ALL_CATEGORIES, CATEGORY_LABELS, categoryRecord } from '../constants/categories';
+import { getChallengeById } from '../constants/challenges';
 import { ACHIEVEMENTS, ACHIEVEMENT_GROUP_LABELS } from '../constants/achievements';
 import { Category, AchievementRecord, InsightMessage } from '../types';
 import { Card } from '../components/Card';
@@ -21,23 +22,7 @@ import { XPBar } from '../components/XPBar';
 import { WeekBarChart } from '../components/WeekBarChart';
 import { CompletionCalendar } from '../components/CompletionCalendar';
 import { AchievementCard } from '../components/AchievementCard';
-import { formatDate } from '../utils/date';
-
-const ALL_CATEGORIES: Category[] = [
-  'health',
-  'social',
-  'mindfulness',
-  'productivity',
-  'environment',
-];
-
-const CATEGORY_LABELS: Record<Category, string> = {
-  health: 'Health',
-  social: 'Social',
-  mindfulness: 'Mindfulness',
-  productivity: 'Productivity',
-  environment: 'Environment',
-};
+import { formatDate, todayStr, weekStartKey } from '../utils/date';
 
 const GRACE_STATUS_CONFIG = {
   safe: { color: Colors.success, bg: Colors.successLight, label: 'Streak safe', icon: '✅' },
@@ -105,11 +90,8 @@ export const ProgressScreen: React.FC = () => {
   const { user } = useAuthStore();
   const {
     allCompletions,
-    weekCompletions,
     streak,
-    isLoading,
-    setAllCompletions,
-    setLoading,
+    currentStreak,
     weeklyNarrative,
     weeklyNarrativeDate,
     setWeeklyNarrative,
@@ -117,28 +99,20 @@ export const ProgressScreen: React.FC = () => {
 
   const [achievementRecord, setAchievementRecord] = useState<AchievementRecord | null>(null);
 
-  const today = new Date().toISOString().split('T')[0];
+  const [refreshing, setRefreshing] = useState(false);
+
+  const today = todayStr();
+  const weekCompletions = useMemo(() => weekOf(allCompletions, today), [allCompletions, today]);
   const graceDayStatus = getGraceDayStatus(streak, today);
   const graceConfig = GRACE_STATUS_CONFIG[graceDayStatus];
-  const totals = useMemo(() => summarizeCompletions(allCompletions), [allCompletions]);
-  const demoAchievementRecord = useMemo<AchievementRecord | null>(() => {
-    if (!user || !isDemoUid(user.uid) || !streak) return null;
-    const seededAt = '2026-01-01T00:00:00.000Z';
-    const unlocked: Record<string, string> = {};
-    for (const id of getEarnedIds({
-      uid: DEMO_UID,
-      allCompletions,
-      streak,
-      totalPoints: totals.totalPoints,
-    })) {
-      unlocked[id] = seededAt;
-    }
-    return { uid: DEMO_UID, unlocked, updatedAt: seededAt };
-  }, [user, streak, allCompletions, totals.totalPoints]);
-  const visibleAchievementRecord = achievementRecord ?? demoAchievementRecord;
-  const xpProgress = getXPProgress(totals.totalPoints);
+  const totals = useMemo(() => summarizeProgress(allCompletions, streak), [allCompletions, streak]);
+  // The saved record has the unlock dates. A badge it lacks was earned since the last save.
+  const unlockedAt = (id: string): string | undefined =>
+    totals.badges.has(id)
+      ? (achievementRecord?.unlocked[id] ?? streak?.lastCompletedDate ?? today)
+      : achievementRecord?.unlocked[id];
   const personalizationProfile = useMemo(
-    () => (allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null),
+    () => getPersonalization(allCompletions),
     [allCompletions],
   );
   const insights: InsightMessage[] = useMemo(
@@ -147,50 +121,38 @@ export const ProgressScreen: React.FC = () => {
   );
 
   // Category counts across all completions
-  const catCounts: Record<Category, number> = Object.fromEntries(
-    ALL_CATEGORIES.map((c) => [c, 0]),
-  ) as Record<Category, number>;
+  const catCounts = categoryRecord(0);
   for (const c of allCompletions) {
-    const ch = CHALLENGES.find((x) => x.id === c.challengeId);
+    const ch = getChallengeById(c.challengeId);
     if (ch) catCounts[ch.category]++;
   }
   const totalCompleted = totals.totalCompleted;
 
   const load = useCallback(async () => {
     if (!user) return;
-    // Demo user — completions are already in the store; skip refetch that
-    // would clobber them with an empty result from a fake uid.
-    if (isDemoUid(user.uid)) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
+    setRefreshing(true);
     try {
-      const [completions, record] = await Promise.all([
-        getAllCompletions(user.uid).catch(() => []),
-        getAchievementRecord(user.uid).catch(() => null),
-      ]);
-      setAllCompletions(completions);
-      if (record) setAchievementRecord(record);
-    } catch (e) {
-      console.warn('ProgressScreen load error:', e);
+      // The record only exists on the server; a demo session derives its own.
+      const record = isDemoUid(user.uid) ? null : getAchievementRecord(user.uid).catch(() => null);
+      if (!isPublicDemo()) await refreshDailyState(user.uid);
+      const loaded = await record;
+      if (loaded) setAchievementRecord(loaded);
     } finally {
-      setLoading(false);
+      setRefreshing(false);
     }
   }, [user]);
 
-  // Generate weekly narrative once per ISO week
+  // Generate weekly narrative once per week
   useEffect(() => {
     if (weekCompletions.length === 0) return;
-    const d = new Date();
-    const weekKey = `${d.getFullYear()}-W${String(Math.ceil((d.getDate() - d.getDay() + 10) / 7)).padStart(2, '0')}`;
+    const weekKey = weekStartKey(today);
     if (weeklyNarrativeDate === weekKey) return;
     getWeeklyNarrative(weekCompletions, streak)
       .then((narrative) => {
         if (narrative) setWeeklyNarrative(narrative, weekKey);
       })
       .catch(() => {});
-  }, [weekCompletions.length, streak?.current]);
+  }, [weekCompletions.length, streak?.current, today]);
 
   useEffect(() => {
     load();
@@ -227,7 +189,7 @@ export const ProgressScreen: React.FC = () => {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
       refreshControl={
-        <RefreshControl refreshing={isLoading} onRefresh={load} tintColor={Colors.primary} />
+        <RefreshControl refreshing={refreshing} onRefresh={load} tintColor={Colors.primary} />
       }
     >
       {/* ── Hero stats row ─────────────────────────────────────────── */}
@@ -237,7 +199,7 @@ export const ProgressScreen: React.FC = () => {
           <Text style={styles.heroLabel}>wins 🏆</Text>
         </Card>
         <Card style={[styles.heroCard, { backgroundColor: Colors.streakLight, borderWidth: 0 }]}>
-          <Text style={[styles.heroValue, { color: Colors.streak }]}>{streak?.current ?? 0}</Text>
+          <Text style={[styles.heroValue, { color: Colors.streak }]}>{currentStreak}</Text>
           <Text style={[styles.heroLabel, { color: Colors.streak }]}>streak 🔥</Text>
         </Card>
         <Card style={[styles.heroCard, { backgroundColor: Colors.xpLight, borderWidth: 0 }]}>
@@ -284,7 +246,7 @@ export const ProgressScreen: React.FC = () => {
           </Text>
           <View style={styles.streakRow}>
             <View style={styles.streakStat}>
-              <Text style={[styles.streakBig, { color: Colors.streak }]}>{streak.current}</Text>
+              <Text style={[styles.streakBig, { color: Colors.streak }]}>{currentStreak}</Text>
               <Text style={styles.streakStatLabel}>current</Text>
             </View>
             <View style={styles.streakDivider} />
@@ -301,7 +263,9 @@ export const ProgressScreen: React.FC = () => {
           <View style={[styles.graceChip, { backgroundColor: graceConfig.bg }]}>
             <Text style={styles.graceIcon}>{graceConfig.icon}</Text>
             <Text style={[styles.graceLabel, { color: graceConfig.color }]}>
-              {graceConfig.label}
+              {graceDayStatus === 'safe' && streak.graceDayActive
+                ? 'Streak safe · grace day used'
+                : graceConfig.label}
             </Text>
           </View>
         </Card>
@@ -354,26 +318,21 @@ export const ProgressScreen: React.FC = () => {
       )}
 
       {/* ── Achievements ──────────────────────────────────────────── */}
-      {visibleAchievementRecord &&
-        Object.entries(ACHIEVEMENT_GROUP_LABELS).map(([group, label]) => {
-          const groupAchievements = ACHIEVEMENTS.filter((a) => a.group === group);
-          return (
-            <Card key={group} style={styles.section}>
-              <Text style={styles.sectionTitle} accessibilityRole="header">
-                {label}
-              </Text>
-              <View style={styles.achievementList}>
-                {groupAchievements.map((def) => (
-                  <AchievementCard
-                    key={def.id}
-                    def={def}
-                    unlockedAt={visibleAchievementRecord.unlocked[def.id]}
-                  />
-                ))}
-              </View>
-            </Card>
-          );
-        })}
+      {Object.entries(ACHIEVEMENT_GROUP_LABELS).map(([group, label]) => {
+        const groupAchievements = ACHIEVEMENTS.filter((a) => a.group === group);
+        return (
+          <Card key={group} style={styles.section}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              {label}
+            </Text>
+            <View style={styles.achievementList}>
+              {groupAchievements.map((def) => (
+                <AchievementCard key={def.id} def={def} unlockedAt={unlockedAt(def.id)} />
+              ))}
+            </View>
+          </Card>
+        );
+      })}
 
       {/* ── Recent history ─────────────────────────────────────────── */}
       <Card style={styles.section}>
@@ -385,7 +344,7 @@ export const ProgressScreen: React.FC = () => {
         ) : (
           <View style={styles.historyList}>
             {allCompletions.slice(0, 10).map((completion, i) => {
-              const challenge = CHALLENGES.find((c) => c.id === completion.challengeId);
+              const challenge = getChallengeById(completion.challengeId);
               if (!challenge) return null;
               const color = CategoryColors[challenge.category];
               const light = CategoryLightColors[challenge.category];

@@ -22,7 +22,6 @@ const streak = (current: number, longest: number): StreakRecord => ({
 describe('getEarnedIds', () => {
   it('returns first_win for first completion', () => {
     const earned = getEarnedIds({
-      uid: 'test',
       allCompletions: [makeCompletion('h1')],
       streak: streak(1, 1),
       totalPoints: 10,
@@ -32,11 +31,8 @@ describe('getEarnedIds', () => {
   });
 
   it('returns milestone achievements at thresholds', () => {
-    const completions = Array.from({ length: 10 }, (_, i) =>
-      makeCompletion(`h${(i % 5) + 1}`)
-    );
+    const completions = Array.from({ length: 10 }, (_, i) => makeCompletion(`h${(i % 5) + 1}`));
     const earned = getEarnedIds({
-      uid: 'test',
       allCompletions: completions,
       streak: streak(5, 5),
       totalPoints: 100,
@@ -48,7 +44,6 @@ describe('getEarnedIds', () => {
 
   it('returns streak achievements based on longest streak', () => {
     const earned = getEarnedIds({
-      uid: 'test',
       allCompletions: [makeCompletion('h1')],
       streak: streak(1, 14),
       totalPoints: 10,
@@ -62,7 +57,6 @@ describe('getEarnedIds', () => {
   it('returns category achievements at 5 completions per category', () => {
     const completions = Array.from({ length: 5 }, () => makeCompletion('h1'));
     const earned = getEarnedIds({
-      uid: 'test',
       allCompletions: completions,
       streak: streak(1, 1),
       totalPoints: 50,
@@ -73,7 +67,6 @@ describe('getEarnedIds', () => {
 
   it('returns XP achievements at thresholds', () => {
     const earned = getEarnedIds({
-      uid: 'test',
       allCompletions: [makeCompletion('h1')],
       streak: streak(1, 1),
       totalPoints: 500,

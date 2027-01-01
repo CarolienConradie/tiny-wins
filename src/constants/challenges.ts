@@ -1,12 +1,12 @@
 import { Category, Challenge } from '../types';
 
 export const CHALLENGES: Challenge[] = [
-
   // ── Health ────────────────────────────────────────────────────────────────
   {
     id: 'h1',
     title: 'Take a 10-minute walk',
-    description: 'Step outside and let fresh air clear your mind. No destination needed — just move.',
+    description:
+      'Step outside and let fresh air clear your mind. No destination needed — just move.',
     category: 'health',
     emoji: '🚶',
     duration: '10 min',
@@ -30,7 +30,8 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'h3',
     title: 'Stretch for 5 minutes',
-    description: 'Roll your shoulders, stretch your neck, and take a deep breath. Your body will thank you.',
+    description:
+      'Roll your shoulders, stretch your neck, and take a deep breath. Your body will thank you.',
     category: 'health',
     emoji: '🧘',
     duration: '5 min',
@@ -61,7 +62,7 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 5,
     difficulty: 'easy',
     points: 10,
-    tip: "Adding to your meal is easier than replacing — just pile something extra on.",
+    tip: 'Adding to your meal is easier than replacing — just pile something extra on.',
   },
   {
     id: 'h6',
@@ -78,14 +79,15 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'h7',
     title: 'Finish your shower cold',
-    description: 'Turn the water to cold for the last 30 seconds. It sounds awful — and then it feels great.',
+    description:
+      'Turn the water to cold for the last 30 seconds. It sounds awful — and then it feels great.',
     category: 'health',
     emoji: '🚿',
     duration: '30 sec',
     durationMinutes: 1,
     difficulty: 'easy',
     points: 15,
-    tip: "Breathe out slowly as the cold hits. The instinct is to gasp — override it.",
+    tip: 'Breathe out slowly as the cold hits. The instinct is to gasp — override it.',
   },
   {
     id: 'h8',
@@ -121,12 +123,13 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 15,
     difficulty: 'easy',
     points: 10,
-    tip: "Even something small — yoghurt, eggs, fruit — beats nothing and sets the tone.",
+    tip: 'Even something small — yoghurt, eggs, fruit — beats nothing and sets the tone.',
   },
   {
     id: 'h11',
     title: 'Do 20 minutes of exercise',
-    description: "A run, a cycle, bodyweight exercises, whatever suits you. Twenty minutes is enough.",
+    description:
+      'A run, a cycle, bodyweight exercises, whatever suits you. Twenty minutes is enough.',
     category: 'health',
     emoji: '🏃',
     duration: '20 min',
@@ -145,43 +148,46 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 1,
     difficulty: 'easy',
     points: 10,
-    tip: "Add a slice of lemon or cucumber if plain water feels boring.",
+    tip: 'Add a slice of lemon or cucumber if plain water feels boring.',
   },
   {
     id: 'h13',
     title: 'Stand up and move every hour',
-    description: 'Set a timer. Every hour, stand up, walk around, shake out your limbs for 2 minutes.',
+    description:
+      'Set a timer. Every hour, stand up, walk around, shake out your limbs for 2 minutes.',
     category: 'health',
     emoji: '⏰',
     duration: 'All day',
     durationMinutes: 2,
     difficulty: 'easy',
     points: 15,
-    tip: "Sitting for long stretches tightens the hips and fogs the mind. Movement resets both.",
+    tip: 'Sitting for long stretches tightens the hips and fogs the mind. Movement resets both.',
   },
   {
     id: 'h14',
     title: 'Cook a meal from scratch',
-    description: "No packets, no shortcuts. Chop, stir, simmer. The act of cooking is itself calming.",
+    description:
+      'No packets, no shortcuts. Chop, stir, simmer. The act of cooking is itself calming.',
     category: 'health',
     emoji: '👨‍🍳',
     duration: '30 min',
     durationMinutes: 30,
     difficulty: 'medium',
     points: 25,
-    tip: "Put on a podcast or music you love. Cooking becomes a pleasure with the right soundtrack.",
+    tip: 'Put on a podcast or music you love. Cooking becomes a pleasure with the right soundtrack.',
   },
   {
     id: 'h15',
     title: 'Go to bed at your target time',
-    description: 'Decide what time you want to sleep and actually do it. Your future self will thank you.',
+    description:
+      'Decide what time you want to sleep and actually do it. Your future self will thank you.',
     category: 'health',
     emoji: '🛏️',
     duration: 'Tonight',
     durationMinutes: 5,
     difficulty: 'easy',
     points: 15,
-    tip: "Set an alarm 30 minutes before to start winding down — not just a wake-up alarm.",
+    tip: 'Set an alarm 30 minutes before to start winding down — not just a wake-up alarm.',
   },
   {
     id: 'h16',
@@ -198,19 +204,21 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'h17',
     title: 'Reduce sugar today',
-    description: 'Skip the biscuit, the second coffee with sugar, or the afternoon sweet. Just today.',
+    description:
+      'Skip the biscuit, the second coffee with sugar, or the afternoon sweet. Just today.',
     category: 'health',
     emoji: '🍬',
     duration: 'All day',
     durationMinutes: 5,
     difficulty: 'easy',
     points: 15,
-    tip: "When a craving hits, drink a glass of water and wait 5 minutes. Most cravings dissolve.",
+    tip: 'When a craving hits, drink a glass of water and wait 5 minutes. Most cravings dissolve.',
   },
   {
     id: 'h18',
     title: 'Do a full-body stretch',
-    description: '10 minutes of slow, intentional stretching. Hips, back, shoulders, neck. All of it.',
+    description:
+      '10 minutes of slow, intentional stretching. Hips, back, shoulders, neck. All of it.',
     category: 'health',
     emoji: '🤸',
     duration: '10 min',
@@ -241,7 +249,7 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 10,
     difficulty: 'easy',
     points: 10,
-    tip: "Morning light is best for regulating sleep. Even on a cloudy day, it still helps.",
+    tip: 'Morning light is best for regulating sleep. Even on a cloudy day, it still helps.',
   },
 
   // ── Social ────────────────────────────────────────────────────────────────
@@ -255,7 +263,7 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 2,
     difficulty: 'easy',
     points: 10,
-    tip: "It doesn't need to be long. \"Thinking of you\" is enough.",
+    tip: 'It doesn\'t need to be long. "Thinking of you" is enough.',
   },
   {
     id: 's2',
@@ -267,7 +275,7 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 10,
     difficulty: 'medium',
     points: 20,
-    tip: "Walk outside while you call — it makes the conversation feel lighter.",
+    tip: 'Walk outside while you call — it makes the conversation feel lighter.',
   },
   {
     id: 's3',
@@ -303,48 +311,51 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 3,
     difficulty: 'easy',
     points: 15,
-    tip: "\"Hey, I was thinking of you\" is one of the kindest things you can say.",
+    tip: '"Hey, I was thinking of you" is one of the kindest things you can say.',
   },
   {
     id: 's6',
     title: 'Have a phone-free conversation',
-    description: 'Talk to someone — a friend, partner, colleague — with your phone face-down and out of reach.',
+    description:
+      'Talk to someone — a friend, partner, colleague — with your phone face-down and out of reach.',
     category: 'social',
     emoji: '🗣️',
     duration: '15 min',
     durationMinutes: 15,
     difficulty: 'medium',
     points: 20,
-    tip: "Make eye contact. Nod. Ask a follow-up question. Full presence is a rare gift.",
+    tip: 'Make eye contact. Nod. Ask a follow-up question. Full presence is a rare gift.',
   },
   {
     id: 's7',
     title: 'Leave a kind review',
-    description: 'Write a genuine review for a local business, a book, or a creator who deserves it.',
+    description:
+      'Write a genuine review for a local business, a book, or a creator who deserves it.',
     category: 'social',
     emoji: '⭐',
     duration: '5 min',
     durationMinutes: 5,
     difficulty: 'easy',
     points: 10,
-    tip: "Be specific about what you loved. A detailed review helps far more than a star rating alone.",
+    tip: 'Be specific about what you loved. A detailed review helps far more than a star rating alone.',
   },
   {
     id: 's8',
-    title: 'Ask someone how they\'re really doing',
-    description: "Not the casual \"how are you\" — follow up with genuine curiosity.",
+    title: "Ask someone how they're really doing",
+    description: 'Not the casual "how are you" — follow up with genuine curiosity.',
     category: 'social',
     emoji: '💬',
     duration: '5 min',
     durationMinutes: 5,
     difficulty: 'easy',
     points: 15,
-    tip: "\"And how are you really?\" after their first answer often opens the real conversation.",
+    tip: '"And how are you really?" after their first answer often opens the real conversation.',
   },
   {
     id: 's9',
-    title: 'Share something you\'re proud of',
-    description: "Tell someone — a friend, a journal, a trusted person — about something you did well.",
+    title: "Share something you're proud of",
+    description:
+      'Tell someone — a friend, a journal, a trusted person — about something you did well.',
     category: 'social',
     emoji: '🌟',
     duration: '3 min',
@@ -356,19 +367,21 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 's10',
     title: 'Plan a catch-up with someone',
-    description: "Pick a specific person and send them a real invitation — a date, a place, an activity.",
+    description:
+      'Pick a specific person and send them a real invitation — a date, a place, an activity.',
     category: 'social',
     emoji: '📅',
     duration: '3 min',
     durationMinutes: 3,
     difficulty: 'easy',
     points: 10,
-    tip: "\"Let's hang out sometime\" rarely happens. A specific invite almost always does.",
+    tip: '"Let\'s hang out sometime" rarely happens. A specific invite almost always does.',
   },
   {
     id: 's11',
     title: 'Listen without giving advice',
-    description: 'Next time someone shares a problem, just listen. No fixing. No suggestions. Just presence.',
+    description:
+      'Next time someone shares a problem, just listen. No fixing. No suggestions. Just presence.',
     category: 'social',
     emoji: '👂',
     duration: '10 min',
@@ -391,7 +404,7 @@ export const CHALLENGES: Challenge[] = [
   },
   {
     id: 's13',
-    title: 'Reach out to someone you\'ve lost touch with',
+    title: "Reach out to someone you've lost touch with",
     description: 'One message. No big explanation needed. "I was thinking about you" is plenty.',
     category: 'social',
     emoji: '📬',
@@ -399,11 +412,11 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 3,
     difficulty: 'easy',
     points: 15,
-    tip: "Most people are glad to hear from you. The awkwardness of re-connecting lives only in your head.",
+    tip: 'Most people are glad to hear from you. The awkwardness of re-connecting lives only in your head.',
   },
   {
     id: 's14',
-    title: 'Tell someone how they\'ve influenced you',
+    title: "Tell someone how they've influenced you",
     description: 'Think of a person who shaped you in some way. Tell them.',
     category: 'social',
     emoji: '💛',
@@ -411,7 +424,7 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 5,
     difficulty: 'easy',
     points: 15,
-    tip: "People rarely know the impact they have. You giving them this is a real gift.",
+    tip: 'People rarely know the impact they have. You giving them this is a real gift.',
   },
   {
     id: 's15',
@@ -423,7 +436,7 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 30,
     difficulty: 'medium',
     points: 20,
-    tip: "Even a simple lunch with a colleague counts. Shared food builds connection.",
+    tip: 'Even a simple lunch with a colleague counts. Shared food builds connection.',
   },
   {
     id: 's16',
@@ -435,7 +448,7 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 2,
     difficulty: 'easy',
     points: 10,
-    tip: "Saying thank you out loud, with eye contact, is more powerful than you think.",
+    tip: 'Saying thank you out loud, with eye contact, is more powerful than you think.',
   },
   {
     id: 's17',
@@ -447,12 +460,13 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 5,
     difficulty: 'medium',
     points: 20,
-    tip: "Knowing your neighbours makes a place feel like home. It just takes one hello.",
+    tip: 'Knowing your neighbours makes a place feel like home. It just takes one hello.',
   },
   {
     id: 's18',
     title: 'Send a voice message instead of a text',
-    description: "Record a short voice note to someone you'd normally text. It's warmer and more personal.",
+    description:
+      "Record a short voice note to someone you'd normally text. It's warmer and more personal.",
     category: 'social',
     emoji: '🎙️',
     duration: '3 min',
@@ -464,26 +478,27 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 's19',
     title: 'Apologise for something small',
-    description: "If there's something small you've been carrying — a curt reply, a missed birthday — let it go.",
+    description:
+      "If there's something small you've been carrying — a curt reply, a missed birthday — let it go.",
     category: 'social',
     emoji: '🕊️',
     duration: '3 min',
     durationMinutes: 3,
     difficulty: 'medium',
     points: 20,
-    tip: "A small apology almost always lands better than you expect it to.",
+    tip: 'A small apology almost always lands better than you expect it to.',
   },
   {
     id: 's20',
     title: 'Do something kind anonymously',
-    description: "Leave a nice note somewhere. Pay it forward. Do something good with no credit.",
+    description: 'Leave a nice note somewhere. Pay it forward. Do something good with no credit.',
     category: 'social',
     emoji: '🎁',
     duration: '5 min',
     durationMinutes: 5,
     difficulty: 'easy',
     points: 15,
-    tip: "The kindness that costs you something small and expects nothing back is the purest kind.",
+    tip: 'The kindness that costs you something small and expects nothing back is the purest kind.',
   },
 
   // ── Mindfulness ───────────────────────────────────────────────────────────
@@ -538,7 +553,7 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'm5',
     title: 'Journal for 5 minutes',
-    description: "Write whatever comes — no structure, no editing. Just let it flow.",
+    description: 'Write whatever comes — no structure, no editing. Just let it flow.',
     category: 'mindfulness',
     emoji: '✍️',
     duration: '5 min',
@@ -550,7 +565,8 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'm6',
     title: 'Do a 2-minute body scan',
-    description: 'Close your eyes, breathe slowly, and check in with how your body feels from head to toe.',
+    description:
+      'Close your eyes, breathe slowly, and check in with how your body feels from head to toe.',
     category: 'mindfulness',
     emoji: '🫁',
     duration: '2 min',
@@ -593,7 +609,7 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 5,
     difficulty: 'easy',
     points: 15,
-    tip: "Most people are never silent. Silence is uncomfortable at first — and then it becomes a gift.",
+    tip: 'Most people are never silent. Silence is uncomfortable at first — and then it becomes a gift.',
   },
   {
     id: 'm10',
@@ -605,7 +621,7 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 3,
     difficulty: 'easy',
     points: 10,
-    tip: "This is the 5-4-3-2-1 grounding technique. It works. Use it whenever anxiety creeps in.",
+    tip: 'This is the 5-4-3-2-1 grounding technique. It works. Use it whenever anxiety creeps in.',
   },
   {
     id: 'm11',
@@ -617,19 +633,20 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 10,
     difficulty: 'easy',
     points: 15,
-    tip: "Headspace, Calm, Insight Timer — free versions are more than enough to get started.",
+    tip: 'Headspace, Calm, Insight Timer — free versions are more than enough to get started.',
   },
   {
     id: 'm12',
     title: 'Reframe one negative thought',
-    description: 'Catch a thought like "I failed" and restate it neutrally: "I tried and it didn\'t work."',
+    description:
+      'Catch a thought like "I failed" and restate it neutrally: "I tried and it didn\'t work."',
     category: 'mindfulness',
     emoji: '🔄',
     duration: '5 min',
     durationMinutes: 5,
     difficulty: 'easy',
     points: 15,
-    tip: 'You\'re not bypassing the feeling — just changing the story from attack to curiosity.',
+    tip: "You're not bypassing the feeling — just changing the story from attack to curiosity.",
   },
   {
     id: 'm13',
@@ -641,7 +658,7 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 10,
     difficulty: 'medium',
     points: 20,
-    tip: "Don't overthink it. Start with: \"Dear future me, right now I'm feeling...\"",
+    tip: 'Don\'t overthink it. Start with: "Dear future me, right now I\'m feeling..."',
   },
   {
     id: 'm14',
@@ -653,7 +670,7 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 60,
     difficulty: 'medium',
     points: 25,
-    tip: "The anxiety you feel in the first 5 minutes is the proof this is worth doing.",
+    tip: 'The anxiety you feel in the first 5 minutes is the proof this is worth doing.',
   },
   {
     id: 'm15',
@@ -677,23 +694,24 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 1,
     difficulty: 'easy',
     points: 10,
-    tip: "Slowing down to really see something is a form of gratitude.",
+    tip: 'Slowing down to really see something is a form of gratitude.',
   },
   {
     id: 'm17',
     title: 'Forgive yourself for one thing',
-    description: 'Pick something small you\'ve been carrying. Say out loud: "I forgive myself for this."',
+    description:
+      'Pick something small you\'ve been carrying. Say out loud: "I forgive myself for this."',
     category: 'mindfulness',
     emoji: '🕊️',
     duration: '3 min',
     durationMinutes: 3,
     difficulty: 'easy',
     points: 15,
-    tip: "Self-criticism rarely improves anything. Self-compassion actually does.",
+    tip: 'Self-criticism rarely improves anything. Self-compassion actually does.',
   },
   {
     id: 'm18',
-    title: 'Write about what you\'re looking forward to',
+    title: "Write about what you're looking forward to",
     description: "List three things — big or tiny — that you're genuinely excited about.",
     category: 'mindfulness',
     emoji: '✨',
@@ -718,14 +736,14 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'm20',
     title: 'End the day with one honest reflection',
-    description: "Before you sleep: what went well today? What would you do differently?",
+    description: 'Before you sleep: what went well today? What would you do differently?',
     category: 'mindfulness',
     emoji: '🌙',
     duration: '3 min',
     durationMinutes: 3,
     difficulty: 'easy',
     points: 10,
-    tip: "Just two questions. Honesty over perfection. Every night builds into a clearer picture of yourself.",
+    tip: 'Just two questions. Honesty over perfection. Every night builds into a clearer picture of yourself.',
   },
 
   // ── Productivity ──────────────────────────────────────────────────────────
@@ -739,12 +757,12 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 10,
     difficulty: 'medium',
     points: 20,
-    tip: "Set a timer for 10 minutes and stop when it rings — no need to finish everything.",
+    tip: 'Set a timer for 10 minutes and stop when it rings — no need to finish everything.',
   },
   {
     id: 'p2',
     title: 'Write your 3 most important tasks',
-    description: "Not a full to-do list — just the three things that would make today feel good.",
+    description: 'Not a full to-do list — just the three things that would make today feel good.',
     category: 'productivity',
     emoji: '📝',
     duration: '5 min',
@@ -792,14 +810,14 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'p6',
     title: "Do one thing you've been putting off",
-    description: "Pick the smallest version of that task. Reply to that email. Make that call.",
+    description: 'Pick the smallest version of that task. Reply to that email. Make that call.',
     category: 'productivity',
     emoji: '⚡',
     duration: '5–15 min',
     durationMinutes: 10,
     difficulty: 'medium',
     points: 25,
-    tip: "The resistance is always bigger than the task. Start with just 2 minutes.",
+    tip: 'The resistance is always bigger than the task. Start with just 2 minutes.',
   },
   {
     id: 'p7',
@@ -823,12 +841,13 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 25,
     difficulty: 'medium',
     points: 25,
-    tip: "This is a Pomodoro. The magic is the timer — it turns vague work into a concrete commitment.",
+    tip: 'This is a Pomodoro. The magic is the timer — it turns vague work into a concrete commitment.',
   },
   {
     id: 'p9',
     title: 'Unsubscribe from 5 emails',
-    description: "Go through your inbox and unsubscribe from 5 newsletters or lists you never read.",
+    description:
+      'Go through your inbox and unsubscribe from 5 newsletters or lists you never read.',
     category: 'productivity',
     emoji: '✉️',
     duration: '5 min',
@@ -852,7 +871,8 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'p11',
     title: 'Plan tomorrow before you sleep',
-    description: "Spend 5 minutes deciding what tomorrow's priorities are before you close your eyes.",
+    description:
+      "Spend 5 minutes deciding what tomorrow's priorities are before you close your eyes.",
     category: 'productivity',
     emoji: '📋',
     duration: '5 min',
@@ -864,14 +884,15 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'p12',
     title: 'Read for 15 minutes',
-    description: 'A book, an article, something that stretches your thinking or feeds your imagination.',
+    description:
+      'A book, an article, something that stretches your thinking or feeds your imagination.',
     category: 'productivity',
     emoji: '📚',
     duration: '15 min',
     durationMinutes: 15,
     difficulty: 'easy',
     points: 15,
-    tip: "15 minutes a day is 20+ books a year. The smallest habit builds the biggest library.",
+    tip: '15 minutes a day is 20+ books a year. The smallest habit builds the biggest library.',
   },
   {
     id: 'p13',
@@ -924,26 +945,27 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'p17',
     title: 'Spend 5 minutes reviewing last week',
-    description: "What did you accomplish? What stalled? What do you want to carry forward?",
+    description: 'What did you accomplish? What stalled? What do you want to carry forward?',
     category: 'productivity',
     emoji: '🔍',
     duration: '5 min',
     durationMinutes: 5,
     difficulty: 'easy',
     points: 10,
-    tip: "Reflection is the multiplier. Without it, effort is random. With it, effort compounds.",
+    tip: 'Reflection is the multiplier. Without it, effort is random. With it, effort compounds.',
   },
   {
     id: 'p18',
-    title: 'Close all browser tabs you\'re hoarding',
-    description: 'All those tabs you\'re "saving for later" — bookmark the important ones, close the rest.',
+    title: "Close all browser tabs you're hoarding",
+    description:
+      'All those tabs you\'re "saving for later" — bookmark the important ones, close the rest.',
     category: 'productivity',
     emoji: '🪟',
     duration: '5 min',
     durationMinutes: 5,
     difficulty: 'easy',
     points: 10,
-    tip: "Every open tab is an open loop in your brain. Closing them frees cognitive energy.",
+    tip: 'Every open tab is an open loop in your brain. Closing them frees cognitive energy.',
   },
   {
     id: 'p19',
@@ -955,7 +977,7 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 20,
     difficulty: 'medium',
     points: 20,
-    tip: "Context-switching is expensive. Batching similar tasks cuts the switching cost in half.",
+    tip: 'Context-switching is expensive. Batching similar tasks cuts the switching cost in half.',
   },
   {
     id: 'p20',
@@ -967,7 +989,7 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 5,
     difficulty: 'easy',
     points: 15,
-    tip: "Every mistake is a paid lesson. Writing down what you learned is how you collect the receipt.",
+    tip: 'Every mistake is a paid lesson. Writing down what you learned is how you collect the receipt.',
   },
 
   // ── Environment ───────────────────────────────────────────────────────────
@@ -1022,7 +1044,7 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'e5',
     title: 'Open your windows for fresh air',
-    description: "Let the outside in. Fresh air resets the room and your mood.",
+    description: 'Let the outside in. Fresh air resets the room and your mood.',
     category: 'environment',
     emoji: '🪟',
     duration: '1 min',
@@ -1034,7 +1056,8 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'e6',
     title: 'Eat a plant-based meal',
-    description: "Fruits, vegetables, legumes, grains. One meal, entirely plants. Delicious and light.",
+    description:
+      'Fruits, vegetables, legumes, grains. One meal, entirely plants. Delicious and light.',
     category: 'environment',
     emoji: '🥗',
     duration: '20 min',
@@ -1046,14 +1069,15 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'e7',
     title: 'Turn off lights in empty rooms',
-    description: 'Walk through your home or office and switch off any light in a room no one is using.',
+    description:
+      'Walk through your home or office and switch off any light in a room no one is using.',
     category: 'environment',
     emoji: '💡',
     duration: '1 min',
     durationMinutes: 1,
     difficulty: 'easy',
     points: 10,
-    tip: "Make it a reflex: leaving a room = off. One habit that never stops paying.",
+    tip: 'Make it a reflex: leaving a room = off. One habit that never stops paying.',
   },
   {
     id: 'e8',
@@ -1065,7 +1089,7 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 5,
     difficulty: 'easy',
     points: 10,
-    tip: "A 5-minute shower vs a 10-minute shower saves 30 litres of water. Every day. Every person.",
+    tip: 'A 5-minute shower vs a 10-minute shower saves 30 litres of water. Every day. Every person.',
   },
   {
     id: 'e9',
@@ -1101,43 +1125,45 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 5,
     difficulty: 'easy',
     points: 15,
-    tip: "Keep reusables at eye level — visible = used. Stashed away = forgotten.",
+    tip: 'Keep reusables at eye level — visible = used. Stashed away = forgotten.',
   },
   {
     id: 'e12',
     title: 'Cook with what you already have',
-    description: "Before you order or shop, look at what you have. Make one meal from it.",
+    description: 'Before you order or shop, look at what you have. Make one meal from it.',
     category: 'environment',
     emoji: '🥘',
     duration: '30 min',
     durationMinutes: 30,
     difficulty: 'medium',
     points: 20,
-    tip: "One third of all food produced globally is wasted. This is a small act with a big collective impact.",
+    tip: 'One third of all food produced globally is wasted. This is a small act with a big collective impact.',
   },
   {
     id: 'e13',
     title: 'Plant something',
-    description: 'A seed, a herb, a bulb. Put life into soil. It will grow whether you watch it or not.',
+    description:
+      'A seed, a herb, a bulb. Put life into soil. It will grow whether you watch it or not.',
     category: 'environment',
     emoji: '🌱',
     duration: '15 min',
     durationMinutes: 15,
     difficulty: 'easy',
     points: 15,
-    tip: "Basil in a pot on a windowsill is a fine start. You do not need a garden.",
+    tip: 'Basil in a pot on a windowsill is a fine start. You do not need a garden.',
   },
   {
     id: 'e14',
     title: 'Research one eco swap for your home',
-    description: 'Spend 10 minutes researching one product you could replace with a greener option.',
+    description:
+      'Spend 10 minutes researching one product you could replace with a greener option.',
     category: 'environment',
     emoji: '🔍',
     duration: '10 min',
     durationMinutes: 10,
     difficulty: 'easy',
     points: 10,
-    tip: "Cleaning products, toiletries, packaging — every swap is a vote for what you want the world to look like.",
+    tip: 'Cleaning products, toiletries, packaging — every swap is a vote for what you want the world to look like.',
   },
   {
     id: 'e15',
@@ -1149,11 +1175,11 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 2,
     difficulty: 'easy',
     points: 10,
-    tip: "Keep one in your car, one by the door, one in your everyday bag. Barriers to zero.",
+    tip: 'Keep one in your car, one by the door, one in your everyday bag. Barriers to zero.',
   },
   {
     id: 'e16',
-    title: "Appreciate something wild near you",
+    title: 'Appreciate something wild near you',
     description: 'A bird, a tree, an insect, clouds — notice one wild thing and just observe it.',
     category: 'environment',
     emoji: '🦋',
@@ -1161,7 +1187,7 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 5,
     difficulty: 'easy',
     points: 10,
-    tip: "The more you notice nature, the more you care for it. Noticing is the beginning of everything.",
+    tip: 'The more you notice nature, the more you care for it. Noticing is the beginning of everything.',
   },
   {
     id: 'e17',
@@ -1173,12 +1199,13 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 1,
     difficulty: 'easy',
     points: 10,
-    tip: "One degree less heating for one day = more than you think over a year.",
+    tip: 'One degree less heating for one day = more than you think over a year.',
   },
   {
     id: 'e18',
     title: 'Have a low-waste day',
-    description: 'Be conscious of every piece of waste you generate today. See if you can halve it.',
+    description:
+      'Be conscious of every piece of waste you generate today. See if you can halve it.',
     category: 'environment',
     emoji: '🗑️',
     duration: 'All day',
@@ -1197,12 +1224,12 @@ export const CHALLENGES: Challenge[] = [
     durationMinutes: 20,
     difficulty: 'medium',
     points: 20,
-    tip: "The most sustainable product is one you already own. Fixing things is a radical act.",
+    tip: 'The most sustainable product is one you already own. Fixing things is a radical act.',
   },
   {
     id: 'e20',
     title: 'Spend 30 minutes outdoors without a purpose',
-    description: "Sit in the garden, walk in the park, lie on the grass. No destination, no task.",
+    description: 'Sit in the garden, walk in the park, lie on the grass. No destination, no task.',
     category: 'environment',
     emoji: '🌤️',
     duration: '30 min',
@@ -1218,31 +1245,34 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'h21',
     title: 'Run or walk continuously for 30 minutes',
-    description: "No stopping, no shortcuts. Steady pace for the full 30. Prove to yourself you can.",
+    description:
+      'No stopping, no shortcuts. Steady pace for the full 30. Prove to yourself you can.',
     category: 'health',
     emoji: '🏅',
     duration: '30 min',
     durationMinutes: 30,
     difficulty: 'hard',
     points: 35,
-    tip: "Go slower than feels necessary at the start. Finishing is the only goal.",
+    tip: 'Go slower than feels necessary at the start. Finishing is the only goal.',
   },
   {
     id: 'h22',
     title: 'No alcohol today',
-    description: "If drinking is part of your routine, skip it completely today. One day is enough to feel the difference.",
+    description:
+      'If drinking is part of your routine, skip it completely today. One day is enough to feel the difference.',
     category: 'health',
     emoji: '🚫',
     duration: 'All day',
     durationMinutes: 5,
     difficulty: 'hard',
     points: 30,
-    tip: "Have a non-alcoholic drink you actually enjoy ready. The habit is often the ritual, not the drink itself.",
+    tip: 'Have a non-alcoholic drink you actually enjoy ready. The habit is often the ritual, not the drink itself.',
   },
   {
     id: 'h23',
     title: 'No social media all day',
-    description: "Delete the apps from your home screen for today. See what your attention does with the space.",
+    description:
+      'Delete the apps from your home screen for today. See what your attention does with the space.',
     category: 'health',
     emoji: '📵',
     duration: 'All day',
@@ -1254,19 +1284,21 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'h24',
     title: 'Take a full cold shower',
-    description: "Cold from the start — not just the finish. Three minutes minimum. This one changes your day.",
+    description:
+      'Cold from the start — not just the finish. Three minutes minimum. This one changes your day.',
     category: 'health',
     emoji: '🧊',
     duration: '3 min',
     durationMinutes: 3,
     difficulty: 'hard',
     points: 30,
-    tip: "Breathe slowly before stepping in. Control the breath and you control the response.",
+    tip: 'Breathe slowly before stepping in. Control the breath and you control the response.',
   },
   {
     id: 'h25',
     title: 'Cook all your meals today from scratch',
-    description: "Breakfast, lunch, dinner — no packets, no delivery, no shortcuts. Just real food you made.",
+    description:
+      'Breakfast, lunch, dinner — no packets, no delivery, no shortcuts. Just real food you made.',
     category: 'health',
     emoji: '🍳',
     duration: '60 min+',
@@ -1279,20 +1311,20 @@ export const CHALLENGES: Challenge[] = [
   // Hard social
   {
     id: 's21',
-    title: 'Have a difficult conversation you\'ve been avoiding',
-    description: "You know the one. Address it today — calmly, directly, and with care.",
+    title: "Have a difficult conversation you've been avoiding",
+    description: 'You know the one. Address it today — calmly, directly, and with care.',
     category: 'social',
     emoji: '💬',
     duration: '20 min',
     durationMinutes: 20,
     difficulty: 'hard',
     points: 40,
-    tip: "Start with \"I've been meaning to talk to you about something.\" That's the hardest sentence.",
+    tip: 'Start with "I\'ve been meaning to talk to you about something." That\'s the hardest sentence.',
   },
   {
     id: 's22',
     title: 'Ask for help with something you normally handle alone',
-    description: "Identify one thing you carry by yourself and ask someone to share the weight.",
+    description: 'Identify one thing you carry by yourself and ask someone to share the weight.',
     category: 'social',
     emoji: '🤝',
     duration: '10 min',
@@ -1304,7 +1336,8 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 's23',
     title: 'Share something vulnerable with someone you trust',
-    description: "Tell someone something real — a fear, a struggle, something you rarely say out loud.",
+    description:
+      'Tell someone something real — a fear, a struggle, something you rarely say out loud.',
     category: 'social',
     emoji: '🫀',
     duration: '15 min',
@@ -1316,7 +1349,8 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 's24',
     title: 'Give an hour of your time to someone who needs it',
-    description: "Help a friend move, visit someone lonely, volunteer for something local. Your time is the gift.",
+    description:
+      'Help a friend move, visit someone lonely, volunteer for something local. Your time is the gift.',
     category: 'social',
     emoji: '⏳',
     duration: '60 min',
@@ -1328,7 +1362,8 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 's25',
     title: 'Repair a relationship that needs it',
-    description: "Reach out to someone you have unresolved tension with. Not to win — just to reconnect.",
+    description:
+      'Reach out to someone you have unresolved tension with. Not to win — just to reconnect.',
     category: 'social',
     emoji: '🌉',
     duration: '20 min',
@@ -1342,7 +1377,8 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'm21',
     title: 'Meditate for 20 minutes',
-    description: "Twenty minutes, uninterrupted, eyes closed. The mind will wander. That's fine. Return.",
+    description:
+      "Twenty minutes, uninterrupted, eyes closed. The mind will wander. That's fine. Return.",
     category: 'mindfulness',
     emoji: '🧘',
     duration: '20 min',
@@ -1353,8 +1389,8 @@ export const CHALLENGES: Challenge[] = [
   },
   {
     id: 'm22',
-    title: 'Write honestly about something you\'re afraid of',
-    description: "Name it. Describe it. Explore where it came from. Writing about fear shrinks it.",
+    title: "Write honestly about something you're afraid of",
+    description: 'Name it. Describe it. Explore where it came from. Writing about fear shrinks it.',
     category: 'mindfulness',
     emoji: '🕯️',
     duration: '15 min',
@@ -1366,7 +1402,8 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'm23',
     title: 'Four hours with no phone or internet',
-    description: "A half-day digital detox. No checks, no exceptions. See what you notice about yourself.",
+    description:
+      'A half-day digital detox. No checks, no exceptions. See what you notice about yourself.',
     category: 'mindfulness',
     emoji: '🏝️',
     duration: '4 hours',
@@ -1378,69 +1415,75 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'm24',
     title: 'Write a long honest letter to yourself',
-    description: "What do you need to hear? What are you proud of? What do you keep avoiding? Write it all.",
+    description:
+      'What do you need to hear? What are you proud of? What do you keep avoiding? Write it all.',
     category: 'mindfulness',
     emoji: '📜',
     duration: '20 min',
     durationMinutes: 20,
     difficulty: 'hard',
     points: 35,
-    tip: "Address it to \"Dear [your name]\" and pretend you're writing to someone you love. Because you are.",
+    tip: 'Address it to "Dear [your name]" and pretend you\'re writing to someone you love. Because you are.',
   },
   {
     id: 'm25',
     title: 'Sit with discomfort for 10 minutes',
-    description: "When the urge to distract yourself arises — don't. Just sit with the feeling and observe it.",
+    description:
+      "When the urge to distract yourself arises — don't. Just sit with the feeling and observe it.",
     category: 'mindfulness',
     emoji: '🌊',
     duration: '10 min',
     durationMinutes: 10,
     difficulty: 'hard',
     points: 30,
-    tip: "Feelings peak and fade. If you wait long enough without escaping, most discomfort passes on its own.",
+    tip: 'Feelings peak and fade. If you wait long enough without escaping, most discomfort passes on its own.',
   },
 
   // Hard productivity
   {
     id: 'p21',
     title: 'Finish your single most-avoided task — completely',
-    description: "The one you keep moving to tomorrow. Do it today, all the way through, until it's done.",
+    description:
+      "The one you keep moving to tomorrow. Do it today, all the way through, until it's done.",
     category: 'productivity',
     emoji: '🎯',
     duration: '30–60 min',
     durationMinutes: 45,
     difficulty: 'hard',
     points: 40,
-    tip: "The task is never as bad as the dread of it. Start, and the dread disappears within 5 minutes.",
+    tip: 'The task is never as bad as the dread of it. Start, and the dread disappears within 5 minutes.',
   },
   {
     id: 'p22',
     title: 'Do a thorough weekly review',
-    description: "Sixty minutes: review what you did, what stalled, what's next week's priority, what you need to let go.",
+    description:
+      "Sixty minutes: review what you did, what stalled, what's next week's priority, what you need to let go.",
     category: 'productivity',
     emoji: '🗓️',
     duration: '60 min',
     durationMinutes: 60,
     difficulty: 'hard',
     points: 35,
-    tip: "The weekly review is the highest-leverage productivity habit that almost nobody actually does.",
+    tip: 'The weekly review is the highest-leverage productivity habit that almost nobody actually does.',
   },
   {
     id: 'p23',
     title: 'Eliminate your biggest distraction for the day',
-    description: "What's the single thing that breaks your focus most? Remove it entirely for today.",
+    description:
+      "What's the single thing that breaks your focus most? Remove it entirely for today.",
     category: 'productivity',
     emoji: '🔇',
     duration: 'All day',
     durationMinutes: 10,
     difficulty: 'hard',
     points: 35,
-    tip: "You know what it is. Phone, news, a particular app. One day without it will show you how often you reach for it.",
+    tip: 'You know what it is. Phone, news, a particular app. One day without it will show you how often you reach for it.',
   },
   {
     id: 'p24',
     title: 'Write a 90-day plan for one goal',
-    description: "Pick one goal. Write out what the next 90 days of progress looks like, week by week.",
+    description:
+      'Pick one goal. Write out what the next 90 days of progress looks like, week by week.',
     category: 'productivity',
     emoji: '🗺️',
     duration: '30 min',
@@ -1452,7 +1495,8 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'p25',
     title: 'Finish something you started but never completed',
-    description: "A project, a course, a draft, a repair. Pick one unfinished thing and close it today.",
+    description:
+      'A project, a course, a draft, a repair. Pick one unfinished thing and close it today.',
     category: 'productivity',
     emoji: '🏁',
     duration: '30–90 min',
@@ -1466,19 +1510,20 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'e21',
     title: 'Go car-free all day',
-    description: "Walk, cycle, or take public transport for every journey today. No exceptions.",
+    description: 'Walk, cycle, or take public transport for every journey today. No exceptions.',
     category: 'environment',
     emoji: '🚶',
     duration: 'All day',
     durationMinutes: 30,
     difficulty: 'hard',
     points: 35,
-    tip: "Plan your route the night before. The constraint often reveals how walkable your life already is.",
+    tip: 'Plan your route the night before. The constraint often reveals how walkable your life already is.',
   },
   {
     id: 'e22',
     title: 'Eat fully plant-based all day',
-    description: "Every meal, every snack — entirely plants. No meat, dairy, or eggs for the full day.",
+    description:
+      'Every meal, every snack — entirely plants. No meat, dairy, or eggs for the full day.',
     category: 'environment',
     emoji: '🌱',
     duration: 'All day',
@@ -1490,31 +1535,34 @@ export const CHALLENGES: Challenge[] = [
   {
     id: 'e23',
     title: 'Participate in a local clean-up or community effort',
-    description: "Find a local event, or organise your own. Spend an hour making your neighbourhood better.",
+    description:
+      'Find a local event, or organise your own. Spend an hour making your neighbourhood better.',
     category: 'environment',
     emoji: '🌏',
     duration: '60 min',
     durationMinutes: 60,
     difficulty: 'hard',
     points: 40,
-    tip: "Meetup.com, local Facebook groups, or council websites often list clean-up events near you.",
+    tip: 'Meetup.com, local Facebook groups, or council websites often list clean-up events near you.',
   },
   {
     id: 'e24',
     title: 'Audit your most wasteful habit',
-    description: "Identify the single habit that creates the most environmental impact in your life — and commit to one specific change.",
+    description:
+      'Identify the single habit that creates the most environmental impact in your life — and commit to one specific change.',
     category: 'environment',
     emoji: '🔍',
     duration: '20 min',
     durationMinutes: 20,
     difficulty: 'hard',
     points: 35,
-    tip: "Flights, beef consumption, fast fashion, and short car trips are typically the highest-impact areas.",
+    tip: 'Flights, beef consumption, fast fashion, and short car trips are typically the highest-impact areas.',
   },
   {
     id: 'e25',
     title: 'Have a zero-waste day',
-    description: "Track every piece of waste you generate today. See if you can get to zero, or close.",
+    description:
+      'Track every piece of waste you generate today. See if you can get to zero, or close.',
     category: 'environment',
     emoji: '♾️',
     duration: 'All day',
@@ -1527,18 +1575,19 @@ export const CHALLENGES: Challenge[] = [
 
 // Points tiers for milestones shown on completion screen
 export const STREAK_MILESTONES: Record<number, { bonus: number; label: string }> = {
-  3:  { bonus: 15,  label: '3-day streak!' },
-  7:  { bonus: 30,  label: 'One week strong!' },
-  14: { bonus: 50,  label: 'Two weeks!' },
-  21: { bonus: 75,  label: '21 days!' },
+  3: { bonus: 15, label: '3-day streak!' },
+  7: { bonus: 30, label: 'One week strong!' },
+  14: { bonus: 50, label: 'Two weeks!' },
+  21: { bonus: 75, label: '21 days!' },
   30: { bonus: 100, label: 'One month!' },
-  60:   { bonus: 150, label: 'Two months!' },
+  60: { bonus: 150, label: 'Two months!' },
   90: { bonus: 200, label: 'Three months!' },
   365: { bonus: 500, label: 'One year!' },
 };
 
-export const getChallengeById = (id: string): Challenge | undefined =>
-  CHALLENGES.find(c => c.id === id);
+const CHALLENGE_BY_ID = new Map(CHALLENGES.map((c) => [c.id, c]));
+
+export const getChallengeById = (id: string): Challenge | undefined => CHALLENGE_BY_ID.get(id);
 
 export const getChallengesByCategory = (category: Category): Challenge[] =>
-  CHALLENGES.filter(c => c.category === category);
+  CHALLENGES.filter((c) => c.category === category);

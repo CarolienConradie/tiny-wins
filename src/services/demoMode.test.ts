@@ -7,7 +7,10 @@ import {
   DEMO_PROFILE,
   signInAsDemo,
 } from './demoMode';
+import { selectTodayCompletion } from '../store/challengeStore';
 import { useAppStore } from '../store/useAppStore';
+import { todayStr } from '../utils/date';
+import { summarizeProgress, weekOf } from './progressService';
 
 beforeEach(() => {
   useAppStore.setState({
@@ -15,8 +18,6 @@ beforeEach(() => {
     profile: null,
     isAuthenticated: false,
     todayChallenge: null,
-    todayCompletion: null,
-    weekCompletions: [],
     allCompletions: [],
     streak: null,
     activeChapter: null,
@@ -84,7 +85,9 @@ describe('signInAsDemo', () => {
     expect(state.allCompletions).toHaveLength(30);
     expect(state.profile?.totalCompleted).toBe(30);
     expect(state.profile?.totalPoints).toBe(460);
-    expect(state.weekCompletions.length).toBeGreaterThan(0);
+    // 460 from wins, plus what its ten badges are worth.
+    expect(summarizeProgress(state.allCompletions, state.streak).totalPoints).toBe(755);
+    expect(weekOf(state.allCompletions, todayStr())).toHaveLength(6);
     expect(state.streak?.current).toBe(12);
     expect(state.streak?.longest).toBe(12);
     expect(state.todayChallenge).not.toBeNull();
@@ -97,10 +100,10 @@ describe('signInAsDemo', () => {
     expect(state.activeChapter).not.toBeNull();
   });
 
-  it('sets todayCompletion to null (fresh day)', () => {
+  it('leaves today open to complete', () => {
     signInAsDemo();
 
     const state = useAppStore.getState();
-    expect(state.todayCompletion).toBeNull();
+    expect(selectTodayCompletion(state)).toBeNull();
   });
 });

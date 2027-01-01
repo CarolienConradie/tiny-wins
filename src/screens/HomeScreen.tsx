@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useRef, useMemo } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -14,16 +14,10 @@ import { Colors, CategoryColors, CategoryLightColors } from '../constants/colors
 import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
 import { useChapterStore } from '../store/chapterStore';
-import { getOrAssignDailyChallenge } from '../services/challengeEngine';
-import {
-  getTodayCompletion,
-  getWeekCompletions,
-  getAllCompletions,
-} from '../services/challengeService';
-import { getPreferences } from '../services/preferencesService';
-import { getStreakRecord, getGraceDayStatus } from '../services/streakService';
-import { buildPersonalizationProfile } from '../services/personalizationService';
-import { summarizeCompletions } from '../services/progressService';
+import { useDailyState } from '../hooks/useDailyState';
+import { getGraceDayStatus } from '../services/streakService';
+import { getPersonalization } from '../services/personalizationService';
+import { summarizeProgress } from '../services/progressService';
 import { generateInsights } from '../services/insightService';
 import { Button } from '../components/Button';
 import { StreakBadge } from '../components/StreakBadge';
@@ -31,11 +25,9 @@ import { CategoryPill } from '../components/CategoryPill';
 import { ChallengeSkeleton } from '../components/SkeletonCard';
 import { todayStr, getGreeting } from '../utils/date';
 import { COPY } from '../constants/microcopy';
-import { CHALLENGES } from '../constants/challenges';
 import { CHAPTER_MAP } from '../constants/chapters';
 import { getChapterProgress } from '../services/chapterService';
 import { getDailyCoachingMessage } from '../services/aiService';
-import { isDemoUid } from '../services/demoMode';
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -43,106 +35,35 @@ export const HomeScreen: React.FC = () => {
   const {
     todayChallenge,
     todayCompletion,
-    weekCompletions,
     allCompletions,
     streak,
+    currentStreak,
     isLoading,
-    setTodayChallenge,
-    setTodayCompletion,
-    setWeekCompletions,
-    setAllCompletions,
-    setStreak,
-    setLoading,
     aiCoachingMessage,
     aiCoachingDate,
     setAiCoachingMessage,
   } = useChallengeStore();
   const { activeChapter, completeChapter } = useChapterStore();
 
-  const totals = useMemo(() => summarizeCompletions(allCompletions), [allCompletions]);
+  const totals = useMemo(() => summarizeProgress(allCompletions, streak), [allCompletions, streak]);
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
-  const loadData = useCallback(async () => {
-    if (!user) return;
-    // Demo user — everything is seeded into the store by signInAsDemo. Skip
-    // Firestore round-trips, which would return empty for the fake uid and
-    // clobber the seeded streak / completions.
-    if (isDemoUid(user.uid)) {
-      setLoading(false);
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 500,
-        useNativeDriver: USE_NATIVE_DRIVER,
-      }).start();
-      return;
-    }
-    setLoading(true);
-    try {
-      const date = todayStr();
+  const { refresh } = useDailyState();
 
-      // Load everything in parallel. Each fetch is wrapped so a failure yields
-      // `{ ok: false }` rather than `null`/`[]` — otherwise a network blip on
-      // launch would blank out the last-known state the user can still see.
-      const settle = <T,>(p: Promise<T>) =>
-        p.then((value) => ({ ok: true as const, value })).catch(() => ({ ok: false as const }));
-
-      const [prefs, streakRecord, completion, week, all] = await Promise.all([
-        settle(getPreferences(user.uid)),
-        settle(getStreakRecord(user.uid)),
-        settle(getTodayCompletion(user.uid)),
-        settle(getWeekCompletions(user.uid)),
-        settle(getAllCompletions(user.uid)),
-      ]);
-
-      if (streakRecord.ok) setStreak(streakRecord.value);
-      if (completion.ok) setTodayCompletion(completion.value);
-      if (week.ok) setWeekCompletions(week.value);
-      if (all.ok) setAllCompletions(all.value);
-
-      const history = all.ok ? all.value : allCompletions;
-      const personalization = history.length > 0 ? buildPersonalizationProfile(history) : null;
-
-      // Active Life Chapter biases the daily challenge toward its theme
-      const chapterFocus = activeChapter
-        ? (CHAPTER_MAP[activeChapter.chapterId]?.focusCategories ?? [])
-        : [];
-
-      // Assign today's challenge — local fallback if Firestore is unreachable
-      let challenge;
-      try {
-        challenge = await getOrAssignDailyChallenge(
-          user.uid,
-          date,
-          prefs.ok ? prefs.value : null,
-          personalization,
-          chapterFocus,
-        );
-      } catch {
-        const seed = user.uid.charCodeAt(0) + new Date().getDate();
-        challenge = CHALLENGES[seed % CHALLENGES.length];
-      }
-      setTodayChallenge(challenge);
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 500,
-        useNativeDriver: USE_NATIVE_DRIVER,
-      }).start();
-    } catch (e) {
-      console.warn('HomeScreen load error:', e);
-    } finally {
-      setLoading(false);
-    }
-  }, [user, activeChapter?.chapterId]);
-
+  const hasChallenge = !!todayChallenge;
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    if (!hasChallenge) return;
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 500,
+      useNativeDriver: USE_NATIVE_DRIVER,
+    }).start();
+  }, [hasChallenge, fadeAnim]);
 
   const isCompleted = !!todayCompletion;
-  const currentStreak = streak?.current ?? 0;
   // Grace-day banner is a save-the-streak nudge: user last completed 2 days
-  // ago, so today is the final chance before the streak resets. Only shows
+  // ago and has the grace day left, so today is the final chance. Only shows
   // when the streak is worth saving (≥3 days) and today isn't already done.
   const graceStatus = getGraceDayStatus(streak, todayStr());
   const showGraceBanner = graceStatus === 'at_risk' && currentStreak >= 3 && !isCompleted;
@@ -152,7 +73,7 @@ export const HomeScreen: React.FC = () => {
     : Colors.cardAlt;
 
   const personalizationProfile = useMemo(
-    () => (allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null),
+    () => getPersonalization(allCompletions),
     [allCompletions],
   );
 
@@ -189,7 +110,7 @@ export const HomeScreen: React.FC = () => {
     [activeChapter, chapter, allCompletions],
   );
 
-  // Mark a chapter complete once its goal is reached, award XP + badge
+  // Once its days are up a chapter earns its badge and stops steering the daily pick
   useEffect(() => {
     if (activeChapter && chapterProgress?.isComplete) {
       completeChapter(activeChapter.chapterId);
@@ -202,7 +123,7 @@ export const HomeScreen: React.FC = () => {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
       refreshControl={
-        <RefreshControl refreshing={isLoading} onRefresh={loadData} tintColor={Colors.primary} />
+        <RefreshControl refreshing={isLoading} onRefresh={refresh} tintColor={Colors.primary} />
       }
     >
       {/* ── Greeting ──────────────────────────────────────────────── */}
@@ -231,9 +152,9 @@ export const HomeScreen: React.FC = () => {
             🕊️
           </Text>
           <View style={styles.graceTextGroup}>
-            <Text style={styles.graceTitle}>Grace day — one left</Text>
+            <Text style={styles.graceTitle}>Using your grace day</Text>
             <Text style={styles.graceText}>
-              {`Complete today's challenge to keep your ${currentStreak}-day streak alive.`}
+              {`Complete today's challenge to keep your ${currentStreak}-day streak. Each streak gets one grace day.`}
             </Text>
           </View>
         </View>
