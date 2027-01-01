@@ -15,8 +15,7 @@ const resetState = () => {
     isAuthenticated: false,
     hasCompletedOnboarding: false,
     todayChallenge: null,
-    todayCompletion: null,
-    weekCompletions: [],
+    todayChallengeDate: null,
     allCompletions: [],
     streak: null,
     lastPointsAward: null,
@@ -75,20 +74,18 @@ describe('public demo store', () => {
       () => state.signOut(),
       () => state.completeOnboarding(),
       () => state.setTodayChallenge(null),
-      () => state.setTodayCompletion(null),
-      () => state.setWeekCompletions([]),
       () => state.setAllCompletions([]),
       () => state.setStreak(null),
       () =>
-        state.markCompleted(
-          {
+        state.markCompleted({
+          completion: {
             challengeId: 'h1',
             completedAt: '2026-01-01',
             date: '2026-01-01',
             pointsEarned: 10,
             bonusPoints: 0,
           },
-          {
+          award: {
             base: 10,
             bonus: 0,
             total: 10,
@@ -96,7 +93,16 @@ describe('public demo store', () => {
             newStreak: 1,
             newlyUnlockedAchievements: [],
           },
-        ),
+          streak: {
+            uid: 'x',
+            current: 1,
+            longest: 1,
+            lastCompletedDate: '2026-01-01',
+            totalDays: 1,
+            graceDayActive: false,
+            updatedAt: '2026-01-01',
+          },
+        }),
       () => state.markSwapUsed('2026-01-01'),
       () => state.setAiCoachingMessage('x', '2026-01-01'),
       () => state.setWeeklyNarrative('x', '2026-01-01'),

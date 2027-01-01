@@ -1,4 +1,4 @@
-import { doc, getDoc, collection, query, where, getDocs, runTransaction } from 'firebase/firestore';
+import { doc, collection, query, where, getDocs, runTransaction } from 'firebase/firestore';
 import { assertWritable } from './publicDemo';
 import { db } from './firebase';
 import {
@@ -9,59 +9,40 @@ import {
   StreakRecord,
 } from '../types';
 import { getChallengeById } from '../constants/challenges';
-import { calculateStreakUpdate } from './streakService';
-import { calculateAchievementUnlock } from './achievementService';
-import { buildPersonalizationProfile, getXpMultiplier } from './personalizationService';
-import { summarizeCompletions } from './progressService';
+import { completionFromEntry, planCompletion } from './completionPlan';
 import { isDemoUid, isFirebaseConfigured } from './demoMode';
-import { offsetDateKey, todayStr } from '../utils/date';
-
-const completedFromEntry = (entry: ChallengeHistoryEntry): CompletedChallenge => ({
-  challengeId: entry.challengeId,
-  completedAt: entry.completedAt,
-  date: entry.date,
-  note: entry.note,
-  pointsEarned: entry.pointsEarned,
-  bonusPoints: entry.bonusPoints,
-});
+import { toDateKey } from '../utils/date';
 
 // ─── Complete a challenge ─────────────────────────────────────────────────
 
+/**
+ * Saves a completion. Returns the award that was recorded, or null for a local
+ * session, where nothing is saved and the caller's own plan stands.
+ */
 export const completeChallenge = async (
   uid: string,
   challengeId: string,
   note?: string,
-): Promise<PointsAward> => {
+): Promise<PointsAward | null> => {
   assertWritable('completeChallenge');
-  const date = todayStr();
-  const historyId = `${uid}_${date}`;
-  const now = new Date().toISOString();
 
   const challenge = getChallengeById(challengeId);
   if (!challenge) throw new Error(`Challenge ${challengeId} not found`);
 
-  if (isDemoUid(uid) || !isFirebaseConfigured()) {
-    return {
-      base: challenge.points,
-      bonus: 0,
-      total: challenge.points,
-      streakMilestone: undefined,
-      isStreakRestored: false,
-      newStreak: 0,
-      newlyUnlockedAchievements: [],
-    };
-  }
+  if (isDemoUid(uid) || !isFirebaseConfigured()) return null;
 
-  const priorCompletions = await getAllCompletions(uid);
+  const now = new Date();
+  const dayId = `${uid}_${toDateKey(now)}`;
+  const history = await getAllCompletions(uid);
 
   return runTransaction(db, async (tx) => {
     const [historySnap, streakSnap, achievementSnap] = await Promise.all([
-      tx.get(doc(db, 'challengeHistory', historyId)),
+      tx.get(doc(db, 'challengeHistory', dayId)),
       tx.get(doc(db, 'streaks', uid)),
       tx.get(doc(db, 'achievements', uid)),
     ]);
 
-    const streakRecord = streakSnap.exists() ? (streakSnap.data() as StreakRecord) : null;
+    const streak = streakSnap.exists() ? (streakSnap.data() as StreakRecord) : null;
 
     if (historySnap.exists()) {
       const existing = historySnap.data() as ChallengeHistoryEntry;
@@ -71,102 +52,44 @@ export const completeChallenge = async (
         total: existing.pointsEarned + existing.bonusPoints,
         streakMilestone: undefined,
         isStreakRestored: false,
-        newStreak: streakRecord?.current ?? 0,
+        newStreak: streak?.current ?? 0,
         newlyUnlockedAchievements: [],
       };
     }
 
-    const cumulativePoints = summarizeCompletions(priorCompletions).totalPoints;
-
-    const streakResult = calculateStreakUpdate(uid, streakRecord, date, now);
-    const personalization =
-      priorCompletions.length > 0 ? buildPersonalizationProfile(priorCompletions) : null;
-    const basePoints = challenge.points * getXpMultiplier(personalization);
-    const totalPoints = basePoints + streakResult.milestoneBonus;
-
-    const entry: ChallengeHistoryEntry = {
+    const plan = planCompletion({
       uid,
-      date,
-      challengeId,
-      completedAt: now,
+      challenge,
       note,
-      pointsEarned: basePoints,
-      streakAtCompletion: streakResult.record.current,
-      bonusPoints: streakResult.milestoneBonus,
-    };
+      now,
+      streak,
+      history,
+      achievements: achievementSnap.exists()
+        ? (achievementSnap.data() as AchievementRecord)
+        : { uid, unlocked: {}, updatedAt: now.toISOString() },
+    });
 
-    const achievementRecord: AchievementRecord = achievementSnap.exists()
-      ? (achievementSnap.data() as AchievementRecord)
-      : { uid, unlocked: {}, updatedAt: now };
-
-    const achievementResult = calculateAchievementUnlock(
-      achievementRecord,
+    tx.set(doc(db, 'challengeHistory', dayId), plan.entry);
+    tx.set(doc(db, 'streaks', uid), plan.streak);
+    // Carries the identifying fields too, because this creates the document
+    // when the assignment itself never reached Firestore.
+    tx.set(
+      doc(db, 'dailyChallenges', dayId),
       {
         uid,
-        allCompletions: [...priorCompletions, completedFromEntry(entry)],
-        streak: streakResult.record,
-        totalPoints: cumulativePoints + totalPoints,
+        date: plan.entry.date,
+        challengeId,
+        completed: true,
+        completedAt: plan.entry.completedAt,
       },
-      now,
-    );
-
-    tx.set(doc(db, 'challengeHistory', historyId), entry);
-    tx.set(doc(db, 'streaks', uid), streakResult.record);
-    tx.set(
-      doc(db, 'dailyChallenges', `${uid}_${date}`),
-      { completed: true, completedAt: now },
       { merge: true },
     );
-    if (achievementResult.newlyUnlocked.length > 0) {
-      tx.set(doc(db, 'achievements', uid), achievementResult.record);
+    if (plan.award.newlyUnlockedAchievements.length > 0) {
+      tx.set(doc(db, 'achievements', uid), plan.achievements);
     }
 
-    return {
-      base: basePoints,
-      bonus: streakResult.milestoneBonus,
-      total: totalPoints,
-      streakMilestone: streakResult.milestone,
-      isStreakRestored: streakResult.wasReset,
-      newStreak: streakResult.record.current,
-      newlyUnlockedAchievements: achievementResult.newlyUnlocked,
-    };
+    return plan.award;
   });
-};
-
-// ─── Read today's completion ──────────────────────────────────────────────
-
-export const getTodayCompletion = async (uid: string): Promise<CompletedChallenge | null> => {
-  if (isDemoUid(uid) || !isFirebaseConfigured()) return null;
-  const snap = await getDoc(doc(db, 'challengeHistory', `${uid}_${todayStr()}`));
-  if (!snap.exists()) return null;
-  const d = snap.data() as ChallengeHistoryEntry;
-  return {
-    challengeId: d.challengeId,
-    completedAt: d.completedAt,
-    date: d.date,
-    note: d.note,
-    pointsEarned: d.pointsEarned,
-    bonusPoints: d.bonusPoints,
-  };
-};
-
-// ─── Read week completions ────────────────────────────────────────────────
-
-export const getWeekCompletions = async (uid: string): Promise<CompletedChallenge[]> => {
-  if (isDemoUid(uid) || !isFirebaseConfigured()) return [];
-  const fromDate = offsetDateKey(todayStr(), -7);
-
-  // No orderBy — avoids needing a composite Firestore index. Sort client-side.
-  const q = query(
-    collection(db, 'challengeHistory'),
-    where('uid', '==', uid),
-    where('date', '>=', fromDate),
-  );
-
-  const snap = await getDocs(q);
-  return snap.docs
-    .map((d) => completedFromEntry(d.data() as ChallengeHistoryEntry))
-    .sort((a, b) => b.date.localeCompare(a.date));
 };
 
 // ─── Read all completions ─────────────────────────────────────────────────
@@ -177,6 +100,6 @@ export const getAllCompletions = async (uid: string): Promise<CompletedChallenge
   const q = query(collection(db, 'challengeHistory'), where('uid', '==', uid));
   const snap = await getDocs(q);
   return snap.docs
-    .map((d) => completedFromEntry(d.data() as ChallengeHistoryEntry))
+    .map((d) => completionFromEntry(d.data() as ChallengeHistoryEntry))
     .sort((a, b) => b.date.localeCompare(a.date));
 };

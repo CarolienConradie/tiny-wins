@@ -14,7 +14,7 @@ Public demo: https://tiny-wins-public-demo.web.app
 
 It auto-enters seeded data; no sign-in, setup, or credentials. It is read-only, noindexed, backed by a separate Firebase project with deny-all Firestore rules, and makes no external requests.
 
-_(Seeded demo data covers 54 days of history, 30 completions, 460 XP, a 12-day streak, and an active Life Chapter.)_
+_(Seeded demo data covers 54 days of history, 30 completions, 755 XP, a 12-day streak, and an active Life Chapter.)_
 
 ---
 
@@ -24,7 +24,7 @@ _(Seeded demo data covers 54 days of history, 30 completions, 460 XP, a 12-day s
 - Grace-day streaks, 10 XP levels and 15 achievements driven by validated completion events
 - Personal win/XP totals derived from history; client-written score fields are rejected by Firestore rules
 - Evidence-backed insights: every claim shows the count, window or streak behind it
-- Free-tier verification path: 235 unit tests, 17 Firestore rules tests, 4 Chromium E2E tests and a three-timezone date matrix
+- Free-tier verification path: 244 unit tests, 28 Firestore rules tests, 6 Chromium E2E tests and a three-timezone date matrix
 
 ---
 
@@ -45,7 +45,7 @@ _(Seeded demo data covers 54 days of history, 30 completions, 460 XP, a 12-day s
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **🧠 Smart Challenge Engine** | Weighted-pool algorithm with category preferences, anti-repeat (7 days), adaptive difficulty, and Life Chapter focus                                                             |
 | **📈 XP & 10 Levels**         | Sprout → Eternal. Bonus XP for streak milestones and achievements                                                                                                                |
-| **🔥 Streaks with Grace Day** | Miss one day? No problem. Two+ days missed resets. Milestone bonuses from 3 days up to a year                                                                                    |
+| **🔥 Streaks with Grace Day** | Each streak forgives one missed day; a second one resets it. Milestone bonuses from 3 days up to a year                                                                          |
 | **🏆 15 Achievements**        | Milestone, streak, category, and XP badges with bonus XP on unlock                                                                                                               |
 | **🤖 AI Coach**               | Curated local coaching, post-completion reflection, weekly narratives, and multi-turn chat — no AI key in the app; live model access would need a no-card server proxy (ADR 004) |
 | **📊 Progress Analytics**     | XP bar, weekly bar chart, 14-week heatmap calendar, category breakdown, evidence-backed smart insights                                                                           |
@@ -66,11 +66,11 @@ _(Seeded demo data covers 54 days of history, 30 completions, 460 XP, a 12-day s
 │                    React Native (Expo SDK 54)               │
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌────────────┐ │
 │  │ Screens  │  │Components│  │  Hooks   │  │  Zustand   │ │
-│  │ (15)     │  │ (15)     │  │ (4)      │  │ Store (1)  │ │
+│  │ (14)     │  │ (14)     │  │ (5)      │  │ Store (1)  │ │
 │  └────┬─────┘  └──────────┘  └──────────┘  └─────┬──────┘ │
 │       │                                            │       │
 │  ┌────▼────────────────────────────────────────────▼──────┐ │
-│  │                    Services (19)                       │ │
+│  │                    Services (22)                       │ │
 │  │  ChallengeEngine  │  ChallengeService  │  StreakService│ │
 │  │  AuthService      │  AIService         │  FriendsSvc   │ │
 │  │  AchievementSvc   │  Personalization   │  Insights     │ │
@@ -94,7 +94,7 @@ _(Seeded demo data covers 54 days of history, 30 completions, 460 XP, a 12-day s
 
 - **[Why Zustand over Redux](docs/adr/001-why-zustand-over-redux.md):** 2KB vs 12KB, built-in persist middleware, seamless TypeScript inference
 - **[Weighted Pool Algorithm](docs/adr/002-weighted-pool-challenge-selection.md):** Deterministic seed + preference weighting + anti-repeat window
-- **[Grace Day Streak System](docs/adr/003-grace-day-streak-system.md):** One missed day preserved; two resets
+- **[Grace Day Streak System](docs/adr/003-grace-day-streak-system.md):** One missed day forgiven per streak; a second one resets it
 - **[No Client-Side AI Secret](docs/adr/004-bff-pattern-for-ai.md):** the app ships curated local replies only; the no-card free server proxy path is documented but not deployed
 
 ---
@@ -149,17 +149,16 @@ Real accounts also need **Email/Password** enabled under Firebase console → Au
 
 ```
 src/
-├── components/       # 15 reusable UI components (Button, Card, XPBar, etc.)
+├── components/       # 14 reusable UI components (Button, Card, XPBar, etc.)
 ├── constants/        # Colors, 125 challenges, XP levels, 15 achievements, microcopy
-├── hooks/            # useAuth, useLanguage, useReflectionFlow, useTomorrowPreview
+├── hooks/            # useAuth, useDailyState, useLanguage, useReflectionFlow, useTomorrowPreview
 ├── navigation/       # Root → Auth → App (tabs + stack)
-├── screens/          # 15 screens (Home, Progress, Profile, Coach, Friends, etc.)
-├── services/         # 20 services (engine, auth, streak, AI, friends, progress, etc.)
+├── screens/          # 14 screens (Home, Progress, Profile, Coach, Friends, etc.)
+├── services/         # 22 services (engine, auth, streak, AI, friends, progress, etc.)
 ├── store/            # One persisted Zustand store + 4 domain hooks (auth, challenge, chapter, coach)
-├── repositories/     # Repository pattern interfaces + Firestore/Demo implementations
 ├── theme/            # Dark mode context provider
 ├── types/            # Shared TypeScript types
-└── utils/            # Date helpers, retry wrapper, haptics
+└── utils/            # Date helpers, dialogs, file sharing, retry wrapper, haptics
 
 functions/            # Firebase Cloud Functions — AI proxy + reminders (written, not deployed; Blaze required; ADR 004 documents a free Worker path instead)
 docs/adr/             # Architecture Decision Records
@@ -173,8 +172,8 @@ docs/adr/             # Architecture Decision Records
 
 - Completion facts live in append-only-by-convention `challengeHistory` docs keyed `{uid}_{YYYY-MM-DD}`; the client cannot edit them afterwards.
 - Security rules validate owner, date, id, field shape and point caps, and reject client writes to `users.totalCompleted` and `users.totalPoints`.
-- Personal win and XP totals are derived from history with `summarizeCompletions`; friend summaries still read profile documents and are therefore legacy/approximate.
-- Account deletion works as one batch that removes the user document together with history; history deletion alone is denied.
+- Personal win and XP totals are derived from history and streak with `summarizeProgress`, badge XP included; a friend's wins come from their streak record, because their history is private.
+- Account deletion removes the user document, history and everything else in one batch, then the sign-in account; deleting history alone is denied. It needs a sign-in from the last few minutes, which is checked before anything is deleted.
 - This is casual-cheat resistance, not server-side anti-cheat: a trusted scoring backend would require a paid or permission-gated deployment.
 - The rules tests run in both CI and the Firestore-rules deploy job before `firebase deploy` can execute.
 
@@ -212,10 +211,10 @@ docs/adr/             # Architecture Decision Records
 
 ## Testing Strategy
 
-- **235 unit tests** across 29 suites, plus **17 Firestore rules tests** run separately via `npm run test:rules`
-- **Coverage (all-files scope): 29.3% statements, 18.18% branches, 21.86% functions, 28.26% lines**
+- **244 unit tests** across 32 suites, plus **28 Firestore rules tests** run separately via `npm run test:rules`. `accountJourney.rules.test.ts` runs the app's own modules against the real rules, so a rule that blocks the app fails the build
+- **Coverage (all-files scope): 38.91% statements, 26.31% branches, 33.57% functions, 37.73% lines**
 - **Key test areas:** challenge engine (weighted pool, anti-repeat, deterministic seed, difficulty tiers), streak service (grace days, milestones, timezone-safe local dates), achievement service (condition checking), transactional challenge completion, derived progress totals, deterministic evidence-backed insights, auth flows, security guards, friend operations, demo mode data generation, onboarding completion, local demo achievement unlocks and public-demo mutation guards
-- **E2E:** 4 Playwright tests on Chromium — axe checks across Login, Home, Daily Challenge, Completed Challenge, Profile and Coach; a seeded demo journey from onboarding through streak and achievement unlocks; a PWA manifest/service-worker smoke check; and a public-demo check for auto-entry, hidden write controls and no external requests. Full offline boot is not exercised because the service worker intentionally skips localhost; run the hosted build with network off for that check. Run `npm run test:e2e` and `npm run test:e2e:demo` (CI installs Chromium automatically)
+- **E2E:** 6 Playwright tests on Chromium — axe checks across Login, Home, Daily Challenge, Completed Challenge, Profile and Coach; a seeded demo journey from onboarding through streak and achievement unlocks; a PWA manifest/service-worker smoke check; data export and sign-out from Profile; the grace day, used once and then gone; and a public-demo check for auto-entry, hidden write controls and no external requests. Full offline boot is not exercised because the service worker intentionally skips localhost; run the hosted build with network off for that check. Run `npm run test:e2e` and `npm run test:e2e:demo` (CI installs Chromium automatically)
 - **CI cost controls:** npm and Playwright browser caches, Chromium-only E2E, 7-day failure artifacts and `cancel-in-progress` on repeated pushes
 - **Pre-commit:** lint-staged runs eslint --fix + prettier --write; `tsc --noEmit` runs in CI
 - **Rules gate:** CI and the rules deploy job both run `npm run test:rules` before any rules deployment

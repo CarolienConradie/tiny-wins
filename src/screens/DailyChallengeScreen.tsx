@@ -7,7 +7,6 @@ import {
   TextInput,
   Animated,
   TouchableOpacity,
-  Alert,
 } from 'react-native';
 import { USE_NATIVE_DRIVER } from '../utils/platform';
 import { useNavigation } from '@react-navigation/native';
@@ -16,22 +15,19 @@ import { Colors, CategoryColors, CategoryLightColors } from '../constants/colors
 import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
 import { completeChallenge } from '../services/challengeService';
+import { getChapterFocus } from '../services/chapterService';
+import { MAX_NOTE_LENGTH, planCompletion } from '../services/completionPlan';
 import { swapDailyChallenge } from '../services/challengeEngine';
-import { isDemoUid } from '../services/demoMode';
-import { getEarnedIds } from '../services/achievementService';
-import { summarizeCompletions } from '../services/progressService';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { CategoryPill } from '../components/CategoryPill';
 import { todayStr } from '../utils/date';
 import { COPY } from '../constants/microcopy';
-import { STREAK_MILESTONES } from '../constants/challenges';
-import { PointsAward } from '../types';
-import { buildPersonalizationProfile, getXpMultiplier } from '../services/personalizationService';
+import { getPersonalization } from '../services/personalizationService';
 import { getPreferences } from '../services/preferencesService';
 import { useChapterStore } from '../store/chapterStore';
-import { CHAPTER_MAP } from '../constants/chapters';
 import { isPublicDemo } from '../services/publicDemo';
+import { withRetry } from '../utils/retry';
 
 export const DailyChallengeScreen: React.FC = () => {
   const publicDemo = isPublicDemo();
@@ -51,15 +47,10 @@ export const DailyChallengeScreen: React.FC = () => {
   const { activeChapter } = useChapterStore();
 
   const [note, setNote] = useState('');
-  const [loading, setLoading] = useState(false);
   const [swapping, setSwapping] = useState(false);
 
   const date = todayStr();
   const swapUsed = swapUsedDate === date;
-
-  const personalization =
-    allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null;
-  const xpMultiplier = getXpMultiplier(personalization);
 
   const cardOpacity = useRef(new Animated.Value(0)).current;
   const cardTranslY = useRef(new Animated.Value(18)).current;
@@ -100,87 +91,27 @@ export const DailyChallengeScreen: React.FC = () => {
     ]).start();
   }, []);
 
-  const handleComplete = async () => {
+  const handleComplete = () => {
     if (!user || !challenge || isCompleted) return;
-    setLoading(true);
     successNotify();
 
-    // ── Compute award optimistically from local state ─────────────────────
-    // This lets us navigate immediately without waiting for Firestore.
-    const base = challenge.points * xpMultiplier;
-    const newStreak = (streak?.current ?? 0) + 1;
-    const bonus = STREAK_MILESTONES[newStreak]?.bonus ?? 0;
-    const total = base + bonus;
-    const completedAt = new Date().toISOString();
-    const date = todayStr();
-
-    const completion = {
-      challengeId: challenge.id,
-      completedAt,
-      date,
-      note: note.trim() || undefined,
-      pointsEarned: base,
-      bonusPoints: bonus,
-    };
-
-    const nextCompletions = [completion, ...allCompletions.filter((c) => c.date !== date)];
-    const nextStreak = {
+    // Apply the plan locally and move on; saving happens in the background.
+    const plan = planCompletion({
       uid: user.uid,
-      current: newStreak,
-      longest: Math.max(streak?.longest ?? 0, newStreak),
-      lastCompletedDate: date,
-      totalDays: (streak?.totalDays ?? 0) + (streak?.lastCompletedDate === date ? 0 : 1),
-      graceDayActive: false,
-      updatedAt: completedAt,
-    };
-    const priorStreak = streak ?? {
-      uid: user.uid,
-      current: 0,
-      longest: 0,
-      lastCompletedDate: '',
-      totalDays: 0,
-      graceDayActive: false,
-      updatedAt: completedAt,
-    };
-    const priorEarned = getEarnedIds({
-      uid: user.uid,
-      allCompletions,
-      streak: priorStreak,
-      totalPoints: summarizeCompletions(allCompletions).totalPoints,
+      challenge,
+      note,
+      now: new Date(),
+      streak,
+      history: allCompletions,
     });
-    const nextEarned = getEarnedIds({
-      uid: user.uid,
-      allCompletions: nextCompletions,
-      streak: nextStreak,
-      totalPoints: summarizeCompletions(nextCompletions).totalPoints,
-    });
-    const newlyUnlockedAchievements = isDemoUid(user.uid)
-      ? [...nextEarned].filter((id) => !priorEarned.has(id))
-      : [];
-
-    const optimisticAward: PointsAward = {
-      base,
-      bonus,
-      total,
-      streakMilestone: STREAK_MILESTONES[newStreak] ? newStreak : undefined,
-      isStreakRestored: false,
-      newStreak,
-      newlyUnlockedAchievements,
-    };
-
-    // ── Update local store + navigate — instant, no Firestore wait ────────
-    markCompleted(completion, optimisticAward);
-    setLoading(false);
+    markCompleted(plan);
     navigation.navigate('CompletedChallenge');
 
-    // ── Persist to Firestore in background ────────────────────────────────
-    completeChallenge(user.uid, challenge.id, note.trim() || undefined)
-      .then((actualAward) => {
-        if (actualAward.newlyUnlockedAchievements.length > 0) {
-          const merged = { ...optimisticAward, ...actualAward };
-          setLastPointsAward(merged);
-        }
+    withRetry(() => completeChallenge(user.uid, challenge.id, plan.entry.note))
+      .then((saved) => {
+        if (saved) setLastPointsAward(saved);
       })
+      // refreshDailyState tries again on the next load.
       .catch((err) => console.warn('completeChallenge sync error:', err));
   };
 
@@ -190,18 +121,15 @@ export const DailyChallengeScreen: React.FC = () => {
     mediumImpact();
     try {
       const prefs = await getPreferences(user.uid).catch(() => null);
-      const chapterFocus = activeChapter
-        ? (CHAPTER_MAP[activeChapter.chapterId]?.focusCategories ?? [])
-        : [];
       const next = await swapDailyChallenge(
         user.uid,
         date,
         prefs,
-        personalization,
+        getPersonalization(allCompletions),
         challenge.id,
-        chapterFocus,
+        getChapterFocus(activeChapter),
       );
-      setTodayChallenge(next);
+      setTodayChallenge(next, date);
       markSwapUsed(date);
     } catch (e) {
       console.warn('swap error:', e);
@@ -314,6 +242,7 @@ export const DailyChallengeScreen: React.FC = () => {
                 placeholderTextColor={Colors.textLight}
                 multiline
                 numberOfLines={3}
+                maxLength={MAX_NOTE_LENGTH}
                 textAlignVertical="top"
               />
             </Card>
@@ -349,7 +278,6 @@ export const DailyChallengeScreen: React.FC = () => {
             <Button
               title={COPY.challenge.beforeCta}
               onPress={handleComplete}
-              loading={loading}
               style={{ backgroundColor: categoryColor }}
             />
           ) : (

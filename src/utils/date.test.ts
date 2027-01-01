@@ -1,4 +1,4 @@
-import { formatDate, getDayLabel, getGreeting } from './date';
+import { formatDate, getDayLabel, getGreeting, weekStartKey } from './date';
 
 const mockNow = (iso: string) => jest.useFakeTimers({ now: new Date(iso).getTime() });
 
@@ -44,5 +44,13 @@ describe('getGreeting', () => {
   it('returns evening greeting after 17', () => {
     mockNow('2026-07-13T20:00:00.000Z');
     expect(getGreeting()).toBe('Good evening');
+  });
+});
+
+describe('weekStartKey', () => {
+  it('is the Monday on or before the date, across a month or year end', () => {
+    expect(weekStartKey('2026-07-13')).toBe('2026-07-13');
+    expect(weekStartKey('2026-07-19')).toBe('2026-07-13');
+    expect(weekStartKey('2027-01-01')).toBe('2026-12-28');
   });
 });

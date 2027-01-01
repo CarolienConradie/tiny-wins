@@ -9,7 +9,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Colors } from '../constants/colors';
@@ -19,25 +18,19 @@ import { useChapterStore } from '../store/chapterStore';
 import { useLanguage } from '../hooks/useLanguage';
 import { useCoachStore } from '../store/coachStore';
 import { useAppStore } from '../store/useAppStore';
-import { buildPersonalizationProfile } from '../services/personalizationService';
-import { summarizeCompletions } from '../services/progressService';
+import { getPersonalization } from '../services/personalizationService';
+import { summarizeProgress } from '../services/progressService';
 import { getCoachReply } from '../services/aiService';
 import {
   saveCoachMessage,
   loadCoachConversation,
   clearCoachConversation,
 } from '../services/coachService';
+import { ALL_CATEGORIES, CATEGORY_LABELS } from '../constants/categories';
 import { CHAPTER_MAP } from '../constants/chapters';
-import { CoachContext, CoachMessage, Category } from '../types';
+import { CoachContext, CoachMessage } from '../types';
+import { confirm } from '../utils/dialog';
 import { isPublicDemo } from '../services/publicDemo';
-
-const CATEGORY_LABELS: Record<Category, string> = {
-  health: 'Health',
-  social: 'Social',
-  mindfulness: 'Mindfulness',
-  productivity: 'Productivity',
-  environment: 'Environment',
-};
 
 const STARTERS = [
   'I keep losing my streak. Help?',
@@ -53,7 +46,7 @@ export const CoachScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const { t } = useLanguage();
   const { user, profile } = useAuthStore();
-  const { streak, allCompletions } = useChallengeStore();
+  const { streak, currentStreak, allCompletions } = useChallengeStore();
   const { activeChapter } = useChapterStore();
   const { messages, addMessage, clear } = useCoachStore();
 
@@ -77,35 +70,23 @@ export const CoachScreen: React.FC = () => {
   }, [user?.uid]);
 
   const context: CoachContext = useMemo(() => {
-    const totals = summarizeCompletions(allCompletions);
-    const profileData =
-      allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null;
-    let topCategory: string | null = null;
-    if (profileData) {
-      let best = -1;
-      (Object.entries(profileData.categoryCompletions) as [Category, number][]).forEach(
-        ([cat, n]) => {
-          if (n > best) {
-            best = n;
-            topCategory = CATEGORY_LABELS[cat];
-          }
-        },
-      );
-      if (best <= 0) topCategory = null;
-    }
+    const totals = summarizeProgress(allCompletions, streak);
+    const profileData = getPersonalization(allCompletions);
+    const wins = profileData?.categoryCompletions;
+    const top = wins && [...ALL_CATEGORIES].sort((a, b) => wins[b] - wins[a])[0];
     return {
       displayName: profile?.displayName || user?.displayName || 'friend',
-      currentStreak: streak?.current ?? 0,
+      currentStreak,
       longestStreak: streak?.longest ?? 0,
       totalCompleted: totals.totalCompleted,
       totalPoints: totals.totalPoints,
       recentWeekCount: profileData?.recentWeekCount ?? 0,
-      topCategory,
+      topCategory: top && wins[top] > 0 ? CATEGORY_LABELS[top] : null,
       activeChapterTitle: activeChapter
         ? (CHAPTER_MAP[activeChapter.chapterId]?.title ?? null)
         : null,
     };
-  }, [profile, user, streak, allCompletions, activeChapter]);
+  }, [profile, user, streak, currentStreak, allCompletions, activeChapter]);
 
   const send = useCallback(
     async (text: string) => {
@@ -148,18 +129,16 @@ export const CoachScreen: React.FC = () => {
     [sending, context, addMessage, user],
   );
 
-  const confirmClear = () => {
-    Alert.alert('Clear conversation?', 'This removes your chat history with the coach.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Clear',
-        style: 'destructive',
-        onPress: () => {
-          clear();
-          if (user) clearCoachConversation(user.uid).catch(() => {});
-        },
-      },
-    ]);
+  const confirmClear = async () => {
+    const ok = await confirm({
+      title: 'Clear conversation?',
+      message: 'This removes your chat history with the coach.',
+      confirmLabel: 'Clear',
+      destructive: true,
+    });
+    if (!ok) return;
+    clear();
+    if (user) clearCoachConversation(user.uid).catch(() => {});
   };
 
   const isEmpty = messages.length === 0;
@@ -185,7 +164,7 @@ export const CoachScreen: React.FC = () => {
               A space to think out loud about your habits, plan your week, or get unstuck.
               {publicDemo
                 ? ' In this public demo, coach replies are examples only.'
-                : ' Everything you share stays on your device.'}
+                : ' Your chat is private to you, and you can clear it any time.'}
             </Text>
             {!publicDemo && (
               <View style={styles.starters}>

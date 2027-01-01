@@ -1,13 +1,18 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Colors, CategoryColors } from '../constants/colors';
 import { useAuthStore } from '../store/authStore';
 import { useChallengeStore } from '../store/challengeStore';
 import { useChapterStore } from '../store/chapterStore';
 import { CHAPTER_MAP } from '../constants/chapters';
-import { signOut, updateUserPreferences } from '../services/authService';
-import { deleteAllUserData, shareExport } from '../services/dataExportService';
+import {
+  deleteAccount,
+  RecentSignInRequiredError,
+  signOut,
+  updateUserPreferences,
+} from '../services/authService';
+import { shareExport } from '../services/dataExportService';
 import { lightImpact, heavyImpact, selectionClick } from '../utils/haptics';
 import { useLanguage, LANGUAGES } from '../hooks/useLanguage';
 import { useTheme } from '../theme/ThemeContext';
@@ -23,28 +28,22 @@ import { Card } from '../components/Card';
 import { CategoryPill } from '../components/CategoryPill';
 import { Button } from '../components/Button';
 import { COPY } from '../constants/microcopy';
-import { summarizeCompletions } from '../services/progressService';
+import { summarizeProgress } from '../services/progressService';
 import { Category } from '../types';
 import { isPublicDemo } from '../services/publicDemo';
+import { ALL_CATEGORIES } from '../constants/categories';
+import { confirm, showMessage } from '../utils/dialog';
 
-const ALL_CATEGORIES: Category[] = [
-  'health',
-  'social',
-  'mindfulness',
-  'productivity',
-  'environment',
-];
-
-const REMINDER_HOURS = [7, 8, 9, 12, 18, 20];
+const REMINDER_HOURS = [7, 8, 9, 12, 18, 19, 20];
 
 export const ProfileScreen: React.FC = () => {
   const publicDemo = isPublicDemo();
   const navigation = useNavigation<any>();
   const { user, profile, updatePreferences, signOut: clearAuth } = useAuthStore();
-  const { allCompletions, streak } = useChallengeStore();
+  const { allCompletions, streak, currentStreak } = useChallengeStore();
   const { activeChapter } = useChapterStore();
   const activeChapterDef = activeChapter ? CHAPTER_MAP[activeChapter.chapterId] : null;
-  const totals = useMemo(() => summarizeCompletions(allCompletions), [allCompletions]);
+  const totals = useMemo(() => summarizeProgress(allCompletions, streak), [allCompletions, streak]);
 
   const [selectedCats, setSelectedCats] = useState<Category[]>(profile?.preferredCategories ?? []);
   const [savingPrefs, setSavingPrefs] = useState(false);
@@ -85,9 +84,9 @@ export const ProfileScreen: React.FC = () => {
       await updateUserPreferences(user.uid, selectedCats);
       updatePreferences(selectedCats);
       setPrefsChanged(false);
-      Alert.alert('Saved', 'Your preferences have been updated.');
+      showMessage('Saved', 'Your preferences have been updated.');
     } catch {
-      Alert.alert('Error', 'Could not save preferences. Please try again.');
+      showMessage('Error', 'Could not save preferences. Please try again.');
     } finally {
       setSavingPrefs(false);
     }
@@ -102,7 +101,7 @@ export const ProfileScreen: React.FC = () => {
       setNotifEnabled(ok);
       if (!ok) {
         setPermDenied(true);
-        Alert.alert('Notifications blocked', COPY.notifications.permissionDenied);
+        showMessage('Notifications blocked', COPY.notifications.permissionDenied);
       }
     } finally {
       setNotifLoading(false);
@@ -111,7 +110,7 @@ export const ProfileScreen: React.FC = () => {
 
   const toggleNotifications = async (value: boolean) => {
     if (permDenied) {
-      Alert.alert('Notifications blocked', COPY.notifications.permissionDenied);
+      showMessage('Notifications blocked', COPY.notifications.permissionDenied);
       return;
     }
     if (!value) {
@@ -132,15 +131,13 @@ export const ProfileScreen: React.FC = () => {
     // is the classic way to burn your one shot at getting permission.
     const perm = await getNotificationPermission();
     if (perm === 'undetermined') {
-      Alert.alert(
-        'One gentle nudge a day',
-        `A single notification at your chosen time — no marketing, no streaks-shaming, nothing else. You can turn it off any time.`,
-        [
-          { text: 'Not now', style: 'cancel' },
-          { text: 'Enable', onPress: enableNotifications },
-        ],
-      );
-      return;
+      const ok = await confirm({
+        title: 'One gentle nudge a day',
+        message: `A single notification at your chosen time — no marketing, no streaks-shaming, nothing else. You can turn it off any time.`,
+        confirmLabel: 'Enable',
+        cancelLabel: 'Not now',
+      });
+      if (!ok) return;
     }
 
     await enableNotifications();
@@ -166,49 +163,47 @@ export const ProfileScreen: React.FC = () => {
     try {
       await shareExport(user.uid);
     } catch {
-      Alert.alert('Export error', 'Could not export your data. Please try again.');
+      showMessage('Export error', 'Could not export your data. Please try again.');
     }
   };
 
-  const handleDeleteAccount = () => {
+  const handleDeleteAccount = async () => {
     if (!user) return;
     heavyImpact();
-    Alert.alert(
-      'Delete your account?',
-      'This will permanently delete all your data including challenge history, streaks, achievements, and friends. This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete everything',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteAllUserData(user.uid);
-              await signOut();
-              clearAuth();
-            } catch {
-              Alert.alert('Error', 'Could not delete account. Please try again.');
-            }
-          },
-        },
-      ],
-    );
+    const ok = await confirm({
+      title: 'Delete your account?',
+      message:
+        'This will permanently delete all your data including challenge history, streaks, achievements, and friends. This cannot be undone.',
+      confirmLabel: 'Delete everything',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteAccount(user.uid);
+    } catch (e) {
+      if (e instanceof RecentSignInRequiredError) {
+        showMessage(
+          'Please sign in again first',
+          'To protect your account, sign out, sign back in, and then delete it. Nothing has been deleted yet.',
+        );
+      } else {
+        showMessage('Error', 'Could not delete account. Please try again.');
+      }
+    }
   };
 
   // ── Sign out ─────────────────────────────────────────────────────────────
 
-  const handleSignOut = () => {
-    Alert.alert('Sign out', 'Are you sure you want to sign out?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Sign out',
-        style: 'destructive',
-        onPress: async () => {
-          await signOut();
-          clearAuth();
-        },
-      },
-    ]);
+  const handleSignOut = async () => {
+    const ok = await confirm({
+      title: 'Sign out',
+      message: 'Are you sure you want to sign out?',
+      confirmLabel: 'Sign out',
+      destructive: true,
+    });
+    if (!ok) return;
+    await signOut();
+    clearAuth();
   };
 
   const { lang, setLanguage } = useLanguage();
@@ -246,7 +241,7 @@ export const ProfileScreen: React.FC = () => {
           </View>
           <View style={styles.statDivider} />
           <View style={styles.stat}>
-            <Text style={styles.statValue}>{streak?.current ?? 0}</Text>
+            <Text style={styles.statValue}>{currentStreak}</Text>
             <Text style={styles.statLabel}>streak</Text>
           </View>
           <View style={styles.statDivider} />

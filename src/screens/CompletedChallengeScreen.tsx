@@ -24,18 +24,24 @@ import { COPY } from '../constants/microcopy';
 import { useChapterStore } from '../store/chapterStore';
 import { useReflectionFlow } from '../hooks/useReflectionFlow';
 import { useTomorrowPreview } from '../hooks/useTomorrowPreview';
-import { summarizeCompletions } from '../services/progressService';
+import { summarizeProgress } from '../services/progressService';
 
 // ── Main screen ───────────────────────────────────────────────────────────
 
 export const CompletedChallengeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const { user } = useAuthStore();
-  const { lastPointsAward, streak, allCompletions, todayChallenge, todayCompletion } =
-    useChallengeStore();
+  const {
+    lastPointsAward,
+    streak,
+    currentStreak,
+    allCompletions,
+    todayChallenge,
+    todayCompletion,
+  } = useChallengeStore();
   const { activeChapter } = useChapterStore();
 
-  const totals = useMemo(() => summarizeCompletions(allCompletions), [allCompletions]);
+  const totals = useMemo(() => summarizeProgress(allCompletions, streak), [allCompletions, streak]);
   const tomorrowChallenge = useTomorrowPreview(user?.uid, allCompletions, activeChapter);
   const reflection = useReflectionFlow(todayChallenge, todayCompletion?.note);
 
@@ -47,7 +53,6 @@ export const CompletedChallengeScreen: React.FC = () => {
   const statsOpacity = useRef(new Animated.Value(0)).current;
 
   const award = lastPointsAward;
-  const currentStreak = streak?.current ?? award?.newStreak ?? 0;
   const hasMilestone = !!award?.streakMilestone;
   const milestoneInfo = award?.streakMilestone ? STREAK_MILESTONES[award.streakMilestone] : null;
   const newAchievements = award?.newlyUnlockedAchievements ?? [];
@@ -279,7 +284,7 @@ export const CompletedChallengeScreen: React.FC = () => {
           <View style={styles.actions}>
             <TouchableOpacity
               style={styles.primaryBtn}
-              onPress={() => navigation.navigate('Main', { screen: 'Home' })}
+              onPress={() => navigation.popTo('Main', { screen: 'Home' })}
               activeOpacity={0.85}
               accessibilityRole="button"
               accessibilityLabel="Go home"
@@ -287,7 +292,7 @@ export const CompletedChallengeScreen: React.FC = () => {
               <Text style={styles.primaryBtnText}>{COPY.completion.backCta}</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => navigation.navigate('Main', { screen: 'Progress' })}
+              onPress={() => navigation.popTo('Main', { screen: 'Progress' })}
               style={styles.ghostBtn}
               activeOpacity={0.7}
               accessibilityRole="button"

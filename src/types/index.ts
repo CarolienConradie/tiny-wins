@@ -53,7 +53,7 @@ export interface StreakRecord {
   longest: number;
   lastCompletedDate: string;
   totalDays: number;
-  /** True when streak was preserved via a grace day on the most recent update */
+  /** This streak has used its one grace day (ADR 003). Cleared when a new streak starts. */
   graceDayActive: boolean;
   updatedAt: string;
 }
@@ -240,21 +240,6 @@ export interface PointsAward {
 }
 
 // ─── Navigation ───────────────────────────────────────────────────────────
-export type RootStackParamList = {
-  Splash: undefined;
-  Onboarding: undefined;
-  Login: undefined;
-  Signup: undefined;
-  Main: undefined;
-};
-
-export type MainTabParamList = {
-  Home: undefined;
-  DailyChallenge: undefined;
-  Progress: undefined;
-  Profile: undefined;
-};
-
 export type AuthStackParamList = {
   Login: undefined;
   Signup: undefined;

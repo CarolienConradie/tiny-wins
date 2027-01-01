@@ -2,15 +2,8 @@ import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, ViewStyle } from 'react-native';
 import { Colors, CategoryColors, CategoryLightColors } from '../constants/colors';
 import { A11Y_HIT_SLOP, MIN_TOUCH_TARGET } from '../constants/a11y';
+import { CATEGORY_LABELS } from '../constants/categories';
 import { Category } from '../types';
-
-const CATEGORY_LABELS: Record<Category, string> = {
-  health: '🌿 Health',
-  social: '💌 Social',
-  mindfulness: '🧘 Mindfulness',
-  productivity: '⚡ Productivity',
-  environment: '🌍 Environment',
-};
 
 interface CategoryPillProps {
   category: Category;

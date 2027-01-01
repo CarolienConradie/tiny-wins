@@ -6,7 +6,6 @@
  */
 
 export const COPY = {
-
   // ── Splash ───────────────────────────────────────────────────────────────
   splash: {
     tagline: 'small steps, big life',
@@ -20,7 +19,7 @@ export const COPY = {
     signupSubtitle: 'One tiny win a day adds up to a whole life.',
     loginCta: 'Sign in',
     signupCta: 'Create account',
-    noAccount: "New here?",
+    noAccount: 'New here?',
     hasAccount: 'Already have an account?',
     signupLink: 'Create an account',
     loginLink: 'Sign in',
@@ -38,8 +37,8 @@ export const COPY = {
   // ── Home ──────────────────────────────────────────────────────────────────
   home: {
     loadingChallenge: 'Finding your challenge…',
-    completedFooter: 'You showed up. That\'s the whole thing. 🌿',
-    defaultFooter: 'One tiny win today. That\'s all it takes. ✨',
+    completedFooter: "You showed up. That's the whole thing. 🌿",
+    defaultFooter: "One tiny win today. That's all it takes. ✨",
     streakBest: (n: number) => `🏅 Personal best: ${n}-day streak`,
     weekSummary: (n: number) => `${n} of 7 days — keep the thread going`,
   },
@@ -56,8 +55,7 @@ export const COPY = {
     afterCta: 'See how you did →',
     beforeFooter: 'No pressure. Just see how it feels.',
     afterFooter: 'You showed up for yourself today. That matters. 🌿',
-    pointsPreview: (pts: number) =>
-      `Complete this to earn ⭐ ${pts} points`,
+    pointsPreview: (pts: number) => `Complete this to earn ⭐ ${pts} points`,
     earnedLabel: (pts: number) => `You earned ⭐ ${pts} points`,
     bonusLabel: (bonus: number) => ` (+${bonus} bonus)`,
     loadingEmpty: 'Loading your challenge…',
@@ -68,14 +66,14 @@ export const COPY = {
     headline: 'Tiny Win!',
     messages: [
       "You did something kind for yourself today. That's everything.",
-      "Small actions, repeated, become who you are.",
-      "One tiny win. Real and yours.",
-      "This is what progress looks like — simple and steady.",
+      'Small actions, repeated, become who you are.',
+      'One tiny win. Real and yours.',
+      'This is what progress looks like — simple and steady.',
       "You showed up. That's the hardest part.",
-      "Momentum is built one day at a time.",
-      "Done is enough. You showed up.",
-      "Small steps matter. That was one of them.",
-      "The effort counts. Always.",
+      'Momentum is built one day at a time.',
+      'Done is enough. You showed up.',
+      'Small steps matter. That was one of them.',
+      'The effort counts. Always.',
       "You're building something real, one day at a time.",
     ],
     pointsLabel: 'Points earned',
@@ -90,7 +88,7 @@ export const COPY = {
     thisWeek: 'This week',
     streak: 'Streak',
     categories: 'Category consistency',
-    insights: 'What we\'ve noticed',
+    insights: "What we've noticed",
     achievements: 'Achievements',
     history: 'Recent history',
     emptyHistory: 'Your first win is waiting today. 🌱',
@@ -109,7 +107,7 @@ export const COPY = {
     saveCta: 'Save preferences',
     aboutTitle: 'About TinyWins',
     aboutText:
-      'TinyWins believes in the power of small, consistent actions. One meaningful thing a day — that\'s all it takes to build a life you love.',
+      "TinyWins believes in the power of small, consistent actions. One meaningful thing a day — that's all it takes to build a life you love.",
     notificationsTitle: 'Daily reminder',
     notificationsDesc: 'A gentle nudge at your chosen time.',
     signOut: 'Sign out',
@@ -131,31 +129,33 @@ export const COPY = {
       "You've been building something. Keep going.",
       "Today's challenge is ready for you.",
       "One tiny win today. You've got this.",
-      "Small steps matter — including this one.",
+      'Small steps matter — including this one.',
     ],
     midweekNudges: [
       { title: 'Small steps matter', body: 'Every tiny win adds up to something real.' },
       { title: 'Done is enough', body: "You don't need to be perfect. Just show up." },
       { title: "You're building something", body: 'Consistency is quiet work. Keep going.' },
-      { title: 'One tiny win', body: 'That\'s all you need today.' },
+      { title: 'One tiny win', body: "That's all you need today." },
     ],
     timeLabels: {
-      7:  '7:00 AM — early bird',
-      8:  '8:00 AM — morning',
-      9:  '9:00 AM — mid-morning',
+      7: '7:00 AM — early bird',
+      8: '8:00 AM — morning',
+      9: '9:00 AM — mid-morning',
       12: '12:00 PM — midday',
       18: '6:00 PM — evening',
+      19: '7:00 PM — wind-down',
       20: '8:00 PM — night owl',
     } as Record<number, string>,
-    permissionDenied: "You've turned off notifications. You can enable them in your device settings.",
+    permissionDenied:
+      "You've turned off notifications. You can enable them in your device settings.",
     enabledMsg: '✓ Reminder set',
     disabledMsg: 'Reminder turned off',
   },
 
   // ── Empty states ──────────────────────────────────────────────────────────
   empty: {
-    noHistory: "No wins yet — your first one is waiting today. 🌱",
-    noInsights: "Keep showing up — your patterns will reveal themselves.",
+    noHistory: 'No wins yet — your first one is waiting today. 🌱',
+    noInsights: 'Keep showing up — your patterns will reveal themselves.',
     loading: 'Just a moment…',
   },
 };

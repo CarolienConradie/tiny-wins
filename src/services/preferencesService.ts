@@ -1,22 +1,12 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { assertWritable } from './publicDemo';
 import { db } from './firebase';
+import { categoryRecord } from '../constants/categories';
 import { Category, UserPreferences } from '../types';
 import { isDemoUid, isFirebaseConfigured, DEMO_PROFILE } from './demoMode';
 
-const ALL_CATEGORIES: Category[] = [
-  'health',
-  'social',
-  'mindfulness',
-  'productivity',
-  'environment',
-];
-
-const defaultWeights = (): Record<Category, number> =>
-  Object.fromEntries(ALL_CATEGORIES.map((c) => [c, 1])) as Record<Category, number>;
-
 const buildPrefs = (uid: string, categories: Category[]): UserPreferences => {
-  const weights = defaultWeights();
+  const weights = categoryRecord(1);
   categories.forEach((c) => {
     weights[c] = 3;
   });

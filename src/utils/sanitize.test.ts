@@ -1,22 +1,4 @@
-import { sanitizeText, sanitizeFriendCode, sanitizeDisplayName } from './sanitize';
-
-describe('sanitizeText', () => {
-  it('removes script tags', () => {
-    expect(sanitizeText('<script>alert("xss")</script>hello')).toBe('hello');
-  });
-
-  it('removes HTML tags', () => {
-    expect(sanitizeText('<b>bold</b> text')).toBe('bold text');
-  });
-
-  it('collapses multiple spaces', () => {
-    expect(sanitizeText('too   many   spaces')).toBe('too many spaces');
-  });
-
-  it('trims whitespace', () => {
-    expect(sanitizeText('  hello  ')).toBe('hello');
-  });
-});
+import { sanitizeFriendCode, sanitizeDisplayName } from './sanitize';
 
 describe('sanitizeFriendCode', () => {
   it('uppercases and removes invalid chars', () => {

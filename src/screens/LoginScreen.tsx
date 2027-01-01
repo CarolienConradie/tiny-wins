@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Alert,
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
@@ -17,6 +16,7 @@ import { Button } from '../components/Button';
 import { signIn } from '../services/authService';
 import { signInAsDemo, DEMO_EMAIL, DEMO_PASSWORD } from '../services/demoMode';
 import { AuthStackParamList } from '../types';
+import { showMessage } from '../utils/dialog';
 
 type Nav = NativeStackNavigationProp<AuthStackParamList, 'Login'>;
 
@@ -28,14 +28,14 @@ export const LoginScreen: React.FC = () => {
 
   const handleLogin = async () => {
     if (!email.trim() || !password) {
-      Alert.alert('Missing fields', 'Please enter your email and password.');
+      showMessage('Missing fields', 'Please enter your email and password.');
       return;
     }
     setLoading(true);
     try {
       await signIn(email.trim().toLowerCase(), password);
     } catch (err: any) {
-      Alert.alert('Login failed', err.message || 'Please check your credentials.');
+      showMessage('Login failed', err.message || 'Please check your credentials.');
     } finally {
       setLoading(false);
     }

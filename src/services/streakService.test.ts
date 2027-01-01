@@ -1,21 +1,7 @@
-const mockGetDoc = jest.fn();
-const mockSetDoc = jest.fn();
-
 jest.mock('./firebase', () => ({ db: {} }));
 
-jest.mock('firebase/firestore', () => ({
-  doc: jest.fn((_db: unknown, ...parts: string[]) => parts.join('/')),
-  getDoc: (...args: unknown[]) => mockGetDoc(...args),
-  setDoc: (...args: unknown[]) => mockSetDoc(...args),
-}));
-
-import { getGraceDayStatus, refreshGraceDayFlag } from './streakService';
+import { calculateStreakUpdate, getCurrentStreak, getGraceDayStatus } from './streakService';
 import { StreakRecord } from '../types';
-
-beforeEach(() => {
-  jest.clearAllMocks();
-  mockSetDoc.mockResolvedValue(undefined);
-});
 
 const makeStreak = (lastCompletedDate: string): StreakRecord => ({
   uid: 'test',
@@ -38,6 +24,12 @@ describe('getGraceDayStatus', () => {
 
   it('returns "at_risk" when last completed 2 days ago', () => {
     expect(getGraceDayStatus(makeStreak('2026-07-11'), '2026-07-13')).toBe('at_risk');
+  });
+
+  it('returns "lost" after a missed day when the grace day is already used', () => {
+    const used = { ...makeStreak('2026-07-11'), graceDayActive: true };
+    expect(getGraceDayStatus(used, '2026-07-13')).toBe('lost');
+    expect(getCurrentStreak(used, '2026-07-13')).toBe(0);
   });
 
   it('returns "lost" when last completed 3+ days ago', () => {
@@ -87,37 +79,38 @@ describe('getGraceDayStatus', () => {
   });
 });
 
-describe('refreshGraceDayFlag', () => {
-  it('returns null when no streak record exists', async () => {
-    mockGetDoc.mockResolvedValue({ exists: () => false });
-
-    expect(await refreshGraceDayFlag('test', '2026-07-13')).toBeNull();
-    expect(mockSetDoc).not.toHaveBeenCalled();
+describe('getCurrentStreak', () => {
+  it('counts a streak that is safe or on its grace day', () => {
+    expect(getCurrentStreak(makeStreak('2026-07-12'), '2026-07-13')).toBe(5);
+    expect(getCurrentStreak(makeStreak('2026-07-11'), '2026-07-13')).toBe(5);
   });
 
-  it('does not write when the grace-day flag is already correct', async () => {
-    mockGetDoc.mockResolvedValue({
-      exists: () => true,
-      data: () => makeStreak('2026-07-12'),
-    });
+  it('is zero once the streak has lapsed or never started', () => {
+    expect(getCurrentStreak(makeStreak('2026-07-10'), '2026-07-13')).toBe(0);
+    expect(getCurrentStreak(null, '2026-07-13')).toBe(0);
+  });
+});
 
-    await refreshGraceDayFlag('test', '2026-07-13');
+describe('one grace day per streak', () => {
+  /** Plays a run of wins, given as days of July 2026. */
+  const play = (...days: number[]) =>
+    days.reduce<StreakRecord | null>((streak, day) => {
+      const date = `2026-07-${String(day).padStart(2, '0')}`;
+      return calculateStreakUpdate('u', streak, date, `${date}T12:00:00.000Z`).record;
+    }, null);
 
-    expect(mockSetDoc).not.toHaveBeenCalled();
+  it('forgives the first missed day and remembers it was used', () => {
+    expect(play(1, 2, 4)).toMatchObject({ current: 3, graceDayActive: true });
+    expect(play(1, 2, 4, 5, 6)).toMatchObject({ current: 5, graceDayActive: true });
   });
 
-  it('persists the flag when a streak becomes at risk', async () => {
-    mockGetDoc.mockResolvedValue({
-      exists: () => true,
-      data: () => makeStreak('2026-07-11'),
-    });
+  it('resets on a second missed day, however much later it comes', () => {
+    expect(play(1, 3, 5)).toMatchObject({ current: 1, longest: 2 });
+    expect(play(1, 2, 4, 5, 6, 7, 8, 10)).toMatchObject({ current: 1, longest: 7, totalDays: 8 });
+  });
 
-    const result = await refreshGraceDayFlag('test', '2026-07-13');
-
-    expect(result?.graceDayActive).toBe(true);
-    expect(mockSetDoc).toHaveBeenCalledWith(
-      'streaks/test',
-      expect.objectContaining({ graceDayActive: true }),
-    );
+  it('gives the next streak its own grace day', () => {
+    expect(play(1, 3, 5)).toMatchObject({ graceDayActive: false });
+    expect(play(1, 3, 5, 7)).toMatchObject({ current: 2, graceDayActive: true });
   });
 });

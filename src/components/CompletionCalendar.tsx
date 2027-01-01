@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Colors } from '../constants/colors';
 import { CompletedChallenge } from '../types';
+import { toDateKey } from '../utils/date';
 
 interface Props {
   completions: CompletedChallenge[];
@@ -12,8 +13,6 @@ const DAYS = 7;
 const CELL = 16;
 const GAP = 3;
 const DAY_LABELS = ['M', '', 'W', '', 'F', '', 'S'];
-
-const toDateStr = (d: Date) => d.toISOString().split('T')[0];
 
 const addDays = (d: Date, n: number) => {
   const r = new Date(d);
@@ -29,7 +28,7 @@ export const CompletionCalendar: React.FC<Props> = React.memo(
   ({ completions }) => {
     const { grid, monthLabels, todayStr } = useMemo(() => {
       const today = new Date();
-      const ts = toDateStr(today);
+      const ts = toDateKey(today);
 
       // Align start to Monday of the week 13 weeks ago
       const dow = today.getDay(); // 0=Sun
@@ -45,7 +44,7 @@ export const CompletionCalendar: React.FC<Props> = React.memo(
         const week: { date: string; isFuture: boolean }[] = [];
         for (let d = 0; d < DAYS; d++) {
           const cell = addDays(startDate, w * 7 + d);
-          const ds = toDateStr(cell);
+          const ds = toDateKey(cell);
           week.push({ date: ds, isFuture: ds > ts });
         }
         g.push(week);

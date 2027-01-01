@@ -26,17 +26,11 @@ jest.mock('firebase/firestore', () => ({
 }));
 
 jest.mock('./streakService', () => ({
-  updateStreak: jest.fn(),
   calculateStreakUpdate: (...args: unknown[]) => mockCalculateStreakUpdate(...args),
 }));
 
 jest.mock('./achievementService', () => ({
-  checkAndUnlockAchievements: jest.fn(),
   calculateAchievementUnlock: (...args: unknown[]) => mockCalculateAchievementUnlock(...args),
-}));
-
-jest.mock('./challengeEngine', () => ({
-  markDailyChallengeCompleted: jest.fn(() => Promise.resolve()),
 }));
 
 jest.mock('../constants/challenges', () => {
@@ -103,7 +97,6 @@ beforeEach(() => {
   mockCalculateAchievementUnlock.mockReturnValue({
     record: { uid: UID, unlocked: {}, updatedAt: DAY },
     newlyUnlocked: [],
-    bonusXP: 0,
   });
   setTransactionData(false);
 });

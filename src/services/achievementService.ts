@@ -1,11 +1,10 @@
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { assertWritable } from './publicDemo';
+import { doc, getDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { AchievementRecord, Category, CompletedChallenge, StreakRecord } from '../types';
-import { ACHIEVEMENTS, ACHIEVEMENT_MAP } from '../constants/achievements';
-import { CHALLENGES } from '../constants/challenges';
+import { ACHIEVEMENT_MAP } from '../constants/achievements';
+import { getChallengeById } from '../constants/challenges';
 
-// ─── Firestore read/write ─────────────────────────────────────────────────
+// ─── Read ─────────────────────────────────────────────────
 
 export const getAchievementRecord = async (uid: string): Promise<AchievementRecord> => {
   const snap = await getDoc(doc(db, 'achievements', uid));
@@ -13,23 +12,23 @@ export const getAchievementRecord = async (uid: string): Promise<AchievementReco
   return { uid, unlocked: {}, updatedAt: new Date().toISOString() };
 };
 
-const saveAchievementRecord = async (record: AchievementRecord): Promise<void> => {
-  assertWritable('saveAchievementRecord');
-  await setDoc(doc(db, 'achievements', record.uid), record);
-};
-
 // ─── Condition checker ────────────────────────────────────────────────────
 
 interface CheckInput {
-  uid: string;
   allCompletions: CompletedChallenge[];
-  streak: StreakRecord;
+  streak: StreakRecord | null;
+  /** XP from wins alone. Badge XP is added here, because it counts towards the XP badges too. */
   totalPoints: number;
 }
+
+/** XP that a set of badges is worth. */
+export const badgeXP = (ids: Iterable<string>): number =>
+  [...ids].reduce((sum, id) => sum + (ACHIEVEMENT_MAP[id]?.xpBonus ?? 0), 0);
 
 /** Returns ids of achievements whose conditions are NOW met. */
 export const getEarnedIds = (input: CheckInput): Set<string> => {
   const { allCompletions, streak, totalPoints } = input;
+  const longest = streak?.longest ?? 0;
   const earned = new Set<string>();
 
   const total = allCompletions.length;
@@ -37,7 +36,7 @@ export const getEarnedIds = (input: CheckInput): Set<string> => {
   // Category counts
   const catCounts: Partial<Record<Category, number>> = {};
   for (const c of allCompletions) {
-    const ch = CHALLENGES.find((x) => x.id === c.challengeId);
+    const ch = getChallengeById(c.challengeId);
     if (ch) catCounts[ch.category] = (catCounts[ch.category] ?? 0) + 1;
   }
 
@@ -48,10 +47,10 @@ export const getEarnedIds = (input: CheckInput): Set<string> => {
   if (total >= 50) earned.add('wins_50');
 
   // Streaks (use the all-time longest so the badge sticks after a reset)
-  if (streak.longest >= 3) earned.add('streak_3');
-  if (streak.longest >= 7) earned.add('streak_7');
-  if (streak.longest >= 14) earned.add('streak_14');
-  if (streak.longest >= 30) earned.add('streak_30');
+  if (longest >= 3) earned.add('streak_3');
+  if (longest >= 7) earned.add('streak_7');
+  if (longest >= 14) earned.add('streak_14');
+  if (longest >= 30) earned.add('streak_30');
 
   // Category milestones
   if ((catCounts.health ?? 0) >= 5) earned.add('health_5');
@@ -60,9 +59,9 @@ export const getEarnedIds = (input: CheckInput): Set<string> => {
   if ((catCounts.productivity ?? 0) >= 5) earned.add('productivity_5');
   if ((catCounts.environment ?? 0) >= 5) earned.add('environment_5');
 
-  // XP thresholds
-  if (totalPoints >= 100) earned.add('xp_100');
-  if (totalPoints >= 500) earned.add('xp_500');
+  // XP thresholds, lowest first: the XP from one badge can be what earns the next
+  if (totalPoints + badgeXP(earned) >= 100) earned.add('xp_100');
+  if (totalPoints + badgeXP(earned) >= 500) earned.add('xp_500');
 
   return earned;
 };
@@ -73,13 +72,11 @@ export interface AchievementCheckResult {
   record: AchievementRecord;
   /** Ids that were just unlocked (not previously in Firestore) */
   newlyUnlocked: string[];
-  /** Total bonus XP from newly unlocked achievements */
-  bonusXP: number;
 }
 
 /**
- * Check all achievement conditions, persist any newly earned ones, and
- * award bonus XP on the user document. Returns the full record + new unlocks.
+ * Check all achievement conditions. Returns the full record + new unlocks.
+ * Their XP is not stored: summarizeProgress works it out with the total.
  */
 export const calculateAchievementUnlock = (
   record: AchievementRecord,
@@ -88,14 +85,11 @@ export const calculateAchievementUnlock = (
 ): AchievementCheckResult => {
   const unlocked = { ...record.unlocked };
   const newlyUnlocked: string[] = [];
-  let bonusXP = 0;
 
   for (const id of getEarnedIds(input)) {
     if (!unlocked[id]) {
       unlocked[id] = now;
       newlyUnlocked.push(id);
-      const def = ACHIEVEMENT_MAP[id];
-      if (def) bonusXP += def.xpBonus;
     }
   }
 
@@ -105,20 +99,5 @@ export const calculateAchievementUnlock = (
     updatedAt: newlyUnlocked.length > 0 ? now : record.updatedAt,
   };
 
-  return { record: updated, newlyUnlocked, bonusXP };
-};
-
-export const checkAndUnlockAchievements = async (
-  input: CheckInput,
-): Promise<AchievementCheckResult> => {
-  assertWritable('checkAndUnlockAchievements');
-  const { uid } = input;
-  const record = await getAchievementRecord(uid);
-  const result = calculateAchievementUnlock(record, input, new Date().toISOString());
-
-  if (result.newlyUnlocked.length > 0) {
-    await saveAchievementRecord(result.record);
-  }
-
-  return result;
+  return { record: updated, newlyUnlocked };
 };

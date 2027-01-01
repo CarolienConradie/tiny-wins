@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Alert,
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
@@ -16,6 +15,8 @@ import { Colors } from '../constants/colors';
 import { Button } from '../components/Button';
 import { signUp } from '../services/authService';
 import { AuthStackParamList } from '../types';
+import { showMessage } from '../utils/dialog';
+import { sanitizeDisplayName } from '../utils/sanitize';
 
 type Nav = NativeStackNavigationProp<AuthStackParamList, 'Signup'>;
 
@@ -27,19 +28,20 @@ export const SignupScreen: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   const handleSignup = async () => {
-    if (!name.trim() || !email.trim() || !password) {
-      Alert.alert('Missing fields', 'Please fill in all fields.');
+    const displayName = sanitizeDisplayName(name);
+    if (!displayName || !email.trim() || !password) {
+      showMessage('Missing fields', 'Please fill in all fields.');
       return;
     }
     if (password.length < 6) {
-      Alert.alert('Password too short', 'Password must be at least 6 characters.');
+      showMessage('Password too short', 'Password must be at least 6 characters.');
       return;
     }
     setLoading(true);
     try {
-      await signUp(email.trim().toLowerCase(), password, name.trim());
+      await signUp(email.trim().toLowerCase(), password, displayName);
     } catch (err: any) {
-      Alert.alert('Sign up failed', err.message || 'Something went wrong.');
+      showMessage('Sign up failed', err.message || 'Something went wrong.');
     } finally {
       setLoading(false);
     }
@@ -71,6 +73,7 @@ export const SignupScreen: React.FC = () => {
               placeholder="What should we call you?"
               placeholderTextColor={Colors.textLight}
               autoCapitalize="words"
+              maxLength={50}
             />
           </View>
 

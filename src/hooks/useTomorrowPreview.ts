@@ -1,16 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Challenge, CompletedChallenge, ActiveChapter } from '../types';
 import { previewTomorrowChallenge } from '../services/challengeEngine';
-import { buildPersonalizationProfile } from '../services/personalizationService';
+import { getPersonalization } from '../services/personalizationService';
 import { getPreferences } from '../services/preferencesService';
-import { CHAPTER_MAP } from '../constants/chapters';
-import { toDateKey } from '../utils/date';
-
-const tomorrowDate = (): string => {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return toDateKey(d);
-};
+import { getChapterFocus } from '../services/chapterService';
+import { offsetDateKey, todayStr } from '../utils/date';
 
 const RECENT_WINDOW_DAYS = 7;
 
@@ -28,18 +22,10 @@ export const useTomorrowPreview = (
 
   useEffect(() => {
     if (!uid) return;
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - RECENT_WINDOW_DAYS);
-    const cutoffStr = toDateKey(cutoff);
+    const today = todayStr();
+    const cutoffStr = offsetDateKey(today, -RECENT_WINDOW_DAYS);
 
     const recentIds = allCompletions.filter((c) => c.date >= cutoffStr).map((c) => c.challengeId);
-
-    const personalization =
-      allCompletions.length > 0 ? buildPersonalizationProfile(allCompletions) : null;
-
-    const chapterFocus = activeChapter
-      ? (CHAPTER_MAP[activeChapter.chapterId]?.focusCategories ?? [])
-      : [];
 
     getPreferences(uid)
       .catch(() => null)
@@ -47,11 +33,11 @@ export const useTomorrowPreview = (
         setPreview(
           previewTomorrowChallenge(
             uid,
-            tomorrowDate(),
+            offsetDateKey(today, 1),
             recentIds,
             prefs,
-            personalization,
-            chapterFocus,
+            getPersonalization(allCompletions),
+            getChapterFocus(activeChapter),
           ),
         );
       });

@@ -1,78 +1,106 @@
 import { doc, getDoc, collection, getDocs, writeBatch, query, where } from 'firebase/firestore';
+import { useAppStore } from '../store/useAppStore';
+import { todayStr } from '../utils/date';
+import { shareTextFile } from '../utils/shareFile';
 import { db } from './firebase';
 import { isDemoUid, isFirebaseConfigured } from './demoMode';
 import { assertWritable } from './publicDemo';
 
 interface ExportData {
   exportedAt: string;
-  profile: Record<string, unknown> | null;
-  completions: Record<string, unknown>[];
-  streak: Record<string, unknown> | null;
-  achievements: Record<string, unknown> | null;
-  preferences: Record<string, unknown> | null;
+  profile: unknown;
+  completions: unknown[];
+  streak: unknown;
+  achievements: unknown;
+  preferences: unknown;
+  friends: unknown[];
+  coachMessages: unknown[];
 }
 
+const ownedDocs = (name: 'challengeHistory' | 'dailyChallenges', uid: string) =>
+  getDocs(query(collection(db, name), where('uid', '==', uid)));
+const friendDocs = (uid: string) => getDocs(collection(db, 'users', uid, 'friends'));
+const coachDocs = (uid: string) => getDocs(collection(db, 'coachConversations', uid, 'messages'));
+
 export const exportUserData = async (uid: string): Promise<ExportData> => {
+  const exportedAt = new Date().toISOString();
+
   if (isDemoUid(uid) || !isFirebaseConfigured()) {
+    const { profile, allCompletions, streak, messages } = useAppStore.getState();
     return {
-      exportedAt: new Date().toISOString(),
-      profile: null,
-      completions: [],
-      streak: null,
+      exportedAt,
+      profile,
+      completions: allCompletions,
+      streak,
       achievements: null,
       preferences: null,
+      friends: [],
+      coachMessages: messages,
     };
   }
 
-  const [profileSnap, streakSnap, achievementSnap, prefsSnap] = await Promise.all([
-    getDoc(doc(db, 'users', uid)),
-    getDoc(doc(db, 'streaks', uid)),
-    getDoc(doc(db, 'achievements', uid)),
-    getDoc(doc(db, 'preferences', uid)),
-  ]);
+  const single = async (name: string) => {
+    const snap = await getDoc(doc(db, name, uid));
+    return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+  };
+  const list = async (docs: ReturnType<typeof getDocs>) =>
+    (await docs).docs.map((d) => ({ id: d.id, ...(d.data() as object) }));
 
-  const historySnap = await getDocs(
-    query(collection(db, 'challengeHistory'), where('uid', '==', uid)),
-  );
-  const completions = historySnap.docs
-    .filter((d) => (d.data() as any).uid === uid)
-    .map((d) => ({ id: d.id, ...d.data() }));
+  const [profile, streak, achievements, preferences, completions, friends, coachMessages] =
+    await Promise.all([
+      single('users'),
+      single('streaks'),
+      single('achievements'),
+      single('preferences'),
+      list(ownedDocs('challengeHistory', uid)),
+      list(friendDocs(uid)),
+      list(coachDocs(uid)),
+    ]);
 
   return {
-    exportedAt: new Date().toISOString(),
-    profile: profileSnap.exists() ? { id: profileSnap.id, ...profileSnap.data() } : null,
+    exportedAt,
+    profile,
     completions,
-    streak: streakSnap.exists() ? { id: streakSnap.id, ...streakSnap.data() } : null,
-    achievements: achievementSnap.exists()
-      ? { id: achievementSnap.id, ...achievementSnap.data() }
-      : null,
-    preferences: prefsSnap.exists() ? { id: prefsSnap.id, ...prefsSnap.data() } : null,
+    streak,
+    achievements,
+    preferences,
+    friends,
+    coachMessages,
   };
 };
 
+/** Deletes everything stored for a user, including their entry in friends' lists. */
 export const deleteAllUserData = async (uid: string): Promise<void> => {
   assertWritable('deleteAllUserData');
   if (isDemoUid(uid) || !isFirebaseConfigured()) return;
 
+  const [profile, history, assignments, friends, coachMessages] = await Promise.all([
+    getDoc(doc(db, 'users', uid)),
+    ownedDocs('challengeHistory', uid),
+    ownedDocs('dailyChallenges', uid),
+    friendDocs(uid),
+    coachDocs(uid),
+  ]);
+
+  // One batch: the rules only let history go together with the profile.
   const batch = writeBatch(db);
+  for (const snap of [history, assignments, friends, coachMessages]) {
+    snap.docs.forEach((d) => batch.delete(d.ref));
+  }
+  friends.docs.forEach((d) => batch.delete(doc(db, 'users', d.id, 'friends', uid)));
 
-  const historySnap = await getDocs(
-    query(collection(db, 'challengeHistory'), where('uid', '==', uid)),
-  );
-  historySnap.docs.filter((d) => (d.data() as any).uid === uid).forEach((d) => batch.delete(d.ref));
+  const friendCode = profile.exists() ? profile.data().friendCode : undefined;
+  if (friendCode) batch.delete(doc(db, 'friendCodes', friendCode));
 
-  const friendSnap = await getDocs(collection(db, 'users', uid, 'friends'));
-  friendSnap.docs.forEach((d) => batch.delete(d.ref));
-
-  batch.delete(doc(db, 'users', uid));
-  batch.delete(doc(db, 'streaks', uid));
-  batch.delete(doc(db, 'achievements', uid));
-  batch.delete(doc(db, 'preferences', uid));
+  for (const name of ['users', 'streaks', 'achievements', 'preferences']) {
+    batch.delete(doc(db, name, uid));
+  }
 
   await batch.commit();
 };
 
-export const shareExport = async (uid: string): Promise<string> => {
+/** Gives the user a JSON copy of their data. */
+export const shareExport = async (uid: string): Promise<void> => {
   const data = await exportUserData(uid);
-  return JSON.stringify(data, null, 2);
+  await shareTextFile(`tinywins-${todayStr()}.json`, JSON.stringify(data, null, 2));
 };

@@ -33,7 +33,7 @@ export const PrivacyScreen: React.FC = () => (
 
     <Text style={styles.heading}>Data Export & Deletion</Text>
     <Text style={styles.body}>
-      You can export all your data or delete your account from Settings. When you delete your
+      You can export all your data or delete your account from Profile. When you delete your
       account, all challenge history, streaks, and personal information are permanently removed.
     </Text>
 

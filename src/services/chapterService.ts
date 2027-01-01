@@ -6,7 +6,14 @@
  * if completions sync in late or out of order.
  */
 
-import { ActiveChapter, ChapterProgress, CompletedChallenge, LifeChapter } from '../types';
+import { CHAPTER_MAP } from '../constants/chapters';
+import {
+  ActiveChapter,
+  Category,
+  ChapterProgress,
+  CompletedChallenge,
+  LifeChapter,
+} from '../types';
 import { offsetDateKey } from '../utils/date';
 
 /** Inclusive list of YYYY-MM-DD date strings the chapter window spans. */
@@ -19,6 +26,10 @@ const daysSince = (startDate: string, today: string): number => {
   const b = new Date(today + 'T00:00:00').getTime();
   return Math.max(0, Math.round((b - a) / 86_400_000));
 };
+
+/** Categories the daily challenge should lean toward; empty when nothing is active. */
+export const getChapterFocus = (active: ActiveChapter | null): Category[] =>
+  active ? (CHAPTER_MAP[active.chapterId]?.focusCategories ?? []) : [];
 
 export const getChapterProgress = (
   active: ActiveChapter,

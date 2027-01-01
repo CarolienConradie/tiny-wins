@@ -6,21 +6,14 @@
  * pool weighting and smart insight generation.
  */
 
-import { Category, CompletedChallenge, PersonalizationProfile, TimeOfDay } from '../types';
-import { CHALLENGES } from '../constants/challenges';
-import { toDateKey } from '../utils/date';
-
-const ALL_CATEGORIES: Category[] = [
-  'health',
-  'social',
-  'mindfulness',
-  'productivity',
-  'environment',
-];
+import { CompletedChallenge, PersonalizationProfile, TimeOfDay } from '../types';
+import { ALL_CATEGORIES, categoryRecord } from '../constants/categories';
+import { getChallengeById } from '../constants/challenges';
+import { offsetDateKey, todayStr } from '../utils/date';
 
 // ─── Time-of-day helpers ──────────────────────────────────────────────────
 
-const classifyTimeOfDay = (hour: number): TimeOfDay => {
+export const classifyTimeOfDay = (hour: number): TimeOfDay => {
   if (hour >= 5 && hour < 11) return 'morning';
   if (hour >= 11 && hour < 13) return 'midday';
   if (hour >= 13 && hour < 17) return 'afternoon';
@@ -28,11 +21,8 @@ const classifyTimeOfDay = (hour: number): TimeOfDay => {
   return 'night';
 };
 
-const dateNDaysAgo = (n: number): string => {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return toDateKey(d);
-};
+/** First day of a window of `days` calendar days that ends today. */
+const windowStart = (days: number): string => offsetDateKey(todayStr(), 1 - days);
 
 // ─── XP multiplier ─────────────────────────────────────────────────────────
 
@@ -44,11 +34,14 @@ const PEAK_WINDOWS: Record<TimeOfDay, { start: number; end: number }> = {
   night: { start: 21, end: 5 },
 };
 
-export const getXpMultiplier = (profile: PersonalizationProfile | null): number => {
+export const getXpMultiplier = (
+  profile: PersonalizationProfile | null,
+  now: Date = new Date(),
+): number => {
   if (!profile?.peakTimeOfDay) return 1;
   const window = PEAK_WINDOWS[profile.peakTimeOfDay];
   if (!window) return 1;
-  const currentHour = new Date().getHours();
+  const currentHour = now.getHours();
   if (window.start <= window.end) {
     return currentHour >= window.start && currentHour < window.end ? 2 : 1;
   }
@@ -56,6 +49,12 @@ export const getXpMultiplier = (profile: PersonalizationProfile | null): number 
 };
 
 // ─── Public API ───────────────────────────────────────────────────────────
+
+/** The user's profile, or null while there is no history to learn from. */
+export const getPersonalization = (
+  completions: CompletedChallenge[],
+): PersonalizationProfile | null =>
+  completions.length > 0 ? buildPersonalizationProfile(completions) : null;
 
 export const buildPersonalizationProfile = (
   completions: CompletedChallenge[],
@@ -80,25 +79,23 @@ export const buildPersonalizationProfile = (
       : null;
 
   // ── Category breakdown (all time) ─────────────────────────────────────
-  const categoryCompletions: Record<Category, number> = Object.fromEntries(
-    ALL_CATEGORIES.map((c) => [c, 0]),
-  ) as Record<Category, number>;
+  const categoryCompletions = categoryRecord(0);
 
   for (const comp of completions) {
-    const ch = CHALLENGES.find((x) => x.id === comp.challengeId);
+    const ch = getChallengeById(comp.challengeId);
     if (ch) categoryCompletions[ch.category]++;
   }
 
   const unexploredCategories = ALL_CATEGORIES.filter((c) => categoryCompletions[c] === 0);
 
   // ── Short-task affinity (last 14 days) ────────────────────────────────
-  const cutoff14 = dateNDaysAgo(14);
+  const cutoff14 = windowStart(14);
   const recent14 = completions.filter((c) => c.date >= cutoff14);
 
   let avgDuration = 10; // default assumption
   if (recent14.length > 0) {
     const totalMin = recent14.reduce((sum, c) => {
-      const ch = CHALLENGES.find((x) => x.id === c.challengeId);
+      const ch = getChallengeById(c.challengeId);
       return sum + (ch?.durationMinutes ?? 10);
     }, 0);
     avgDuration = totalMin / recent14.length;
@@ -108,14 +105,12 @@ export const buildPersonalizationProfile = (
   // ── Difficulty tier (based on recent frequency) ───────────────────────
   // < 4/14d → struggling → easy only
   // > 5/7d  → experienced → include hard challenges
-  const cutoff7b = dateNDaysAgo(7);
-  const last7b = completions.filter((c) => c.date >= cutoff7b).length;
+  const cutoff7 = windowStart(7);
+  const last7Count = completions.filter((c) => c.date >= cutoff7).length;
   const difficultyTier: 'easy' | 'any' | 'hard' =
-    recent14.length < 4 ? 'easy' : last7b > 5 ? 'hard' : 'any';
+    recent14.length < 4 ? 'easy' : last7Count > 5 ? 'hard' : 'any';
 
   // ── Consistency trend (last 7 vs prior 7) ────────────────────────────
-  const cutoff7 = dateNDaysAgo(7);
-  const last7Count = completions.filter((c) => c.date >= cutoff7).length;
   const prev7Count = recent14.filter((c) => c.date < cutoff7).length;
 
   let consistencyTrend: 'improving' | 'stable' | 'declining' = 'stable';
